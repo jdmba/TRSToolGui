@@ -8,12 +8,13 @@ that version can't do. It runs on Windows, from version 1.3 on Linux, and from v
 Mac. This manual describes the Windows program; the sections ON LINUX and ON THE MAC at the end
 list what differs there.
 
-TRSToolGui 1.8.3 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
+TRSToolGui 1.9 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
 refused at startup with a message saying so. With trs80-tool 5.2.0 or later, Montezuma Micro CP/M
 disks (and the other CP/M layouts trs80-tool knows) can be changed too: Add, Delete, Rename and
 the two CP/M attributes work on them, and File > New makes them. CP/M keeps no file dates, so
 files go on without one. 5.2.0 also opens gzipped images (GAME.DMK.GZ, BIG.HDV.GZ) and draws the
-granule map of a hard disk partition.
+granule map of a hard disk partition. With trs80-tool 5.5.0 or later, deleted files can be listed,
+viewed, extracted and restored (View > Show deleted files, Edit > Unkill).
 
 TRSToolGui is by Ira Goldklang and Claude AI. It is free software under the MIT License
 (Help > License).
@@ -148,6 +149,13 @@ EDIT
                            (--cpm-records).
       UCSD Pascal          Keep text files exactly as on the disk (--ucsd-pascal-raw).
 
+  Unkill (restore deleted files)
+      With View > Show deleted files: puts the selected deleted files back, as the DOS's own
+      UNKILL would, through trs80-tool's "disk unkill". It is greyed when trs80-tool says it
+      would refuse one of them (a live file has the name, or its space is in use now); point at
+      the file to see why. Needs trs80-tool 5.5.0 or later; with an older one the item is not
+      in the menu.
+
   Select all  (Ctrl+A)
       Selects every file in the list.
 
@@ -192,7 +200,30 @@ VIEW
       Shows or hides invisible files.
 
   System files
-      Shows or hides system files.
+      Shows or hides system files. On unless you turn it off; the program remembers the choice.
+
+  Show deleted files
+      Lists the files that KILL left behind on the disk, below the live ones and greyed.
+      On unless you turn it off; the program remembers the choice.
+      This needs trs80-tool 5.5.0 or later; with an older one, choosing the item says which
+      version is in use and where to get the current one. Each deleted file is labelled in
+      the Kind column:
+        (DELETED - RECOVERABLE)      its data is all still there, as far as trs80-tool can
+                                     tell, so View, Extract, Copy and drag work on it as on
+                                     any other file.
+        (DELETED - NOT RECOVERABLE)  some or all of its space now belongs to another file,
+                                     or another deleted file claims it too, or its directory
+                                     entry gives no size.
+      After the label comes what the file is and its state: "data intact", "partly
+      overwritten", "overwritten" and so on, then trs80-tool's own note when it checked the
+      bytes ("CMD checked"). Pointing at a deleted file shows its directory slot, which live
+      files have its space now, and why Unkill would refuse it, if it would. The status line
+      says how many deleted files there are and how many are recoverable, or why none are
+      listed (TRSDOS 2.3's KILL wipes the entry, for one; CP/M disks can't be searched yet).
+      Deleted files are listed whether or not Invisible files and System files are on.
+      Delete, Rename, Properties and Convert never act on a deleted file.
+      Extract on a partly overwritten file you picked yourself asks first, and then writes it
+      with the lost sectors as zeros.
 
   Partition
       On a hard-disk image (HDV): picks the partition to show.
@@ -442,6 +473,7 @@ FILE LIST RIGHT-CLICK MENU
 --------------------------
   Preview              Opens the file viewer (also Enter or double-click).
   Extract...           As Edit > Extract.
+  Unkill               As Edit > Unkill (restore deleted files).
   Delete               Deletes the selected files (asks first if Preferences says so).
   Rename...            Gives the file a new TRS-80 name.
   Convert to...        Extracts the file and runs Tools > Convert file(s) on it. You can then add

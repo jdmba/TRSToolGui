@@ -986,3 +986,42 @@ status.updatingdisk=Updating disk...
 caption.diskpropserror=Disk Properties Error
 # The Eto program says this in the status line; the Windows one does not say it.
 status.nopaste=There are no files on the clipboard to paste.
+# --- Deleted files: View > Show deleted files, Edit > Unkill (trs80-tool issue #63) ---
+# They work with a trs80-tool whose "help --json" has "dir --deleted" (5.5.0 and later); with an older
+# one the View item says which version is needed (msg.deleted.needstool). The two labels are Ira's own
+# wording and go in front of the Kind column. What trs80-tool itself says about a file (its content
+# note, its reasons) stays in English, as all of its reports do.
+menu.view.deleted=Show &deleted files
+menu.edit.unkill=&Unkill (restore deleted files)
+file.deleted.recoverable=(DELETED - RECOVERABLE)
+file.deleted.notrecoverable=(DELETED - NOT RECOVERABLE)
+deleted.status.recoverable=data intact
+deleted.status.doubtful=data intact, but part of its space is marked in use with no owner
+deleted.status.conflict=another deleted file claims the same space
+deleted.status.partlyOverwritten=partly overwritten
+deleted.status.overwritten=overwritten
+deleted.sizeunknown=its directory entry gives no size, so where it ends is unknown
+deleted.byallocation=judged from the allocation table alone
+tip.deleted.slot=Deleted file, directory slot {0}.
+tip.deleted.overwrittenby=Its space now belongs to: {0}
+tip.deleted.conflicts=Also claimed by the deleted file(s): {0}
+tip.deleted.unkillrefusal=Unkill can't restore it: {0}
+tip.deleted.attributes=Its attributes may not be the ones it had.
+status.deleted.count={0} deleted, {1} recoverable
+status.deleted.none=no deleted files
+status.deleted.none.note=no deleted files ({0})
+status.deleted.unsupported=deleted files can't be listed on this disk
+status.deleted.unsupported.note=deleted files can't be listed on this disk ({0})
+msg.deleted.cannotview={0} can't be shown: it is a deleted file whose data is not all there ({1}).
+msg.deleted.partial={0} of the deleted files you chose are only partly there. Extract them anyway? The lost sectors come out as zeros.
+msg.deleted.skipped={0} deleted file(s) were not extracted, because their data is not all there:\n{1}
+caption.deleted=Deleted Files
+status.unkilling=Restoring deleted files...
+status.unkilled={0} file(s) restored
+msg.unkill.skipped=These were not restored:\n{0}
+msg.unkillfailed=Unkill failed: {0}
+caption.unkillerror=Unkill Error
+dlg.viewer.titledeleted={0} (deleted)
+msg.deleted.needstool=Deleted files can be listed, viewed, extracted and restored with trs80-tool 5.5.0 or later. The one in use is {0}.\n\nDownload the current version from {1} and put it where the old one was:\n{2}
+dlg.viewer.disasmempty=(trs80-tool returned no disassembly for this file, so its bytes are shown instead.)
+dlg.viewer.disasmrelocatable=; A relocatable program: the DOS fills in {0} of its addresses when it loads it, wherever that is.\n; It is shown here as if loaded at {1}h, so every address in it is counted from there.

@@ -6,6 +6,9 @@
 '  DiskModel.vb — what the GUI knows about the open image, built from the
 '  engine's JSON answers (info, dir, and one "disk info : check" run; on a
 '  CP/M disk "disk info : free").
+'  Deleted files ("dir --deleted", issue #63) are kept in DiskImage.DeletedFiles
+'  and never in AllFiles, so nothing that works on live files (kill, rename,
+'  attrib, the name check before an add) can ever be handed a deleted one.
 '  Nothing here parses trs80-tool output; everything comes through
 '  Trs80Tool's typed wrappers.
 ' ============================================================================
@@ -53,6 +56,123 @@ Public Class DiskFile
     Public Property EntryByte1 As Integer? = Nothing
     ''' <summary>The disk's DOS is of the LDOS line (LDOS 5, TRSDOS 6, LS-DOS 6), where byte 1 has the CREATEd and MOD bits.</summary>
     Public Property HasLdosBits As Boolean
+    ''' <summary>What trs80-tool says about a deleted file; Nothing for a live one.</summary>
+    Public Property Deleted As Trs80Tool.DeletedFileJson = Nothing
+
+    ''' <summary>A file KILL left behind, listed by "dir --deleted".</summary>
+    Public ReadOnly Property IsDeleted As Boolean
+        Get
+            Return Deleted IsNot Nothing
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' A deleted file "extract --deleted" writes as it is: trs80-tool's own "extractable" flag, so the rule
+    ''' (recoverable or doubtful, not damaged, size known) lives in one place. This is what the
+    ''' RECOVERABLE / NOT RECOVERABLE label goes by.
+    ''' </summary>
+    Public ReadOnly Property IsRecoverable As Boolean
+        Get
+            Return Deleted IsNot Nothing AndAlso Deleted.Extractable
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' A deleted file that is not recoverable but that "--include-partial" still writes, with the lost
+    ''' sectors as zeros: a partly overwritten one or one that shares granules with another deleted file.
+    ''' </summary>
+    Public ReadOnly Property IsPartlyRecoverable As Boolean
+        Get
+            If Deleted Is Nothing OrElse Deleted.Extractable Then Return False
+            If Deleted.SizeUnknown.GetValueOrDefault() Then Return False
+            Return String.Equals(Deleted.Status, "partlyOverwritten", StringComparison.Ordinal) OrElse String.Equals(Deleted.Status, "conflict", StringComparison.Ordinal)
+        End Get
+    End Property
+
+    ''' <summary>The deleted file's directory slot, the N of "NAME@N"; -1 for a live file.</summary>
+    Public ReadOnly Property DeletedSlot As Integer
+        Get
+            If Deleted Is Nothing OrElse Deleted.DirectorySlot Is Nothing Then Return -1
+            Return Deleted.DirectorySlot.HitIndex
+        End Get
+    End Property
+
+    ''' <summary>"HARDA/HELLO.BAS@37": how top-level "extract --deleted" picks exactly this deleted file.</summary>
+    Public ReadOnly Property DeletedSelector As String
+        Get
+            Return FullName & "@" & DeletedSlot.ToString(CultureInfo.InvariantCulture)
+        End Get
+    End Property
+
+    ''' <summary>"HELLO/BAS@37": how "disk unkill" picks it inside the open partition.</summary>
+    Public ReadOnly Property DeletedDiskSelector As String
+        Get
+            Return SlashName & "@" & DeletedSlot.ToString(CultureInfo.InvariantCulture)
+        End Get
+    End Property
+
+    ''' <summary>"(DELETED - RECOVERABLE)" or "(DELETED - NOT RECOVERABLE)", by IsRecoverable; "" for a live file.</summary>
+    Public ReadOnly Property DeletedLabel As String
+        Get
+            If Not IsDeleted Then Return ""
+            Return UiText.T(If(IsRecoverable, "file.deleted.recoverable", "file.deleted.notrecoverable"))
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' The state of a deleted file in a few words: its status, then what else is worth knowing (no size, a
+    ''' verdict from the allocation alone, trs80-tool's own content note, which stays in English).
+    ''' </summary>
+    Public ReadOnly Property DeletedStateText As String
+        Get
+            If Not IsDeleted Then Return ""
+            Dim parts As New List(Of String)
+            Select Case Deleted.Status
+                Case "recoverable" : parts.Add(UiText.T("deleted.status.recoverable"))
+                Case "doubtful" : parts.Add(UiText.T("deleted.status.doubtful"))
+                Case "conflict" : parts.Add(UiText.T("deleted.status.conflict"))
+                Case "partlyOverwritten" : parts.Add(UiText.T("deleted.status.partlyOverwritten"))
+                Case "overwritten" : parts.Add(UiText.T("deleted.status.overwritten"))
+                Case Else : If Not String.IsNullOrEmpty(Deleted.Status) Then parts.Add(Deleted.Status)
+            End Select
+            If Deleted.SizeUnknown.GetValueOrDefault() Then parts.Add(UiText.T("deleted.sizeunknown"))
+            If IsRecoverable AndAlso String.Equals(Deleted.Evidence, "allocation", StringComparison.Ordinal) Then parts.Add(UiText.T("deleted.byallocation"))
+            If Not String.IsNullOrEmpty(Deleted.ContentNote) Then parts.Add(Deleted.ContentNote)
+            Return String.Join("; ", parts)
+        End Get
+    End Property
+
+    ''' <summary>The Kind column of a deleted file: the label, what the file is, and its state.</summary>
+    Public ReadOnly Property DeletedKindText As String
+        Get
+            If Not IsDeleted Then Return ""
+            Dim s As String = DeletedLabel
+            If Description.Length > 0 Then s &= " " & Description
+            Dim state As String = DeletedStateText
+            If state.Length > 0 Then s &= " - " & state
+            Return s
+        End Get
+    End Property
+
+    ''' <summary>The tooltip of a deleted file: its slot, who has its space now, and why Unkill would refuse it.</summary>
+    Public ReadOnly Property DeletedTooltip As String
+        Get
+            If Not IsDeleted Then Return ""
+            Dim lines As New List(Of String) From {UiText.T("tip.deleted.slot", DeletedSlot.ToString(CultureInfo.InvariantCulture)), DeletedKindText}
+            If Deleted.OverwrittenBy IsNot Nothing AndAlso Deleted.OverwrittenBy.Count > 0 Then lines.Add(UiText.T("tip.deleted.overwrittenby", String.Join(", ", Deleted.OverwrittenBy)))
+            If Deleted.ConflictsWith IsNot Nothing AndAlso Deleted.ConflictsWith.Count > 0 Then lines.Add(UiText.T("tip.deleted.conflicts", String.Join(", ", Deleted.ConflictsWith)))
+            If Deleted.AttributesUnknown Then lines.Add(UiText.T("tip.deleted.attributes"))
+            If Not String.IsNullOrEmpty(Deleted.UnkillRefusal) Then lines.Add(UiText.T("tip.deleted.unkillrefusal", Deleted.UnkillRefusal))
+            Return String.Join(vbLf, lines)
+        End Get
+    End Property
+
+    ''' <summary>What tells two list entries apart: the name of a live file, the selector of a deleted one.</summary>
+    Public ReadOnly Property ListKey As String
+        Get
+            Return If(IsDeleted, DeletedSelector, TrsName)
+        End Get
+    End Property
 
     ''' <summary>The file was made by CREATE (pre-allocated): LDOS line, entry byte 1 bit 7.</summary>
     Public ReadOnly Property IsCreated As Boolean
@@ -173,6 +293,7 @@ Public Class DiskFile
             Next
         End If
         If j.Damage IsNot Nothing Then f.Damage = j.Damage.ToString()
+        f.Deleted = j.Deleted
         Return f
     End Function
 
@@ -263,6 +384,14 @@ Public Class DiskImage
     Public Property Partitions As New List(Of DiskPartition)
     Public Property ActivePartition As DiskPartition = Nothing
     Public Property AllFiles As New List(Of DiskFile)
+    ''' <summary>The deleted files, when the image was read with "--deleted"; never mixed into AllFiles.</summary>
+    Public Property DeletedFiles As New List(Of DiskFile)
+    ''' <summary>The image was read with "--deleted", so DeletedFiles and the two below mean something.</summary>
+    Public Property DeletedListed As Boolean
+    ''' <summary>False when trs80-tool can't look for deleted files on this file system (CP/M, so far).</summary>
+    Public Property DeletedSupported As Boolean = True
+    ''' <summary>trs80-tool's note on why none are listed, or why they can't be; "" when it has none.</summary>
+    Public Property DeletedNote As String = ""
     Public Property DetailLines As New List(Of String)  ' from "disk info"
 
     Public ReadOnly Property IsWritable As Boolean
@@ -325,6 +454,35 @@ Public Class DiskImage
         Return result
     End Function
 
+    ''' <summary>
+    ''' The status line's word on deleted files: "3 deleted, 2 recoverable", "no deleted files (note)" or
+    ''' "deleted files can't be listed on this disk"; "" when the image wasn't read with "--deleted".
+    ''' </summary>
+    Public ReadOnly Property DeletedStatusText As String
+        Get
+            If Not DeletedListed Then Return ""
+            If Not DeletedSupported Then
+                Return If(DeletedNote.Length > 0, UiText.T("status.deleted.unsupported.note", DeletedNote), UiText.T("status.deleted.unsupported"))
+            End If
+            Dim shown As List(Of DiskFile) = VisibleDeletedFiles()
+            If shown.Count = 0 Then
+                Return If(DeletedNote.Length > 0, UiText.T("status.deleted.none.note", DeletedNote), UiText.T("status.deleted.none"))
+            End If
+            Dim recoverable As Integer = shown.Where(Function(f) f.IsRecoverable).Count()
+            Return UiText.T("status.deleted.count", shown.Count.ToString(CultureInfo.InvariantCulture), recoverable.ToString(CultureInfo.InvariantCulture))
+        End Get
+    End Property
+
+    ''' <summary>The deleted files of the active partition (or of the floppy), in the order trs80-tool lists them.</summary>
+    Public Function VisibleDeletedFiles() As List(Of DiskFile)
+        Dim result As New List(Of DiskFile)
+        For Each f In DeletedFiles
+            If IsHardDisk AndAlso ActivePartition IsNot Nothing AndAlso Not String.Equals(f.PartitionDir, ActivePartition.DirName, StringComparison.OrdinalIgnoreCase) Then Continue For
+            result.Add(f)
+        Next
+        Return result
+    End Function
+
     Public Function FindFile(trsName As String) As DiskFile
         Dim wanted As String = trsName.Replace("/"c, "."c)
         For Each f In AllFiles
@@ -366,12 +524,15 @@ Public Class DiskImage
     ''' <summary>
     ''' Load everything about an image: "info" and "dir" (which also read cassettes), then one
     ''' "disk info : check" run for the status. Throws ToolException if the image can't be read at all.
+    ''' With includeDeleted (and a trs80-tool that has "--deleted") the "dir" call lists the deleted files
+    ''' too, and they go to DeletedFiles.
     ''' </summary>
-    Public Shared Async Function LoadAsync(tool As Trs80Tool, imagePath As String, keepPartitionNumber As Integer) As Task(Of DiskImage)
+    Public Shared Async Function LoadAsync(tool As Trs80Tool, imagePath As String, keepPartitionNumber As Integer, Optional includeDeleted As Boolean = False) As Task(Of DiskImage)
         Dim img As New DiskImage With {.Path = imagePath}
+        Dim withDeleted As Boolean = includeDeleted AndAlso tool.CanListDeleted
 
         Dim infoTask As Task(Of Trs80Tool.InfoJson) = tool.InfoJsonAsync(imagePath)
-        Dim dirTask As Task(Of Trs80Tool.FilesInfileJson) = tool.DirJsonAsync(imagePath, True)
+        Dim dirTask As Task(Of Trs80Tool.FilesInfileJson) = tool.DirJsonAsync(imagePath, True, withDeleted)
         Dim info As Trs80Tool.InfoJson = Await infoTask
         Dim notAnImage As String = Nothing
         If info.Error IsNot Nothing AndAlso info.Floppy Is Nothing AndAlso info.HardDisk Is Nothing AndAlso info.Cassette Is Nothing Then
@@ -426,8 +587,16 @@ Public Class DiskImage
         End If
         If dirJson.Error IsNot Nothing AndAlso Not img.Warnings.Contains(dirJson.Error) Then img.Warnings.Add(dirJson.Error)
         For Each fj In dirJson.Files
-            img.AllFiles.Add(DiskFile.FromJson(fj))
+            Dim df As DiskFile = DiskFile.FromJson(fj)
+            If df.IsDeleted Then img.DeletedFiles.Add(df) Else img.AllFiles.Add(df)
         Next
+        If withDeleted AndAlso Not img.IsCassette Then
+            img.DeletedListed = True
+            If dirJson.DeletedFiles IsNot Nothing Then
+                img.DeletedSupported = dirJson.DeletedFiles.Supported
+                img.DeletedNote = If(dirJson.DeletedFiles.Note, "")
+            End If
+        End If
         If img.DosName.Length = 0 AndAlso dirJson.Os IsNot Nothing Then img.DosName = dirJson.Os
 
         If img.IsHardDisk Then
@@ -456,7 +625,7 @@ Public Class DiskImage
 
     ''' <summary>Tell each file whether its DOS has the LDOS line's CREATEd and MOD bits.</summary>
     Private Sub MarkLdosBits()
-        For Each f In AllFiles
+        For Each f In AllFiles.Concat(DeletedFiles)
             Dim dos As String = DosName
             If IsHardDisk Then
                 Dim dirName As String = f.PartitionDir

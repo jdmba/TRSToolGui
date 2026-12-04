@@ -986,3 +986,42 @@ status.updatingdisk=Mise à jour du disque...
 caption.diskpropserror=Erreur des propriétés du disque
 # The Eto program says this in the status line; the Windows one does not say it.
 status.nopaste=Il n'y a aucun fichier à coller dans le presse-papiers.
+# --- Deleted files: View > Show deleted files, Edit > Unkill (trs80-tool issue #63) ---
+# They work with a trs80-tool whose "help --json" has "dir --deleted" (5.5.0 and later); with an older
+# one the View item says which version is needed (msg.deleted.needstool). The two labels are Ira's own
+# wording and go in front of the Kind column. What trs80-tool itself says about a file (its content
+# note, its reasons) stays in English, as all of its reports do.
+menu.view.deleted=&Fichiers supprimés
+menu.edit.unkill=Restaurer les fichiers supprimés (&unkill)
+file.deleted.recoverable=(SUPPRIMÉ - RÉCUPÉRABLE)
+file.deleted.notrecoverable=(SUPPRIMÉ - NON RÉCUPÉRABLE)
+deleted.status.recoverable=données intactes
+deleted.status.doubtful=données intactes, mais une partie de leur place est marquée occupée sans propriétaire
+deleted.status.conflict=un autre fichier supprimé occupe la même place
+deleted.status.partlyOverwritten=en partie écrasé
+deleted.status.overwritten=écrasé
+deleted.sizeunknown=son entrée de répertoire ne donne pas de taille, on ne sait donc pas où il finit
+deleted.byallocation=jugé d'après la seule table d'allocation
+tip.deleted.slot=Fichier supprimé, entrée {0} du répertoire.
+tip.deleted.overwrittenby=Sa place appartient maintenant à : {0}
+tip.deleted.conflicts=Place réclamée aussi par : {0}
+tip.deleted.unkillrefusal=Unkill ne peut pas le restaurer : {0}
+tip.deleted.attributes=Ses attributs ne sont peut-être plus ceux d'origine.
+status.deleted.count={0} supprimé(s), {1} récupérable(s)
+status.deleted.none=aucun fichier supprimé
+status.deleted.none.note=aucun fichier supprimé ({0})
+status.deleted.unsupported=les fichiers supprimés ne peuvent pas être listés sur ce disque
+status.deleted.unsupported.note=les fichiers supprimés ne peuvent pas être listés sur ce disque ({0})
+msg.deleted.cannotview=Impossible d'afficher {0} : c'est un fichier supprimé dont les données ne sont pas toutes là ({1}).
+msg.deleted.partial={0} des fichiers supprimés choisis ne sont là qu'en partie. Les extraire quand même ? Les secteurs perdus seront remplis de zéros.
+msg.deleted.skipped={0} fichier(s) supprimé(s) non extrait(s), car leurs données ne sont pas toutes là :\n{1}
+caption.deleted=Fichiers supprimés
+status.unkilling=Restauration des fichiers supprimés...
+status.unkilled={0} fichier(s) restauré(s)
+msg.unkill.skipped=Ceux-ci n'ont pas été restaurés :\n{0}
+msg.unkillfailed=La restauration a échoué : {0}
+caption.unkillerror=Erreur de restauration
+dlg.viewer.titledeleted={0} (supprimé)
+msg.deleted.needstool=Les fichiers supprimés peuvent être listés, affichés, extraits et restaurés avec trs80-tool 5.5.0 ou une version plus récente. Celle utilisée est la {0}.\n\nTéléchargez la version actuelle depuis {1} et placez-la là où était l'ancienne :\n{2}
+dlg.viewer.disasmempty=(trs80-tool n'a renvoyé aucun désassemblage pour ce fichier ; ses octets sont donc affichés à la place.)
+dlg.viewer.disasmrelocatable=; Programme translatable : le DOS renseigne {0} de ses adresses au chargement, où qu'il le place.\n; Il est présenté ici comme s'il était chargé en {1}h ; chaque adresse y est donc comptée à partir de là.

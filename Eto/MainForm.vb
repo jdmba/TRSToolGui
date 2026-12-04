@@ -35,10 +35,13 @@ Public Class MainForm
     Private _miClose, _miDiskProps, _miCopy, _miPaste, _miAdd, _miExtract, _miSelectAll, _miInvert As ButtonMenuItem
     Private _miPartition, _miRefresh, _miRecent, _miSaveAs, _miNewHardDisk As ButtonMenuItem
     Private _miInvisible, _miSystem As CheckMenuItem
+    ''' <summary>View > Show deleted files and Edit > Unkill: shown only when trs80-tool has "--deleted" (issue #63).</summary>
+    Private _miDeleted As CheckMenuItem
+    Private _miUnkill As ButtonMenuItem
     Private _miSectorMap, _miGranuleMap, _miCheckRepair, _miFormat, _miTrim, _miBoot, _miShell, _miDmkInfo, _miRunEmpty, _miCpmFormat As ButtonMenuItem
     Private _miTrackHex As ButtonMenuItem
     Private _miImport As ButtonMenuItem
-    Private _cxPreview, _cxExtract, _cxDelete, _cxRename, _cxProps, _cxConvert As ButtonMenuItem
+    Private _cxPreview, _cxExtract, _cxDelete, _cxRename, _cxProps, _cxConvert, _cxUnkill As ButtonMenuItem
     Private _tbProps, _tbCopy, _tbPaste, _tbAdd, _tbExtract, _tbView, _tbSectors As ButtonToolItem
     ' Mac only: the system's own Edit > Copy, Paste and Delete act on the file list through these.
     Private _cmdCopy, _cmdPaste, _cmdDelete As Command
@@ -118,17 +121,18 @@ Public Class MainForm
         _miPaste = MakeItem(UiText.T("menu.edit.paste"), ctrl Or Keys.V, AddressOf OnEditPaste)
         _miAdd = MakeItem(UiText.T("menu.edit.add"), Keys.None, AddressOf OnEditAdd)
         _miExtract = MakeItem(UiText.T("menu.edit.extract"), Keys.None, AddressOf OnEditExtract)
+        _miUnkill = MakeItem(UiText.T("menu.edit.unkill"), Keys.None, AddressOf OnUnkill)
         _miSelectAll = MakeItem(UiText.T("menu.edit.selectall"), ctrl Or Keys.A, Sub() SelectAllRows())
         _miInvert = MakeItem(UiText.T("menu.edit.invert"), Keys.None, Sub() InvertSelection())
         If HostPlatform.IsMacOS Then
             ' The system puts Undo, Cut, Copy, Paste, Delete and Select All into this menu (BuildMacMenuBar), and
             ' Preferences is in the application menu. What is left goes below them.
-            For Each mi As MenuItem In New MenuItem() {New SeparatorMenuItem(), _miAdd, _miExtract, New SeparatorMenuItem(), _miInvert}
+            For Each mi As MenuItem In New MenuItem() {New SeparatorMenuItem(), _miAdd, _miExtract, _miUnkill, New SeparatorMenuItem(), _miInvert}
                 mi.Order = 500
                 mEdit.Items.Add(mi)
             Next
         Else
-            mEdit.Items.AddRange(New MenuItem() {_miCopy, _miPaste, New SeparatorMenuItem(), _miAdd, _miExtract, New SeparatorMenuItem(), _miSelectAll, _miInvert, New SeparatorMenuItem(), MakeItem(UiText.T("menu.edit.prefs"), Keys.None, AddressOf OnPreferences)})
+            mEdit.Items.AddRange(New MenuItem() {_miCopy, _miPaste, New SeparatorMenuItem(), _miAdd, _miExtract, _miUnkill, New SeparatorMenuItem(), _miSelectAll, _miInvert, New SeparatorMenuItem(), MakeItem(UiText.T("menu.edit.prefs"), Keys.None, AddressOf OnPreferences)})
         End If
 
         Dim mView As New ButtonMenuItem With {.Text = UiText.T("menu.view")}
@@ -136,9 +140,11 @@ Public Class MainForm
         AddHandler _miInvisible.CheckedChanged, Sub() OnViewToggle()
         _miSystem = New CheckMenuItem With {.Text = UiText.T("menu.view.system")}
         AddHandler _miSystem.CheckedChanged, Sub() OnViewToggle()
+        _miDeleted = New CheckMenuItem With {.Text = UiText.T("menu.view.deleted")}
+        AddHandler _miDeleted.CheckedChanged, Sub() OnViewDeleted()
         _miPartition = New ButtonMenuItem With {.Text = UiText.T("menu.view.partition")}
         _miRefresh = MakeItem(UiText.T("menu.view.refresh"), Keys.F5, AddressOf OnRefresh)
-        mView.Items.AddRange(New MenuItem() {_miInvisible, _miSystem, _miPartition, New SeparatorMenuItem(), _miRefresh})
+        mView.Items.AddRange(New MenuItem() {_miInvisible, _miSystem, _miDeleted, _miPartition, New SeparatorMenuItem(), _miRefresh})
 
         ' ---- Disk and Tools menus: trs80-tool features beyond TRSTool
         Dim mDisk As New ButtonMenuItem With {.Text = UiText.T("menu.disk")}
@@ -225,7 +231,7 @@ Public Class MainForm
         _grid.GridLines = GridLines.None
         AddColumn(UiText.T("col.name"), 130, Function(f) f.BaseName, False)
         AddColumn(UiText.T("col.type"), 60, Function(f) f.Extension, False)
-        AddColumn(UiText.T("col.size"), 90, Function(f) TextUtil.FormatBytes(f.Size), True)
+        AddColumn(UiText.T("col.size"), 90, Function(f) If(f.IsDeleted AndAlso f.Deleted.SizeUnknown.GetValueOrDefault(), "?", TextUtil.FormatBytes(f.Size)), True)
         AddColumn(UiText.T("col.date"), 150, Function(f) f.DateDisplay, False)
         AddColumn(UiText.T("col.attributes"), 120, AddressOf AttributeText, False)
         AddColumn(UiText.T("col.kind"), 320, AddressOf KindText, False)
@@ -252,8 +258,9 @@ Public Class MainForm
         _cxRename = MakeItem(UiText.T("cx.rename"), Keys.None, AddressOf OnRename)
         _cxProps = MakeItem(UiText.T("cx.props"), Keys.None, AddressOf OnFileProperties)
         _cxConvert = MakeItem(UiText.T("cx.convert"), Keys.None, AddressOf OnConvertDiskFile)
+        _cxUnkill = MakeItem(UiText.T("menu.edit.unkill"), Keys.None, AddressOf OnUnkill)
         Dim ctx As New ContextMenu()
-        ctx.Items.AddRange(New MenuItem() {_cxPreview, New SeparatorMenuItem(), _cxExtract, _cxDelete, _cxRename, _cxConvert, New SeparatorMenuItem(), _cxProps})
+        ctx.Items.AddRange(New MenuItem() {_cxPreview, New SeparatorMenuItem(), _cxExtract, _cxUnkill, _cxDelete, _cxRename, _cxConvert, New SeparatorMenuItem(), _cxProps})
         _grid.ContextMenu = ctx
 
         ' ---- status line
@@ -518,6 +525,8 @@ Public Class MainForm
         Dim caps As EngineCapabilities
         Try
             caps = Await tool.ProbeAsync()
+            ' What the probe found decides whether the deleted-file commands are there at all.
+            UpdateEnabled()
         Finally
             SetBusy(False, Nothing)
         End Try
@@ -571,6 +580,7 @@ Public Class MainForm
         If _disk.ProtectedSignCount > 0 Then parts.Add(UiText.T("status.protectionsigns"))
         If Not _disk.IsWritable Then parts.Add(UiText.T("status.readonly", If(_disk.ReadOnlyReason, "")))
         If Program.Tool.CpmFormatOf(_disk.Path).Length > 0 Then parts.Add(UiText.T("status.cpmlayout", Program.Tool.CpmFormatOf(_disk.Path)))
+        If Program.Settings.ShowDeleted AndAlso _disk.DeletedStatusText.Length > 0 Then parts.Add(_disk.DeletedStatusText)
         If ConsoleRunning() Then parts.Add(UiText.T("status.consoleopen", _consoleWhat))
         _lblStatus.Text = String.Join("   |   ", parts)
     End Sub
@@ -594,6 +604,7 @@ Public Class MainForm
         Try
             _miInvisible.Checked = Program.Settings.ShowInvisible
             _miSystem.Checked = Program.Settings.ShowSystem
+            _miDeleted.Checked = Program.Settings.ShowDeleted AndAlso Program.Tool.CanListDeleted
         Finally
             _settingChecks = False
         End Try
@@ -607,11 +618,15 @@ Public Class MainForm
         Dim isOpen As Boolean = _disk IsNot Nothing
         Dim writable As Boolean = isOpen AndAlso _disk.IsWritable AndAlso Not ConsoleRunning()
         Dim selCount As Integer = SelectedCount()
+        ' Deleted files are in the list only with View > Show deleted files. The live-file commands
+        ' (rename, delete, properties, convert) count only live files, so a deleted one is never handed to them.
+        Dim liveCount As Integer = SelectedFiles().Count
+        Dim deletedSel As List(Of DiskFile) = SelectedDeletedFiles()
         Dim hasDisk As Boolean = EngineHasDisk("add")
         Dim floppy As Boolean = isOpen AndAlso Not _disk.IsHardDisk AndAlso Not _disk.IsCassette
         _miClose.Enabled = isOpen
         _miDiskProps.Enabled = isOpen : _tbProps.Enabled = isOpen
-        _miCopy.Enabled = isOpen AndAlso selCount > 0 : _tbCopy.Enabled = _miCopy.Enabled
+        _miCopy.Enabled = isOpen AndAlso (liveCount > 0 OrElse deletedSel.Any(Function(f) f.IsRecoverable)) : _tbCopy.Enabled = _miCopy.Enabled
         ' Asking the clipboard what it holds stops the window while GTK waits for the answer, so Paste is
         ' offered whenever the disk can be written and looks at the clipboard when it is chosen.
         _miPaste.Enabled = writable AndAlso hasDisk : _tbPaste.Enabled = _miPaste.Enabled
@@ -624,10 +639,23 @@ Public Class MainForm
         _miNewHardDisk.Enabled = Program.Tool.Capabilities Is Nothing OrElse Program.Tool.Capabilities.CanCreate("HDV")
         _tbView.Enabled = selCount = 1
         _cxPreview.Enabled = selCount = 1
-        _cxRename.Enabled = writable AndAlso selCount = 1
-        _cxProps.Enabled = selCount = 1
-        _cxConvert.Enabled = selCount = 1 AndAlso EngineHasTop("convert")
-        _cxDelete.Enabled = writable AndAlso selCount > 0
+        _cxRename.Enabled = writable AndAlso liveCount = 1 AndAlso selCount = 1
+        _cxProps.Enabled = liveCount = 1 AndAlso selCount = 1
+        _cxConvert.Enabled = liveCount = 1 AndAlso selCount = 1 AndAlso EngineHasTop("convert")
+        _cxDelete.Enabled = writable AndAlso liveCount > 0
+        ' Deleted files (trs80-tool 5.5.0). "Show deleted files" is always in the View menu: with an older
+        ' trs80-tool it says which version is needed (OnViewDeleted). Unkill is there only when the tool has
+        ' it, is greyed when trs80-tool says it would refuse one of the files (deleted.unkillRefusal), and
+        ' the first reason is its tooltip.
+        ' Each item is given the answer itself. A Windows Forms menu item reports Visible = False while the
+        ' menu it is in is closed, so copying one item's Visible to another hides the second one for good.
+        Dim canUnkill As Boolean = Program.Tool.CanUnkill
+        _miUnkill.Visible = canUnkill : _cxUnkill.Visible = canUnkill
+        Dim refusal As DiskFile = deletedSel.FirstOrDefault(Function(f) Not String.IsNullOrEmpty(f.Deleted.UnkillRefusal))
+        Dim unkillOn As Boolean = writable AndAlso canUnkill AndAlso deletedSel.Count > 0 AndAlso refusal Is Nothing
+        _miUnkill.Enabled = unkillOn : _cxUnkill.Enabled = unkillOn
+        _miUnkill.ToolTip = If(refusal Is Nothing, "", UiText.T("tip.deleted.unkillrefusal", refusal.Deleted.UnkillRefusal))
+        _cxUnkill.ToolTip = _miUnkill.ToolTip
         _cxExtract.Enabled = isOpen AndAlso _rows.Count > 0
         _miSaveAs.Enabled = floppy AndAlso EngineHasTop("convert")
         _miSectorMap.Enabled = floppy AndAlso EngineHasTop("sectors") : _tbSectors.Enabled = _miSectorMap.Enabled
@@ -828,7 +856,7 @@ Public Class MainForm
         Dim noDirectory As String = Nothing
         Try
             Dim keepPart As Integer = If(_disk IsNot Nothing AndAlso String.Equals(_disk.Path, imagePath, HostPlatform.PathComparison) AndAlso _disk.ActivePartition IsNot Nothing, _disk.ActivePartition.Number, 0)
-            _disk = Await DiskImage.LoadAsync(Program.Tool, Path.GetFullPath(imagePath), keepPart)
+            _disk = Await DiskImage.LoadAsync(Program.Tool, Path.GetFullPath(imagePath), keepPart, Program.Settings.ShowDeleted)
             Program.Settings.AddMru(_disk.Path)
             RebuildRecentMenu()
             RebuildPartitionMenu()
@@ -893,6 +921,8 @@ Public Class MainForm
     End Function
 
     Private Shared Function KindText(f As DiskFile) As String
+        ' A deleted file: the RECOVERABLE / NOT RECOVERABLE label in front, then what it is and its state.
+        If f.IsDeleted Then Return f.DeletedKindText
         Dim kind As String = f.Description
         If f.Damage.Length > 0 Then kind &= UiText.T("file.damaged", f.Damage)
         If f.DecodeError.Length > 0 Then kind &= UiText.T("file.decodeerror", f.DecodeError)
@@ -903,7 +933,10 @@ Public Class MainForm
     Private Sub OnCellFormatting(sender As Object, e As GridCellFormatEventArgs)
         Dim f As DiskFile = TryCast(e.Item, DiskFile)
         If f Is Nothing Then Return
-        If f.Hidden AndAlso f.IsSystem Then
+        If f.IsDeleted Then
+            ' Deleted files are greyed, whatever their attributes.
+            e.ForegroundColor = If(f.IsRecoverable, Colors.Gray, Colors.DarkGray)
+        ElseIf f.Hidden AndAlso f.IsSystem Then
             e.ForegroundColor = Colors.Red
         ElseIf f.IsSystem Then
             e.ForegroundColor = Colors.DarkOrange
@@ -917,6 +950,13 @@ Public Class MainForm
         Dim rows As New List(Of DiskFile)
         If _disk IsNot Nothing Then rows.AddRange(_disk.VisibleFiles(Program.Settings.ShowInvisible, Program.Settings.ShowSystem))
         rows.Sort(AddressOf CompareRows)
+        ' The deleted files go below the live ones whichever way the list is sorted. They ignore the
+        ' Invisible and System filters: someone looking for what was killed wants all of it.
+        If _disk IsNot Nothing AndAlso Program.Settings.ShowDeleted AndAlso _disk.DeletedListed Then
+            Dim gone As List(Of DiskFile) = _disk.VisibleDeletedFiles()
+            gone.Sort(AddressOf CompareRows)
+            rows.AddRange(gone)
+        End If
         _rows = rows
         _grid.DataStore = _rows
         If reselect IsNot Nothing Then ReselectNames(reselect)
@@ -942,7 +982,8 @@ Public Class MainForm
         Return If(_sortAscending, r, -r)
     End Function
 
-    Private Function SelectedFiles() As List(Of DiskFile)
+    ''' <summary>Every selected row, live or deleted, in list order.</summary>
+    Private Function SelectedAnyFiles() As List(Of DiskFile)
         Dim l As New List(Of DiskFile)
         For Each i In _grid.SelectedRows.OrderBy(Function(x) x)
             If i >= 0 AndAlso i < _rows.Count Then l.Add(_rows(i))
@@ -950,14 +991,25 @@ Public Class MainForm
         Return l
     End Function
 
+    ''' <summary>The selected LIVE files. Every command that changes or reads a file by its name uses this, so a deleted file never reaches one.</summary>
+    Private Function SelectedFiles() As List(Of DiskFile)
+        Return SelectedAnyFiles().Where(Function(f) Not f.IsDeleted).ToList()
+    End Function
+
+    ''' <summary>The selected deleted files.</summary>
+    Private Function SelectedDeletedFiles() As List(Of DiskFile)
+        Return SelectedAnyFiles().Where(Function(f) f.IsDeleted).ToList()
+    End Function
+
     Private Function AllListedFiles() As List(Of DiskFile)
         Return New List(Of DiskFile)(_rows)
     End Function
 
+    ''' <summary>The selection as list keys: a live file's name, a deleted file's NAME@slot.</summary>
     Private Function SelectedNames() As List(Of String)
         Dim l As New List(Of String)
-        For Each f In SelectedFiles()
-            l.Add(f.TrsName)
+        For Each f In SelectedAnyFiles()
+            l.Add(f.ListKey)
         Next
         Return l
     End Function
@@ -967,7 +1019,7 @@ Public Class MainForm
         _grid.UnselectAll()
         Dim first As Integer = -1
         For i As Integer = 0 To _rows.Count - 1
-            If names.Contains(_rows(i).TrsName, StringComparer.OrdinalIgnoreCase) Then
+            If names.Contains(_rows(i).ListKey, StringComparer.OrdinalIgnoreCase) Then
                 _grid.SelectRow(i)
                 If first < 0 Then first = i
             End If
@@ -1514,6 +1566,33 @@ Public Class MainForm
         FillList(SelectedNames())
     End Sub
 
+    ''' <summary>
+    ''' View > Show deleted files. Turning it on rereads the image with "dir --deleted" unless it was
+    ''' read that way already; turning it off only takes them out of the list.
+    ''' </summary>
+    Private Async Sub OnViewDeleted()
+        If _settingChecks Then Return
+        If _busy Then
+            UpdateViewChecks()
+            Return
+        End If
+        If Not Program.Tool.CanListDeleted Then
+            UpdateViewChecks()
+            Dim caps As EngineCapabilities = Program.Tool.Capabilities
+            Dim ver As String = If(caps Is Nothing OrElse caps.Version Is Nothing, "?", caps.Version.ToString())
+            Ui.Info(Me, UiText.T("msg.deleted.needstool", ver, AppInfo.ToolUrl, Program.Tool.ToolPath), UiText.T("caption.deleted"))
+            Return
+        End If
+        Program.Settings.ShowDeleted = _miDeleted.Checked
+        Program.Settings.Save()
+        If _disk Is Nothing Then Return
+        If Program.Settings.ShowDeleted AndAlso Not _disk.DeletedListed Then
+            Await RefreshAsync()
+        Else
+            FillList(SelectedNames())
+        End If
+    End Sub
+
     ' =================================================================== Edit: preferences / about / engine
 
     Private Async Sub OnPreferences()
@@ -1568,8 +1647,13 @@ Public Class MainForm
 
     Private Sub OnPreview()
         If _busy OrElse _disk Is Nothing Then Return
-        Dim sel As List(Of DiskFile) = SelectedFiles()
+        Dim sel As List(Of DiskFile) = SelectedAnyFiles()
         If sel.Count = 0 Then Return
+        ' A deleted file is shown from "extract --deleted --json", which has bytes only for a recoverable one.
+        If sel(0).IsDeleted AndAlso Not sel(0).IsRecoverable Then
+            Ui.Info(Me, UiText.T("msg.deleted.cannotview", sel(0).SlashName, sel(0).DeletedStateText), UiText.T("caption.deleted"))
+            Return
+        End If
         Dim v As New ViewerForm(_disk, sel(0))
         v.ShowOwned(Me)
     End Sub
@@ -1913,8 +1997,24 @@ Public Class MainForm
         If _busy OrElse _disk Is Nothing Then Return
         Dim dlg As New ExtractForm(SelectedCount())
         If Not dlg.ShowOk(Me) Then Return
-        Dim files As List(Of DiskFile) = If(dlg.ExtractAll, AllListedFiles(), SelectedFiles())
-        If files.Count = 0 Then Return
+        Dim chosen As List(Of DiskFile) = If(dlg.ExtractAll, AllListedFiles(), SelectedAnyFiles())
+        If chosen.Count = 0 Then Return
+        Dim files As List(Of DiskFile) = chosen.Where(Function(f) Not f.IsDeleted).ToList()
+        ' Deleted files: the recoverable ones always; the partly recoverable ones only when picked by
+        ' hand and only after asking, since their lost sectors come out as zeros.
+        Dim deleted As List(Of DiskFile) = chosen.Where(Function(f) f.IsDeleted).ToList()
+        Dim deletedTaken As List(Of DiskFile) = deleted.Where(Function(f) f.IsRecoverable).ToList()
+        Dim partlyThere As List(Of DiskFile) = deleted.Where(Function(f) f.IsPartlyRecoverable).ToList()
+        Dim includePartial As Boolean = False
+        If partlyThere.Count > 0 AndAlso Not dlg.ExtractAll AndAlso Program.Tool.CanIncludePartial Then
+            includePartial = Ui.Ask(Me, UiText.T("msg.deleted.partial", partlyThere.Count.ToString(CultureInfo.InvariantCulture)), UiText.T("caption.deleted"), MessageBoxType.Question, True)
+            If includePartial Then deletedTaken.AddRange(partlyThere)
+        End If
+        Dim deletedLeft As List(Of DiskFile) = deleted.Where(Function(f) Not deletedTaken.Contains(f)).ToList()
+        If files.Count = 0 AndAlso deletedTaken.Count = 0 Then
+            If deletedLeft.Count > 0 AndAlso Not dlg.ExtractAll Then ShowDeletedSkipped(deletedLeft)
+            Return
+        End If
         Dim targetDir As String = dlg.TargetDirectory
         Try
             If Not Directory.Exists(targetDir) Then Directory.CreateDirectory(targetDir)
@@ -1924,8 +2024,17 @@ Public Class MainForm
         End Try
         Program.Settings.ExtractDirectory = targetDir
         Program.Settings.LowercaseExtractNames = dlg.Lowercase
-        Dim staged As List(Of String) = Await ExportToTempAsync(files, dlg.Options)
-        If staged Is Nothing Then Return
+        Dim staged As New List(Of String)
+        If files.Count > 0 Then
+            Dim liveStaged As List(Of String) = Await ExportToTempAsync(files, dlg.Options)
+            If liveStaged Is Nothing Then Return
+            staged.AddRange(liveStaged)
+        End If
+        If deletedTaken.Count > 0 Then
+            Dim deletedStaged As List(Of String) = Await ExportDeletedToTempAsync(deletedTaken, dlg.Lowercase, includePartial)
+            If deletedStaged Is Nothing Then Return
+            staged.AddRange(deletedStaged)
+        End If
         Dim overwriteAll As Boolean? = Nothing
         Dim written As Integer = 0
         For Each src In staged
@@ -1951,13 +2060,65 @@ Public Class MainForm
             End Try
         Next
         _lblStatus.Text = UiText.T("status.extracted", written.ToString(CultureInfo.InvariantCulture), targetDir)
+        If deletedLeft.Count > 0 AndAlso Not dlg.ExtractAll Then ShowDeletedSkipped(deletedLeft)
+    End Sub
+
+    ''' <summary>Say which deleted files were left out of an extract, and why.</summary>
+    Private Sub ShowDeletedSkipped(files As List(Of DiskFile))
+        Dim lines As New List(Of String)
+        For Each f In files
+            lines.Add(f.SlashName & ": " & f.DeletedStateText)
+        Next
+        Ui.Info(Me, UiText.T("msg.deleted.skipped", files.Count.ToString(CultureInfo.InvariantCulture), String.Join(vbLf, lines)), UiText.T("caption.deleted"))
+    End Sub
+
+    ''' <summary>
+    ''' Edit > Unkill: "disk unkill NAME/EXT@SLOT" for each selected deleted file, then reread the image. The
+    ''' command is greyed when trs80-tool says it would refuse one of them, so a refusal here is one it
+    ''' found only on the way (the image changed under us); it is reported, and the rest stand.
+    ''' </summary>
+    Private Async Sub OnUnkill()
+        If _busy OrElse _disk Is Nothing OrElse Not _disk.IsWritable OrElse Not Program.Tool.CanUnkill Then Return
+        Dim sel As List(Of DiskFile) = SelectedDeletedFiles()
+        If sel.Count = 0 Then Return
+        Dim selectors As New List(Of String)
+        For Each f In sel
+            selectors.Add(f.DeletedDiskSelector)
+        Next
+        SetBusy(True, UiText.T("status.unkilling"))
+        Dim failure As String = Nothing
+        Dim result As Trs80Tool.UnkillResultJson = Nothing
+        Try
+            Dim r As ToolResult = Await Program.Tool.DiskUnkillAsync(_disk.Path, _disk.PartitionArg, selectors)
+            If r.Disk IsNot Nothing Then result = r.Disk.ResultOf(Of Trs80Tool.UnkillResultJson)("unkill")
+        Catch ex As Exception
+            failure = ex.Message
+        End Try
+        SetBusy(False, Nothing)
+        If failure IsNot Nothing Then
+            Ui.Fail(Me, UiText.T("msg.unkillfailed", failure), UiText.T("caption.unkillerror"))
+            Await RefreshAsync()
+            Return
+        End If
+        Dim restored As New List(Of String)
+        If result IsNot Nothing AndAlso result.Restored IsNot Nothing Then restored.AddRange(result.Restored)
+        Await RefreshAsync()
+        ReselectNames(restored)
+        _lblStatus.Text = UiText.T("status.unkilled", restored.Count.ToString(CultureInfo.InvariantCulture))
+        If result IsNot Nothing AndAlso result.Skipped IsNot Nothing AndAlso result.Skipped.Count > 0 Then
+            Dim lines As New List(Of String)
+            For Each s In result.Skipped
+                lines.Add(s.Name & ": " & s.Reason)
+            Next
+            Ui.Warn(Me, UiText.T("msg.unkill.skipped", String.Join(vbLf, lines)), UiText.T("caption.unkillerror"))
+        End If
     End Sub
 
     Private Async Sub OnEditCopy()
         If _busy OrElse _disk Is Nothing Then Return
-        Dim files As List(Of DiskFile) = SelectedFiles()
+        Dim files As List(Of DiskFile) = SelectedAnyFiles()
         If files.Count = 0 Then Return
-        Dim staged As List(Of String) = Await ExportToTempAsync(files, New ExtractOptions With {.Lowercase = Program.Settings.LowercaseExtractNames})
+        Dim staged As List(Of String) = Await ExportSelectionAsync(files)
         If staged Is Nothing OrElse staged.Count = 0 Then Return
         Try
             Ui.CopyFilesToClipboard(staged)
@@ -1966,6 +2127,80 @@ Public Class MainForm
             Ui.Fail(Me, ex.Message, Program.AppName)
         End Try
     End Sub
+
+    ''' <summary>
+    ''' Copy: the live files through ExportToTempAsync and the recoverable deleted ones through
+    ''' ExportDeletedToTempAsync. A deleted file that isn't recoverable is left out without a word, as
+    ''' its label already says. Nothing when it failed (already reported).
+    ''' </summary>
+    Private Async Function ExportSelectionAsync(files As List(Of DiskFile)) As Task(Of List(Of String))
+        Dim lowercase As Boolean = Program.Settings.LowercaseExtractNames
+        Dim live As List(Of DiskFile) = files.Where(Function(f) Not f.IsDeleted).ToList()
+        Dim deleted As List(Of DiskFile) = files.Where(Function(f) f.IsRecoverable).ToList()
+        Dim staged As New List(Of String)
+        If live.Count > 0 Then
+            Dim l As List(Of String) = Await ExportToTempAsync(live, New ExtractOptions With {.Lowercase = lowercase})
+            If l Is Nothing Then Return Nothing
+            staged.AddRange(l)
+        End If
+        If deleted.Count > 0 Then
+            Dim d As List(Of String) = Await ExportDeletedToTempAsync(deleted, lowercase, False)
+            If d Is Nothing Then Return Nothing
+            staged.AddRange(d)
+        End If
+        Return staged
+    End Function
+
+    ''' <summary>
+    ''' Deleted files to a fresh temp folder: one "extract --deleted --json" for all of them, each picked
+    ''' by NAME@slot, and the bytes written here under the name trs80-tool chose (it adds a suffix when a
+    ''' live file has the same name). The CR conversion and the date are applied as for a live file.
+    ''' Returns Nothing on failure (already reported).
+    ''' </summary>
+    Private Async Function ExportDeletedToTempAsync(files As List(Of DiskFile), lowercase As Boolean, includePartial As Boolean) As Task(Of List(Of String))
+        Dim folder As String = Program.NewTempDir()
+        Dim byKey As New Dictionary(Of String, DiskFile)(StringComparer.OrdinalIgnoreCase)
+        For Each f In files
+            byKey(f.DeletedSelector) = f
+        Next
+        SetBusy(True, UiText.T("status.extracting", files.Count.ToString(CultureInfo.InvariantCulture)))
+        Dim result As New List(Of String)
+        Dim failure As String = Nothing
+        Try
+            Dim got As List(Of Trs80Tool.FileJson) = Await Program.Tool.ExtractDeletedJsonAsync(_disk.Path, byKey.Keys, lowercase, includePartial)
+            For Each fj In got
+                If fj.Contents Is Nothing OrElse fj.Deleted Is Nothing OrElse fj.Deleted.DirectorySlot Is Nothing Then Continue For
+                Dim f As DiskFile = Nothing
+                byKey.TryGetValue(fj.Name & "@" & fj.Deleted.DirectorySlot.HitIndex.ToString(CultureInfo.InvariantCulture), f)
+                Dim outName As String = If(String.IsNullOrEmpty(fj.OutputName), TextUtil.HostNameFromTrs(fj.Name, lowercase), fj.OutputName)
+                outName = outName.Substring(outName.LastIndexOf("/"c) + 1)
+                Dim host As String = Path.Combine(folder, outName)
+                Dim n As Integer = 2
+                While File.Exists(host)
+                    host = Path.Combine(folder, Path.GetFileNameWithoutExtension(outName) & " (" & n.ToString(CultureInfo.InvariantCulture) & ")" & Path.GetExtension(outName))
+                    n += 1
+                End While
+                Dim data As Byte() = Convert.FromBase64String(fj.Contents)
+                Dim ext As String = If(f IsNot Nothing, f.Extension, Path.GetExtension(outName).TrimStart("."c))
+                If Program.Settings.ConversionFromTrs80 <> TextConversionOut.None AndAlso Not _disk.IsCpm AndAlso TextUtil.LooksLikeText(ext, data) Then
+                    data = TextUtil.ConvertFromTrs80(data, Program.Settings.ConversionFromTrs80)
+                End If
+                File.WriteAllBytes(host, data)
+                If f IsNot Nothing AndAlso f.DateValue.HasValue Then
+                    Try : File.SetLastWriteTime(host, f.DateValue.Value) : Catch : End Try
+                End If
+                result.Add(host)
+            Next
+        Catch ex As Exception
+            failure = ex.Message
+        End Try
+        SetBusy(False, Nothing)
+        If failure IsNot Nothing Then
+            Ui.Fail(Me, UiText.T("msg.extractfailedmulti", failure), UiText.T("caption.extracterror"))
+            Return Nothing
+        End If
+        Return result
+    End Function
 
     ''' <summary>
     ''' Extract files to a fresh temp folder (the engine writes NAME.EXT), apply the CR-conversion

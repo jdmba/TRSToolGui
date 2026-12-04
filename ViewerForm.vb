@@ -62,6 +62,13 @@ Public Class ViewerForm
     Private Shared ReadOnly MonoFont As New Font(HostPlatform.MonospaceFontName, 10.0F)
     Private Shared ReadOnly PropFont As New Font(HostPlatform.SerifFontName, 11.0F)
 
+    ''' <summary>The name in the title bar: "MEMTEST/CMD (deleted)" for a file KILL left behind.</summary>
+    Private ReadOnly Property ShownName As String
+        Get
+            Return If(_file.IsDeleted, UiText.T("dlg.viewer.titledeleted", _file.SlashName), _file.SlashName)
+        End Get
+    End Property
+
     Public Sub New(disk As DiskImage, file As DiskFile)
         Icon = Program.WindowIcon
         _disk = disk
@@ -70,7 +77,7 @@ Public Class ViewerForm
     End Sub
 
     Private Sub BuildUi()
-        Text = UiText.T("dlg.viewer.title", _file.SlashName)
+        Text = UiText.T("dlg.viewer.title", ShownName)
         StartPosition = FormStartPosition.CenterParent
         Size = New Size(760, 520)
         MinimumSize = New Size(420, 260)
@@ -161,7 +168,13 @@ Public Class ViewerForm
         _rbProp.Checked = Not _rbMono.Checked
         UseWaitCursor = True
         Try
-            _bytes = Await Program.Tool.ReadFileBytesAsync(_disk.Path, _disk.PartitionArg, _file.TrsName)
+            ' A deleted file has no name the disk commands know, so its bytes come from
+            ' "extract --deleted --json NAME@slot" (only a recoverable one is ever opened here).
+            If _file.IsDeleted Then
+                _bytes = Await Program.Tool.ReadDeletedFileBytesAsync(_disk.Path, _file.DeletedSelector, False)
+            Else
+                _bytes = Await Program.Tool.ReadFileBytesAsync(_disk.Path, _disk.PartitionArg, _file.TrsName)
+            End If
         Catch ex As Exception
             UseWaitCursor = False
             MessageBox.Show(Me, UiText.TCrLf("dlg.viewer.readfailed", _file.SlashName, ex.Message), UiText.T("caption.fileviewer"), MessageBoxButtons.OK, MessageBoxIcon.Error)
@@ -176,7 +189,7 @@ Public Class ViewerForm
             _lblInfo.Text &= "  •  " & _asm.Summary()
         End If
         Dim basicKind As String = BasicKindLabel()
-        If basicKind.Length > 0 Then Text = UiText.T("dlg.viewer.titlekind", UiText.T("dlg.viewer.title", _file.SlashName), basicKind)
+        If basicKind.Length > 0 Then Text = UiText.T("dlg.viewer.titlekind", UiText.T("dlg.viewer.title", ShownName), basicKind)
         _loading = True
         _combo.Items.Clear()
         For Each k In _kinds
@@ -397,10 +410,18 @@ Public Class ViewerForm
         Try
             Select Case _current
                 Case ViewerKind.Basic
-                    content = Await Program.Tool.ListTextAsync(_disk.Path, _disk.PartitionArg, _file.TrsName, False, If(_basicDialect.Length = 0, Nothing, _basicDialect))
+                    If _file.IsDeleted Then
+                        content = Await DeletedBasicListingAsync()
+                    Else
+                        content = Await Program.Tool.ListTextAsync(_disk.Path, _disk.PartitionArg, _file.TrsName, False, If(_basicDialect.Length = 0, Nothing, _basicDialect))
+                    End If
                 Case ViewerKind.Hex
                     Try
-                        content = Await Program.Tool.ListTextAsync(_disk.Path, _disk.PartitionArg, _file.TrsName, True, Nothing)
+                        If _file.IsDeleted Then
+                            content = TextUtil.HexDump(_bytes)
+                        Else
+                            content = Await Program.Tool.ListTextAsync(_disk.Path, _disk.PartitionArg, _file.TrsName, True, Nothing)
+                        End If
                     Catch
                         content = TextUtil.HexDump(_bytes)
                     End Try
@@ -440,8 +461,28 @@ Public Class ViewerForm
     Private Async Function StageHostCopyAsync() As Task(Of String)
         Dim folder As String = Program.NewTempDir()
         Dim host As String = Path.Combine(folder, TextUtil.HostNameFromTrs(_file.TrsName, False))
-        Await Program.Tool.DiskExtractAsAsync(_disk.Path, _disk.PartitionArg, _file.TrsName, host)
+        If _file.IsDeleted Then
+            ' The bytes are already here, from "extract --deleted".
+            File.WriteAllBytes(host, _bytes)
+        Else
+            Await Program.Tool.DiskExtractAsAsync(_disk.Path, _disk.PartitionArg, _file.TrsName, host)
+        End If
         Return host
+    End Function
+
+    ''' <summary>
+    ''' A deleted BASIC program's listing: "disk list" reads files by name and can't reach a deleted one,
+    ''' so the bytes are staged and "trs80-tool convert X.BAS X.ASC" detokenizes them.
+    ''' </summary>
+    Private Async Function DeletedBasicListingAsync() As Task(Of String)
+        Dim host As String = Await StageHostCopyAsync()
+        Try
+            Dim asc As String = Path.ChangeExtension(host, ".asc")
+            Await Program.Tool.ConvertAsync(host, asc, False)
+            Return Encoding.Latin1.GetString(File.ReadAllBytes(asc))
+        Finally
+            Try : Directory.Delete(Path.GetDirectoryName(host), True) : Catch : End Try
+        End Try
     End Function
 
     ''' <summary>
@@ -465,10 +506,54 @@ Public Class ViewerForm
         End Try
     End Function
 
+    ''' <summary>
+    ''' The disassembly of a relocatable load module, or Nothing when the file is not one or trs80-tool
+    ''' gives nothing for it either. The module is written out as plain bytes and disassembled from its
+    ''' own starting address, without the ROM's names: at address 0000 they would label the module's
+    ''' own code "reset" and "rst20".
+    ''' </summary>
+    Private Async Function DisassembleRelocatableAsync(folder As String) As Task(Of String)
+        Dim image As RelocatableCmd.Image = RelocatableCmd.TryRead(_bytes)
+        If image Is Nothing Then Return Nothing
+        Dim words As New List(Of String)
+        Dim skipValue As Boolean = False
+        For Each w In _disasmWords
+            If skipValue Then
+                skipValue = False
+            ElseIf w = "--org" OrElse w = "--entry" Then
+                skipValue = True
+            ElseIf w <> "--no-known" AndAlso Not w.StartsWith("--org=", StringComparison.Ordinal) AndAlso Not w.StartsWith("--entry=", StringComparison.Ordinal) Then
+                words.Add(w)
+            End If
+        Next
+        words.Add("--no-known")
+        words.Add("--org")
+        words.Add("0x" & image.Origin.ToString("X4"))
+        Dim flat As String = Path.Combine(folder, "relocatable.bin")
+        File.WriteAllBytes(flat, image.Bytes)
+        Try
+            Dim listing As String = Await Program.Tool.DisasmAsync(flat, words)
+            If String.IsNullOrWhiteSpace(listing) Then Return Nothing
+            Return UiText.T("dlg.viewer.disasmrelocatable", image.AddressCount.ToString(), image.Origin.ToString("X4")) & vbCrLf & vbCrLf & listing
+        Catch ex As ToolException
+            Return Nothing
+        End Try
+    End Function
+
     Private Async Function DisassembleAsync() As Task(Of String)
         Dim host As String = Await StageHostCopyAsync()
         Try
-            Return Await Program.Tool.DisasmAsync(host, _disasmWords)
+            Dim listing As String = Await Program.Tool.DisasmAsync(host, _disasmWords)
+            ' trs80-tool can succeed and print nothing. A relocatable load module (TRSDOS 2.8's ULC) is the
+            ' known case: its addresses are in records the disassembler does not follow. Put the module
+            ' together as it would sit in memory and disassemble that; failing that, show the bytes and
+            ' say why, because an empty window says nothing.
+            If String.IsNullOrWhiteSpace(listing) Then
+                Dim relocated As String = Await DisassembleRelocatableAsync(Path.GetDirectoryName(host))
+                If relocated IsNot Nothing Then Return relocated
+                Return UiText.T("dlg.viewer.disasmempty") & vbCrLf & vbCrLf & TextUtil.HexDump(_bytes)
+            End If
+            Return listing
         Catch ex As ToolException
             ' TRSTool fell back to hex when the CMD couldn't be parsed.
             Return UiText.T("dlg.viewer.disasmfailed", ex.Message) & vbCrLf & vbCrLf & TextUtil.HexDump(_bytes)

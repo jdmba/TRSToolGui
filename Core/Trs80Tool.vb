@@ -199,7 +199,7 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 3, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 5, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -256,9 +256,36 @@ Public Class Trs80Tool
         End Get
     End Property
 
+    ''' <summary>
+    ''' True when "dir" and "extract" take "--deleted": list the files a DOS's KILL left behind, each with a
+    ''' "deleted" object, and extract the ones whose data is whole. trs80-tool 5.5.0 (3 December 2026,
+    ''' Lawrence's issue #63). The GUI goes by "help --json" alone, never by the version: the builds he
+    ''' made while writing it report 5.4.0, the same number as the 5.4.0 release that doesn't have it.
+    ''' </summary>
+    Public ReadOnly Property CanListDeleted As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.HasTopLevelOption("dir", "--deleted") AndAlso Capabilities.HasTopLevelOption("extract", "--deleted")
+        End Get
+    End Property
+
+    ''' <summary>True when "extract --deleted" also takes "--include-partial" (partly overwritten files, lost sectors as zeros).</summary>
+    Public ReadOnly Property CanIncludePartial As Boolean
+        Get
+            Return CanListDeleted AndAlso Capabilities.HasTopLevelOption("extract", "--include-partial")
+        End Get
+    End Property
+
+    ''' <summary>True when the "disk" command has "unkill" (aliases "undelete" and "restore"), issue #63.</summary>
+    Public ReadOnly Property CanUnkill As Boolean
+        Get
+            Return CanListDeleted AndAlso Capabilities.HasDisk("unkill")
+        End Get
+    End Property
+
     ' Top-level commands and disk sub-commands this GUI relies on (for the capability probe). "import" is
     ' deliberately absent: it arrived in 5.3.0 and the minimum this GUI needs is 5.1.0, so demanding it would
     ' report "disk command missing: import" on a perfectly good 5.1.0 or 5.2.0 tool. CanImport gates it instead.
+    ' "unkill" is absent for the same reason: CanUnkill gates it.
     Public Shared ReadOnly ExpectedTopLevel As String() = {"dir", "info", "convert", "extract", "disk", "sectors", "hexdump", "disasm", "asm", "run", "mcp", "help"}
     Public Shared ReadOnly ExpectedDisk As String() = {"dir", "extract", "list", "add", "kill", "rename", "attrib", "label", "protect", "info", "partition", "free", "map", "check", "repair", "create", "format", "trim", "boot"}
 
@@ -988,6 +1015,50 @@ Public Class Trs80Tool
         Public Property ModelIITrsdos As GenericContainerJson
         Public Property TrsdosII As GenericContainerJson
         Public Property XenixTar As GenericContainerJson
+        ''' <summary>Only with "--deleted", and only on a deleted file (issue #63). Nothing on a live one.</summary>
+        Public Property Deleted As DeletedFileJson
+    End Class
+
+    ''' <summary>Where a deleted file's directory entry is.</summary>
+    Public Class DeletedSlotJson
+        ''' <summary>The entry's number in the directory: what "NAME@N" picks a deleted file by.</summary>
+        Public Property HitIndex As Integer
+        Public Property Sector As SectorPositionJson
+        Public Property Offset As Integer
+    End Class
+
+    ''' <summary>
+    ''' What "dir --deleted --json" and "extract --deleted --json" say about a deleted file (json.ts,
+    ''' DeletedFileJson). The GUI labels a file RECOVERABLE by Extractable and nothing else, so the rule of
+    ''' which statuses "extract --deleted" writes stays in trs80-tool.
+    ''' </summary>
+    Public Class DeletedFileJson
+        ''' <summary>"killed" (KILL left the entry) or "unreachable" (looks live, but the directory's index doesn't list it).</summary>
+        Public Property Kind As String
+        ''' <summary>"recoverable", "doubtful", "conflict", "partlyOverwritten" or "overwritten".</summary>
+        Public Property Status As String
+        Public Property AttributesUnknown As Boolean
+        ''' <summary>"content" (the bytes were checked) or "allocation" (the GAT alone).</summary>
+        Public Property Evidence As String
+        ''' <summary>What the content check said ("CMD checked"). Nothing when it had nothing to say.</summary>
+        Public Property ContentNote As String
+        Public Property OverwrittenBy As List(Of String)
+        Public Property ConflictsWith As List(Of String)
+        ''' <summary>Whether "extract --deleted" writes it without "--include-partial".</summary>
+        Public Property Extractable As Boolean
+        ''' <summary>True when the entry gives no size, so the file's end is unknown. Missing otherwise.</summary>
+        Public Property SizeUnknown As Boolean?
+        ''' <summary>Why "disk unkill" would refuse it. Missing when it would restore it.</summary>
+        Public Property UnkillRefusal As String
+        Public Property DirectorySlot As DeletedSlotJson
+    End Class
+
+    ''' <summary>What "--deleted" says about one input as a whole.</summary>
+    Public Class DeletedFilesSummaryJson
+        ''' <summary>False where deleted files can't be listed (everything but the TRSDOS family, so far).</summary>
+        Public Property Supported As Boolean
+        ''' <summary>Why none are listed, or why they can't be. Nothing when there is nothing to say.</summary>
+        Public Property Note As String
     End Class
 
     Public Class FilesInfileJson
@@ -997,6 +1068,8 @@ Public Class Trs80Tool
         Public Property Warnings As List(Of String)
         Public Property Os As String
         Public Property Files As List(Of FileJson)
+        ''' <summary>Only with "--deleted".</summary>
+        Public Property DeletedFiles As DeletedFilesSummaryJson
     End Class
 
     Public Class TrackGeometryInfoJson
@@ -1485,12 +1558,20 @@ Public Class Trs80Tool
         End Try
     End Function
 
-    ''' <summary>dir --json [--system] IMAGE → the one infile entry.</summary>
-    Public Async Function DirJsonAsync(imagePath As String, includeSystem As Boolean) As Task(Of FilesInfileJson)
+    ''' <summary>
+    ''' dir --json [--system] [--deleted] IMAGE → the one infile entry. With includeDeleted (only when
+    ''' CanListDeleted), the deleted files come after the live ones, each with its Deleted object, and the
+    ''' entry has DeletedFiles. The MCP server's "dir" tool takes "deleted" the same way.
+    ''' </summary>
+    Public Async Function DirJsonAsync(imagePath As String, includeSystem As Boolean, Optional includeDeleted As Boolean = False) As Task(Of FilesInfileJson)
         Dim full As String = Path.GetFullPath(imagePath)
         Dim cli As New List(Of String) From {"dir", "--json"}
         If includeSystem Then cli.Add("--system")
         Dim sargs As New Dictionary(Of String, Object) From {{"images", New String() {full}}, {"system", includeSystem}}
+        If includeDeleted Then
+            cli.Add("--deleted")
+            sargs("deleted") = True
+        End If
         Dim cpmFormat As String = CpmFormatOf(full)
         If cpmFormat.Length > 0 Then
             cli.Add("--cpm-format") : cli.Add(cpmFormat)
@@ -2127,6 +2208,68 @@ Public Class Trs80Tool
         Dim r As ToolResult = Await RunAsync(args)
         ThrowIfFailed(r)
         Return r
+    End Function
+
+    ''' <summary>
+    ''' extract --deleted --json --system [--lowercase] [--include-partial] IMAGE SELECTOR... → the deleted
+    ''' files, each with its bytes in Contents (base64) and the host name trs80-tool would give it in
+    ''' OutputName. A selector is the tool's full name with the directory slot, "HARDA/HELLO.BAS@37", so
+    ''' two deleted files of one name are never confused. "extract --json" writes nothing to the host and
+    ''' can't take "--out-dir", which is why the GUI writes the files itself. Files "extract" won't take
+    ''' (not extractable, and not partial with includePartial) come back with no Contents. Always a
+    ''' launch: the MCP server has no extract tool. Throws when the tool reports an error.
+    ''' </summary>
+    Public Async Function ExtractDeletedJsonAsync(imagePath As String, selectors As IEnumerable(Of String), lowercase As Boolean, includePartial As Boolean) As Task(Of List(Of FileJson))
+        Dim full As String = Path.GetFullPath(imagePath)
+        Dim args As New List(Of String) From {"extract", "--deleted", "--json", "--system"}
+        Dim cpmFormat As String = CpmFormatOf(full)
+        If cpmFormat.Length > 0 Then
+            args.Add("--cpm-format") : args.Add(cpmFormat)
+        End If
+        If lowercase Then args.Add("--lowercase")
+        If includePartial Then args.Add("--include-partial")
+        args.Add(full)
+        args.AddRange(selectors)
+        Dim r As ToolResult = Await RunAsync(args)
+        Dim parsed As InfilesJson(Of FilesInfileJson) = ParseJson(Of InfilesJson(Of FilesInfileJson))(r)
+        If parsed Is Nothing OrElse parsed.Infiles Is Nothing OrElse parsed.Infiles.Count = 0 Then Throw New ToolException(r)
+        Dim entry As FilesInfileJson = parsed.Infiles(0)
+        If entry.Error IsNot Nothing Then Throw New ToolException(entry.Error)
+        Return If(entry.Files, New List(Of FileJson))
+    End Function
+
+    ''' <summary>The bytes of one deleted file, through ExtractDeletedJsonAsync. Throws when it has none.</summary>
+    Public Async Function ReadDeletedFileBytesAsync(imagePath As String, selector As String, includePartial As Boolean) As Task(Of Byte())
+        Dim files As List(Of FileJson) = Await ExtractDeletedJsonAsync(imagePath, New String() {selector}, False, includePartial)
+        If files.Count <> 1 OrElse files(0).Contents Is Nothing Then
+            Throw New ToolException("trs80-tool gave no contents for the deleted file " & selector & ".")
+        End If
+        Return Convert.FromBase64String(files(0).Contents)
+    End Function
+
+    ''' <summary>A deleted file "disk unkill" didn't restore, and why.</summary>
+    Public Class UnkillSkippedJson
+        Public Property Name As String
+        Public Property Reason As String
+    End Class
+
+    ''' <summary>The result of "disk unkill": the names restored ("A.TXT") and the ones skipped.</summary>
+    Public Class UnkillResultJson
+        Public Property Restored As List(Of String)
+        Public Property Skipped As List(Of UnkillSkippedJson)
+    End Class
+
+    ''' <summary>
+    ''' disk IMAGE [--partition N] --json unkill NAME/EXT@SLOT... (only when CanUnkill). It puts back what
+    ''' KILL took (bit 4 of entry byte 0, the HIT byte and the GAT bits) and nothing else, and it refuses a
+    ''' file whose slot or granules are in use now or whose name a live file has. Selectors are written
+    ''' within the partition, without its directory. Throws when the tool reports a failure; read
+    ''' UnkillResultJson from the result's Disk for what was restored and skipped.
+    ''' </summary>
+    Public Async Function DiskUnkillAsync(imagePath As String, partition As String, selectors As IEnumerable(Of String)) As Task(Of ToolResult)
+        Dim words As New List(Of String) From {"unkill"}
+        words.AddRange(selectors)
+        Return Await DiskChainAsync(imagePath, partition, New List(Of IEnumerable(Of String)) From {words})
     End Function
 
     ''' <summary>disk IMAGE extract NAME --as HOSTPATH (exactly one file).</summary>

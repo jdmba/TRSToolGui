@@ -34,7 +34,20 @@ Public Class Settings
     ''' </summary>
     Public Property Language As String = ""
     Public Property ShowInvisible As Boolean = False
-    Public Property ShowSystem As Boolean = False
+    ''' <summary>List system files (View > System files). On unless the user turns it off.</summary>
+    Public Property ShowSystem As Boolean = True
+    ''' <summary>
+    ''' List the files KILL left behind (View > Show deleted files), with a trs80-tool that has "--deleted".
+    ''' On unless the user turns it off.
+    ''' </summary>
+    Public Property ShowDeleted As Boolean = True
+    ''' <summary>
+    ''' Which round of changed defaults this settings file has been through. A file written before v1.9 has
+    ''' none (0) and holds "ShowSystem": false only because that was the default then, so Load turns System
+    ''' files and deleted files on once and records it here; after that the user's own choice is kept.
+    ''' </summary>
+    Public Property DefaultsLevel As Integer = 0
+    Public Const CurrentDefaultsLevel As Integer = 1
     Public Property ExtractDirectory As String = ""
     Public Property ConversionFromTrs80 As TextConversionOut = HostPlatform.DefaultConversionFromTrs80
     Public Property ConversionToTrs80 As TextConversionIn = TextConversionIn.CrLfToCr
@@ -112,13 +125,18 @@ Public Class Settings
                 If s IsNot Nothing Then
                     If s.Mru Is Nothing Then s.Mru = New List(Of String)
                     If s.DisasmOptions = PlainDisasmOptions Then s.DisasmOptions = DefaultDisasmOptions
+                    If s.DefaultsLevel < CurrentDefaultsLevel Then
+                        s.ShowSystem = True
+                        s.ShowDeleted = True
+                        s.DefaultsLevel = CurrentDefaultsLevel
+                    End If
                     Return s
                 End If
             End If
         Catch
             ' Corrupt or unreadable settings: start fresh rather than fail.
         End Try
-        Return New Settings()
+        Return New Settings() With {.DefaultsLevel = CurrentDefaultsLevel}
     End Function
 
     ''' <summary>Write TRSToolGui.cfg. Returns False if it could not be written (e.g. a read-only program folder).</summary>
