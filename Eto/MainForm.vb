@@ -1920,9 +1920,10 @@ Public Class MainForm
         Catch ex As Exception
             failure = ex.Message
         End Try
-        ' LDOS 5 (unpatched) can't store years after 2011, and other DOSes have their own limits: the tool
-        ' refuses the whole add. Retry once without dates, as TRSTool's users had to live with before the 2012 patches.
-        If failure IsNot Nothing AndAlso items.Any(Function(it) it.DateYmd IsNot Nothing) AndAlso Regex.IsMatch(failure, "year|date", RegexOptions.IgnoreCase) Then
+        ' LDOS 5 (unpatched) can't store years after 2011, and other DOSes have their own limits: without
+        ' --keep-going the tool refuses the whole add. Retry once without dates, as TRSTool's users had to live
+        ' with before the 2012 patches.
+        If failure IsNot Nothing AndAlso items.Any(Function(it) it.DateYmd IsNot Nothing) AndAlso Trs80Tool.IsDateProblem(failure) Then
             For Each it In items
                 it.DateYmd = Nothing
             Next
@@ -1938,6 +1939,27 @@ Public Class MainForm
                 failure = ex.Message
             End Try
         End If
+        ' With --keep-going (more than one file) the tool doesn't refuse the add over a date it can't store:
+        ' it skips each such file, adds the rest and succeeds, so the retry above never runs. Add the files it
+        ' skipped for their date again, without dates. Files skipped for any other reason stay skipped.
+        Dim retried As New List(Of Trs80Tool.AddItem)
+        Dim retryResult As ToolResult = Nothing
+        Dim retryFailure As String = Nothing
+        If failure Is Nothing Then
+            Dim dateProblem As String = Nothing
+            retried = Trs80Tool.DateSkippedItems(result, items, dateProblem)
+            If retried.Count > 0 Then
+                For Each it In retried
+                    it.DateYmd = Nothing
+                Next
+                Try
+                    retryResult = Await Program.Tool.DiskAddAsync(_disk.Path, _disk.PartitionArg, retried)
+                Catch ex As Exception
+                    retryFailure = ex.Message
+                End Try
+                If retryFailure Is Nothing Then dateNote = dateProblem
+            End If
+        End If
         SetBusy(False, Nothing)
         If failure IsNot Nothing Then
             ' trs80-tool's exit status says why: TRSTool's own wording for the two cases it had.
@@ -1950,15 +1972,25 @@ Public Class MainForm
         End If
         ' Surface the tool's warnings (e.g. the DOS couldn't store the date), once.
         Dim warn As New List(Of String)
-        If dateNote IsNot Nothing Then warn.Add(UiText.T("msg.add.nodates", dateNote))
-        ' With --keep-going the run can succeed having left files out; the tool says which and why.
-        Dim skippedNote As String = SkippedAddNote(result, items.Count)
+        If dateNote IsNot Nothing Then
+            Dim note As String = UiText.T("msg.add.nodates", dateNote)
+            ' After a --keep-going add only some of the files may have lost their dates: name them.
+            For Each it In retried
+                note &= vbLf & "    " & Path.GetFileName(it.HostPath)
+            Next
+            warn.Add(note)
+        End If
+        If retryFailure IsNot Nothing Then warn.Add(retryFailure)
+        ' With --keep-going the run can succeed having left files out; the tool says which and why. The files
+        ' added again without dates are not among them, unless adding them again failed.
+        Dim skippedNote As String = SkippedAddNote(result, retryResult, items.Count, If(retryFailure Is Nothing, retried, New List(Of Trs80Tool.AddItem)))
         If skippedNote IsNot Nothing Then warn.Add(skippedNote)
-        If result.Disk IsNot Nothing Then
-            For Each w In result.Disk.AllWarnings()
+        For Each r In {result, retryResult}
+            If r Is Nothing OrElse r.Disk Is Nothing Then Continue For
+            For Each w In r.Disk.AllWarnings()
                 If Not warn.Contains(w) Then warn.Add(w)
             Next
-        End If
+        Next
         Await RefreshAsync()
         Dim added As New List(Of String)
         For Each it In items
@@ -1972,18 +2004,25 @@ Public Class MainForm
     ''' What "add --keep-going" left out, as one block of text, or Nothing when every file went in. The
     ''' "skipped" list is trs80-tool 5.3.0's; an older tool has no such field and this returns Nothing.
     ''' </summary>
-    Private Shared Function SkippedAddNote(result As ToolResult, wanted As Integer) As String
-        If result Is Nothing OrElse result.Disk Is Nothing OrElse result.Disk.Commands Is Nothing Then Return Nothing
+    ''' <param name="result">The add.</param>
+    ''' <param name="retryResult">The add of the files skipped for their dates, again without dates, or Nothing.</param>
+    ''' <param name="wanted">How many files were to be added.</param>
+    ''' <param name="readded">The files that retryResult added again: their skips in result are not reported.</param>
+    Private Shared Function SkippedAddNote(result As ToolResult, retryResult As ToolResult, wanted As Integer, readded As IList(Of Trs80Tool.AddItem)) As String
         Dim added As Integer = 0
         Dim lines As New List(Of String)
-        For Each c In result.Disk.Commands
-            If Not String.Equals(c.Name, "add", StringComparison.OrdinalIgnoreCase) Then Continue For
-            Dim res As Trs80Tool.AddResultJson = c.GetResult(Of Trs80Tool.AddResultJson)()
-            If res Is Nothing Then Continue For
-            If res.Files IsNot Nothing Then added += res.Files.Count
-            If res.Skipped Is Nothing Then Continue For
-            For Each sk In res.Skipped
-                lines.Add("    " & Path.GetFileName(If(sk.Host, "")) & ": " & If(sk.Problem, ""))
+        For Each r In {result, retryResult}
+            If r Is Nothing OrElse r.Disk Is Nothing OrElse r.Disk.Commands Is Nothing Then Continue For
+            For Each c In r.Disk.Commands
+                If Not String.Equals(c.Name, "add", StringComparison.OrdinalIgnoreCase) Then Continue For
+                Dim res As Trs80Tool.AddResultJson = c.GetResult(Of Trs80Tool.AddResultJson)()
+                If res Is Nothing Then Continue For
+                If res.Files IsNot Nothing Then added += res.Files.Count
+                If res.Skipped Is Nothing Then Continue For
+                For Each sk In res.Skipped
+                    If r Is result AndAlso readded.Any(Function(it) Trs80Tool.SameHostFile(it.HostPath, sk.Host)) Then Continue For
+                    lines.Add("    " & Path.GetFileName(If(sk.Host, "")) & ": " & If(sk.Problem, ""))
+                Next
             Next
         Next
         If lines.Count = 0 Then Return Nothing

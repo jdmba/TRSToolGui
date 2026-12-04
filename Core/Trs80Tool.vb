@@ -2352,6 +2352,56 @@ Public Class Trs80Tool
     End Function
 
     ''' <summary>
+    ''' The files that "add --keep-going" skipped because the disk's DOS can't store the date they were given
+    ''' (LDOS 5 without the 2012 patches takes no year after 2011, and other DOSes have their own range). Without
+    ''' --keep-going trs80-tool refuses the whole add over such a file; with it, it skips each one, says why and adds
+    ''' the rest, so the caller has to notice the skips to add those files again without their dates. Only files
+    ''' that were given a date are returned: a file skipped for any other reason is left alone.
+    ''' </summary>
+    ''' <param name="result">The add's result.</param>
+    ''' <param name="items">The files the add was given.</param>
+    ''' <param name="problem">Set to trs80-tool's reason for the first of them, or Nothing when there are none.</param>
+    Public Shared Function DateSkippedItems(result As ToolResult, items As IEnumerable(Of AddItem), ByRef problem As String) As List(Of AddItem)
+        Dim found As New List(Of AddItem)
+        problem = Nothing
+        If result Is Nothing OrElse result.Disk Is Nothing OrElse result.Disk.Commands Is Nothing OrElse items Is Nothing Then Return found
+        For Each c In result.Disk.Commands
+            If Not String.Equals(c.Name, "add", StringComparison.OrdinalIgnoreCase) Then Continue For
+            Dim res As AddResultJson = c.GetResult(Of AddResultJson)()
+            If res Is Nothing OrElse res.Skipped Is Nothing Then Continue For
+            For Each sk In res.Skipped
+                If Not IsDateProblem(sk.Problem) Then Continue For
+                For Each it In items
+                    If it.DateYmd IsNot Nothing AndAlso Not found.Contains(it) AndAlso SameHostFile(it.HostPath, sk.Host) Then
+                        found.Add(it)
+                        If problem Is Nothing Then problem = sk.Problem
+                        Exit For
+                    End If
+                Next
+            Next
+        Next
+        Return found
+    End Function
+
+    ''' <summary>True when trs80-tool's reason for refusing or skipping a file is about its date or year.</summary>
+    Public Shared Function IsDateProblem(text As String) As Boolean
+        Return Not String.IsNullOrEmpty(text) AndAlso Regex.IsMatch(text, "\b(year|date)s?\b", RegexOptions.IgnoreCase)
+    End Function
+
+    ''' <summary>
+    ''' Whether two host paths name the same file: the path the GUI gave "add" and the one trs80-tool reports
+    ''' back for a skipped file.
+    ''' </summary>
+    Public Shared Function SameHostFile(a As String, b As String) As Boolean
+        If String.IsNullOrEmpty(a) OrElse String.IsNullOrEmpty(b) Then Return False
+        Try
+            Return HostPlatform.SamePath(Path.GetFullPath(a), Path.GetFullPath(b))
+        Catch ex As Exception
+            Return HostPlatform.SamePath(a, b)
+        End Try
+    End Function
+
+    ''' <summary>
     ''' One run of "disk import": the image to copy files from, which of its files, and how. A file keeps its
     ''' own date and its system and hidden flags, and BASIC is converted between Model III and Model 4 when
     ''' the two disks differ, none of which the GUI's own extract-and-add path can do.

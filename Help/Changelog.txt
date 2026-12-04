@@ -1,6 +1,12 @@
 TRSToolGui — Changelog
 ======================
 
+v1.10.1 — December 4, 2026
+  Adding several files with their own dates to a disk whose DOS can't store those dates (LDOS 5
+    without the 2012 patches takes no year after 2011) adds them without their dates again, and
+    says which ones. Since trs80-tool 5.3.0 such files were skipped instead, and listed as files
+    that could not be added. Adding a single file was not affected.
+
 v1.10 — December 4, 2026
   For trs80-tool 5.6.0.
   NEWDOS 2.1, NEWDOS 3.0 and NEWDOS+ 2.1 disks can now be changed: Add, Delete, Rename, Paste,
