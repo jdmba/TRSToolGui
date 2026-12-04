@@ -1023,5 +1023,4 @@ msg.unkillfailed=La restauration a échoué : {0}
 caption.unkillerror=Erreur de restauration
 dlg.viewer.titledeleted={0} (supprimé)
 msg.deleted.needstool=Les fichiers supprimés peuvent être listés, affichés, extraits et restaurés avec trs80-tool 5.5.0 ou une version plus récente. Celle utilisée est la {0}.\n\nTéléchargez la version actuelle depuis {1} et placez-la là où était l'ancienne :\n{2}
-dlg.viewer.disasmempty=(trs80-tool n'a renvoyé aucun désassemblage pour ce fichier ; ses octets sont donc affichés à la place.)
-dlg.viewer.disasmrelocatable=; Programme translatable : le DOS renseigne {0} de ses adresses au chargement, où qu'il le place.\n; Il est présenté ici comme s'il était chargé en {1}h ; chaque adresse y est donc comptée à partir de là.
+dlg.viewer.disasmempty=(trs80-tool n'a renvoyé aucun désassemblage pour ce fichier ; ses octets sont donc affichés à la place. Un programme translatable, comme ULC sur une disquette TRSDOS 2.8, est désassemblé par trs80-tool 5.6.0 ou une version plus récente.)

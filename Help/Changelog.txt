@@ -1,6 +1,22 @@
 TRSToolGui — Changelog
 ======================
 
+v1.10 — December 4, 2026
+  For trs80-tool 5.6.0.
+  NEWDOS 2.1, NEWDOS 3.0 and NEWDOS+ 2.1 disks can now be changed: Add, Delete, Rename, Paste,
+    attributes and the rest are no longer greyed on them. trs80-tool 5.6.0 writes these disks
+    (Lawrence Kesteloot's work for trs80-tool issue #68), so nothing in this program had to
+    change for it. NEWDOS+ 2.2 disks stay read-only.
+  A relocatable program (ULC on a TRSDOS 2.8 disk is one) is now disassembled by trs80-tool
+    itself (issue #66). It is shown relocated to 8000h, or to the load address given in the
+    viewer's Options. The code v1.9 carried to do this is gone. With trs80-tool 5.5.0 or older
+    such a file opens as its bytes, with a line saying that 5.6.0 disassembles it.
+  A MultiDOS, TRSDOS 2.7 or TRSDOS 2.8 disk whose files have all been deleted opens again, and
+    its last file can be deleted; trs80-tool 5.5.0 refused that (issue #67). Putting files back
+    on a disk emptied that far does not work yet on TRSDOS 2.8 (reported as issue #69), so keep
+    one file on it.
+  Tested with trs80-tool 5.6.0. Nothing else the program uses changed.
+
 v1.9 — December 3, 2026
   For trs80-tool 5.5.0, which finds the files KILL left behind on a disk.
   View > Show deleted files lists those files, greyed and below the live ones, each labelled

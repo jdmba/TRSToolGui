@@ -313,51 +313,14 @@ Public Class ViewerForm
         End Try
     End Function
 
-    ''' <summary>
-    ''' The disassembly of a relocatable load module, or Nothing when the file is not one or trs80-tool
-    ''' gives nothing for it either. The module is written out as plain bytes and disassembled from its
-    ''' own starting address, without the ROM's names: at address 0000 they would label the module's
-    ''' own code "reset" and "rst20".
-    ''' </summary>
-    Private Async Function DisassembleRelocatableAsync(folder As String) As Task(Of String)
-        Dim image As RelocatableCmd.Image = RelocatableCmd.TryRead(_bytes)
-        If image Is Nothing Then Return Nothing
-        Dim words As New List(Of String)
-        Dim skipValue As Boolean = False
-        For Each w In _disasmWords
-            If skipValue Then
-                skipValue = False
-            ElseIf w = "--org" OrElse w = "--entry" Then
-                skipValue = True
-            ElseIf w <> "--no-known" AndAlso Not w.StartsWith("--org=", StringComparison.Ordinal) AndAlso Not w.StartsWith("--entry=", StringComparison.Ordinal) Then
-                words.Add(w)
-            End If
-        Next
-        words.Add("--no-known")
-        words.Add("--org")
-        words.Add("0x" & image.Origin.ToString("X4"))
-        Dim flat As String = Path.Combine(folder, "relocatable.bin")
-        File.WriteAllBytes(flat, image.Bytes)
-        Try
-            Dim listing As String = Await Program.Tool.DisasmAsync(flat, words)
-            If String.IsNullOrWhiteSpace(listing) Then Return Nothing
-            Return UiText.T("dlg.viewer.disasmrelocatable", image.AddressCount.ToString(), image.Origin.ToString("X4")) & vbLf & vbLf & listing
-        Catch ex As ToolException
-            Return Nothing
-        End Try
-    End Function
-
     Private Async Function DisassembleAsync() As Task(Of String)
         Dim host As String = Await StageHostCopyAsync()
         Try
             Dim listing As String = Await Program.Tool.DisasmAsync(host, _disasmWords)
-            ' trs80-tool can succeed and print nothing. A relocatable load module (TRSDOS 2.8's ULC) is the
-            ' known case: its addresses are in records the disassembler does not follow. Put the module
-            ' together as it would sit in memory and disassemble that; failing that, show the bytes and
-            ' say why, because an empty window says nothing.
+            ' trs80-tool can succeed and print nothing. A relocatable load module (TRSDOS 2.8's ULC) did
+            ' until trs80-tool 5.6.0, which relocates such a module itself and lists it. Show the bytes
+            ' and say why, because an empty window says nothing.
             If String.IsNullOrWhiteSpace(listing) Then
-                Dim relocated As String = Await DisassembleRelocatableAsync(Path.GetDirectoryName(host))
-                If relocated IsNot Nothing Then Return relocated
                 Return UiText.T("dlg.viewer.disasmempty") & vbLf & vbLf & TextUtil.HexDump(_bytes)
             End If
             Return listing
