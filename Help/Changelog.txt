@@ -1,6 +1,44 @@
 TRSToolGui — Changelog
 ======================
 
+v1.11 — December 10, 2026
+  For trs80-tool 5.7.0.
+  Many more disks can now be changed: TRSDOS 2.3B, VTOS 3.0 and 4.0, DOSPLUS 4.0, DOSPLUS IV,
+    NEWDOS+ 2.2, NEWDOS/86, NEWDOS/90, DoubleDOS, MultiDOS 2.10 through 6.20, Esoteric, RAPIDOS,
+    and MultiDOS on Model I double-density disks. Add, Delete, Rename, Paste, attributes and the
+    rest are no longer greyed on them. trs80-tool 5.7.0 writes these disks, so nothing in this
+    program had to change for it.
+  File Properties offers only what trs80-tool changes on the open disk. The date, the update
+    password and the access password are each greyed, with a line saying why, on a DOS where
+    trs80-tool does not change them (the date on TRSDOS 2.x, DOSPLUS 3 and NEWDOS/80; all three
+    on MultiDOS). The line under the date says which years the disk takes, 1980 to 2011 on
+    LDOS 5.3 for one. The names of the eight protection levels are now the disk's own DOS's,
+    as trs80-tool gives them. With an older trs80-tool the window is as it was.
+  Properties works on several files at once. Select the files (Ctrl+A takes all of them),
+    right-click, Properties: the window shows the protection level and the Invisible and
+    System attributes the files share (R/O and SYS on a CP/M disk), and OK changes what you
+    changed on every one of them in one step. A box is greyed where the files differ, and each
+    file keeps what it has unless you set it. (Requested by Ira Goldklang)
+  Extract, Copy and drag out leave the conversion of text files to trs80-tool (extract --text),
+    the same way Add does going in: a text file gets the line ends chosen in Preferences and
+    loses its end-of-file padding, and every other file is written as it is. With an older
+    trs80-tool this program converts the files itself, as before.
+  File > New floppy makes a double-density LDOS 5.3 data disk for the Model I: with LDOS and
+    Model I chosen, Density can now be set to Double.
+  CP/M Plus (CP/M 3) disks that keep date stamps show each file's date and time in the list,
+    and File Properties shows its Created, Updated or Accessed stamps.
+  From trs80-tool 5.7.0 itself, with no change here: TRSDOS 2.7 and 2.8 system files are listed
+    and can be viewed and extracted; files on MultiDOS 2.10 and later, NEWDOS/86 and NEWDOS/90
+    show their dates; the partitions of a MultiDOS hard disk open, read-only; Series I EDTASM
+    and EDIT-80 source files are recognized; and an image opens about three times faster.
+  The file viewer finds where a TRS-80 text source ends at its first end-of-file byte, so an
+    older version's text left after it in the last sector is never shown as part of the source.
+  The viewer names more MRAS and EDAS sources: a macro's %% argument count and $NAME local
+    labels count as theirs.
+  The DMK analysis says of an uncounted extra track that trs80-tool 5.7.0 reads it when every
+    sector on it is good, and never writes to it.
+  Tested with trs80-tool 5.7.0.
+
 v1.10.1 — December 4, 2026
   Adding several files with their own dates to a disk whose DOS can't store those dates (LDOS 5
     without the 2012 patches takes no year after 2011) adds them without their dates again, and

@@ -530,7 +530,8 @@ Public Class MainForm
         _tbView.Enabled = selCount = 1
         _cxPreview.Enabled = selCount = 1
         _cxRename.Enabled = writable AndAlso liveCount = 1 AndAlso selCount = 1
-        _cxProps.Enabled = liveCount = 1 AndAlso selCount = 1
+        ' Properties with several files selected changes the attributes they share, so it needs a disk that can be changed.
+        _cxProps.Enabled = (liveCount = 1 AndAlso selCount = 1) OrElse (liveCount > 1 AndAlso selCount = liveCount AndAlso writable AndAlso MultiFilePropertiesForm.CanEdit(_disk))
         _cxConvert.Enabled = liveCount = 1 AndAlso selCount = 1 AndAlso EngineHasTop("convert")
         _cxDelete.Enabled = writable AndAlso liveCount > 0
         ' Deleted files (trs80-tool 5.5.0). "Show deleted files" is always in the View menu: with an older
@@ -1604,6 +1605,10 @@ Public Class MainForm
     Private Async Sub OnFileProperties()
         If _busy OrElse _disk Is Nothing Then Return
         Dim sel As List(Of DiskFile) = SelectedFiles()
+        If sel.Count > 1 Then
+            Await FilePropertiesManyAsync(sel)
+            Return
+        End If
         If sel.Count <> 1 Then Return
         Dim f As DiskFile = sel(0)
         Using dlg As New FilePropertiesForm(_disk, f)
@@ -1633,6 +1638,32 @@ Public Class MainForm
             If changed Then Await RefreshAsync()
         End Using
     End Sub
+
+    ''' <summary>
+    ''' Properties with several files selected: the attributes the files share are shown, and what is changed
+    ''' there is changed on every one of them in a single run of trs80-tool, which changes all of them or none.
+    ''' </summary>
+    Private Async Function FilePropertiesManyAsync(sel As List(Of DiskFile)) As Task
+        If SelectedDeletedFiles().Count > 0 OrElse ConsoleRunning() OrElse Not MultiFilePropertiesForm.CanEdit(_disk) Then Return
+        Dim commands As List(Of IEnumerable(Of String)) = Nothing
+        Using dlg As New MultiFilePropertiesForm(_disk, sel)
+            If dlg.ShowDialog(Me) <> DialogResult.OK Then Return
+            commands = dlg.AttribCommands()
+        End Using
+        If commands.Count = 0 Then Return
+        Dim keep As List(Of String) = SelectedNames()
+        Dim failure As String = Nothing
+        SetBusy(True, UiText.T("status.updatingfiles", sel.Count.ToString(CultureInfo.InvariantCulture)))
+        Try
+            Await Program.Tool.DiskChainAsync(_disk.Path, _disk.PartitionArg, commands)
+        Catch ex As Exception
+            failure = ex.Message
+        End Try
+        SetBusy(False, Nothing)
+        If failure IsNot Nothing Then MessageBox.Show(Me, failure, UiText.T("caption.filepropserror"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+        Await RefreshAsync()
+        ReselectNames(keep)
+    End Function
 
     Private Async Sub OnRename()
         If _busy OrElse _disk Is Nothing OrElse Not _disk.IsWritable Then Return
@@ -2172,7 +2203,11 @@ Public Class MainForm
         SetBusy(True, UiText.T("status.extracting", files.Count.ToString(CultureInfo.InvariantCulture)))
         Dim result As New List(Of String)
         Try
-            Dim got As List(Of Trs80Tool.FileJson) = Await Program.Tool.ExtractDeletedJsonAsync(_disk.Path, byKey.Keys, lowercase, includePartial)
+            ' Text conversion on the way out is trs80-tool's own "--text" where it has it (5.7.0 and later);
+            ' on an older one this program converts the bytes itself, below.
+            Dim conversion As TextConversionOut = If(_disk.IsCpm, TextConversionOut.None, Program.Settings.ConversionFromTrs80)
+            Dim byTool As Boolean = Program.Tool.CanExtractText
+            Dim got As List(Of Trs80Tool.FileJson) = Await Program.Tool.ExtractDeletedJsonAsync(_disk.Path, byKey.Keys, lowercase, includePartial, conversion)
             For Each fj In got
                 If fj.Contents Is Nothing OrElse fj.Deleted Is Nothing OrElse fj.Deleted.DirectorySlot Is Nothing Then Continue For
                 Dim f As DiskFile = Nothing
@@ -2187,8 +2222,10 @@ Public Class MainForm
                 End While
                 Dim data As Byte() = Convert.FromBase64String(fj.Contents)
                 Dim ext As String = If(f IsNot Nothing, f.Extension, Path.GetExtension(outName).TrimStart("."c))
-                If Program.Settings.ConversionFromTrs80 <> TextConversionOut.None AndAlso Not _disk.IsCpm AndAlso TextUtil.LooksLikeText(ext, data) Then
-                    data = TextUtil.ConvertFromTrs80(data, Program.Settings.ConversionFromTrs80)
+                If byTool Then
+                    If fj.Text IsNot Nothing AndAlso fj.Text.Contents IsNot Nothing Then data = Convert.FromBase64String(fj.Text.Contents)
+                ElseIf conversion <> TextConversionOut.None AndAlso TextUtil.LooksLikeText(ext, data) Then
+                    data = TextUtil.ConvertFromTrs80(data, conversion)
                 End If
                 File.WriteAllBytes(host, data)
                 If f IsNot Nothing AndAlso f.DateValue.HasValue Then
@@ -2216,13 +2253,17 @@ Public Class MainForm
         For Each f In files
             names.Add(If(options.NeedsTopLevelExtract, f.FullName, f.TrsName))
         Next
+        ' Text conversion on the way out is trs80-tool's own "--text" where it has it (5.7.0 and later);
+        ' on an older one this program converts the files itself, below.
+        Dim conversion As TextConversionOut = If(_disk.IsCpm, TextConversionOut.None, Program.Settings.ConversionFromTrs80)
+        Dim byTool As Boolean = Program.Tool.CanExtractText
         SetBusy(True, UiText.T("status.extracting", files.Count.ToString(CultureInfo.InvariantCulture)))
         Try
             If options.NeedsTopLevelExtract Then
                 ' --cpm-records / --ucsd-pascal-raw exist only on the top-level extract command.
-                Await Program.Tool.ExtractTopLevelAsync(_disk.Path, names, folder, lowercase, options.MarkDamaged, options.CpmRecords, options.UcsdRaw)
+                Await Program.Tool.ExtractTopLevelAsync(_disk.Path, names, folder, lowercase, options.MarkDamaged, options.CpmRecords, options.UcsdRaw, conversion)
             Else
-                Await Program.Tool.DiskExtractAsync(_disk.Path, _disk.PartitionArg, names, folder, lowercase, options.MarkDamaged)
+                Await Program.Tool.DiskExtractAsync(_disk.Path, _disk.PartitionArg, names, folder, lowercase, options.MarkDamaged, conversion)
             End If
         Catch ex As Exception
             SetBusy(False, Nothing)
@@ -2238,10 +2279,10 @@ Public Class MainForm
                     Dim candidates As String() = Directory.GetFiles(folder, Path.GetFileNameWithoutExtension(host) & "*")
                     If candidates.Length > 0 Then host = candidates(0) Else Continue For
                 End If
-                If Program.Settings.ConversionFromTrs80 <> TextConversionOut.None AndAlso Not _disk.IsCpm Then
+                If Not byTool AndAlso conversion <> TextConversionOut.None Then
                     Dim data As Byte() = File.ReadAllBytes(host)
                     If TextUtil.LooksLikeText(f.Extension, data) Then
-                        File.WriteAllBytes(host, TextUtil.ConvertFromTrs80(data, Program.Settings.ConversionFromTrs80))
+                        File.WriteAllBytes(host, TextUtil.ConvertFromTrs80(data, conversion))
                     End If
                 End If
                 If f.DateValue.HasValue Then

@@ -32,6 +32,8 @@ Public Class CreateFloppyForm
     Private ReadOnly _txtName As New TextBox With {.Width = 120, .MaxLength = 8, .Text = "TRS80DSK"}
     Private ReadOnly _txtDate As New TextBox With {.Width = 120}
     Private _updating As Boolean
+    ''' <summary>LDOS for the Model I was the choice the last time the controls were brought into line.</summary>
+    Private _wasLdosM1 As Boolean
     Private ReadOnly _formatMode As Boolean
 
     Public Sub New()
@@ -258,12 +260,22 @@ Public Class CreateFloppyForm
             If t23 Then _rbSd.Checked = True : _rbSs.Checked = True : _rb35.Checked = True
             If t13 Then _rbDd.Checked = True : _rbSs.Checked = True : _rb40.Checked = True
             If m4 Then _rbDd.Checked = True
+            ' LDOS 5.3: double density for the Model III. For the Model I single density, and on a trs80-tool that
+            ' makes them (5.7.0), a double-density data disk too: there the density is the user's to choose, and
+            ' it starts on single each time the Model I is picked.
+            Dim ldosM1 As Boolean = ldos AndAlso _rbModel1.Checked
+            Dim ldosM1Choice As Boolean = ldosM1 AndAlso Not sys AndAlso Not jv1 AndAlso Program.Tool.Has570
             If ldos Then
-                If _rbModel1.Checked Then _rbSd.Checked = True Else _rbDd.Checked = True
+                If Not _rbModel1.Checked Then
+                    _rbDd.Checked = True
+                ElseIf Not ldosM1Choice OrElse Not _wasLdosM1 Then
+                    _rbSd.Checked = True
+                End If
             End If
+            _wasLdosM1 = ldosM1
 
-            _rbSd.Enabled = Not sys AndAlso Not t13 AndAlso Not m4 AndAlso Not ldos AndAlso Not cpm
-            _rbDd.Enabled = Not sys AndAlso Not jv1 AndAlso Not t23 AndAlso Not ldos
+            _rbSd.Enabled = Not sys AndAlso Not t13 AndAlso Not m4 AndAlso (Not ldos OrElse ldosM1Choice) AndAlso Not cpm
+            _rbDd.Enabled = Not sys AndAlso Not jv1 AndAlso Not t23 AndAlso (Not ldos OrElse ldosM1Choice)
             _rbSs.Enabled = Not sys
             _rbDs.Enabled = Not sys AndAlso Not jv1 AndAlso Not t23 AndAlso Not t13
             _rb35.Enabled = Not sys AndAlso Not t13 AndAlso Not cpm

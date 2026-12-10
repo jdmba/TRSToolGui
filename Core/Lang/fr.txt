@@ -181,6 +181,8 @@ dlg.fileprops.filename=Nom du fichier :
 dlg.fileprops.date=Date :
 dlg.fileprops.nodate=Aucune date
 dlg.fileprops.datehint=(AAAA-MM-JJ ; le DOS décide des années qu'il peut stocker)
+dlg.fileprops.datehintyears=(AAAA-MM-JJ ; ce disque accepte les années {0} à {1})
+dlg.fileprops.datenochange=(trs80-tool ne modifie pas les dates de fichier sur ce DOS)
 dlg.fileprops.size=Taille :
 dlg.fileprops.sizevalue={0} octets
 dlg.fileprops.kind=Nature :
@@ -203,14 +205,24 @@ dlg.fileprops.setupdate=Définir le mot de passe de mise à jour :
 dlg.fileprops.setaccess=Définir le mot de passe d'accès :
 dlg.fileprops.blankremove=(vide = supprimer)
 dlg.fileprops.accessistimestamp=(pas sur ce DOS : l'entrée y conserve un horodatage)
+dlg.fileprops.pwnochange=(trs80-tool ne le modifie pas sur ce DOS)
 dlg.fileprops.cpmro=Lecture seule (R/O)
 dlg.fileprops.cpmsys=Système (SYS : non listé par DIR)
 dlg.fileprops.cpmuserarea=Zone utilisateur :
+dlg.fileprops.cpmcreated=Créé :
+dlg.fileprops.cpmupdated=Modifié :
+dlg.fileprops.cpmaccessed=Consulté :
 dlg.fileprops.cpmuserin={0}\s\sutilisateur {1}
 dlg.fileprops.cpmnone=CP/M 2.2 ne conserve ni dates, ni mots de passe, ni niveaux de protection.
 dlg.fileprops.attrsnone=(aucun)
 dlg.fileprops.cpmneeds520=Modifier des fichiers sur une disquette CP/M exige trs80-tool 5.2.0 ou une version plus récente, et un disque dans lequel il sait écrire.
 dlg.fileprops.nochange=trs80-tool ne modifie pas les fichiers sur ce genre de disque.
+# Properties with several files selected: the attributes they share, changed on all of them at once.
+dlg.multiprops.title=Propriétés de {0} fichiers
+dlg.multiprops.files=Fichiers :
+dlg.multiprops.filesvalue={0} sélectionnés, {1} octets au total
+dlg.multiprops.leave=(laisser chaque fichier tel quel)
+dlg.multiprops.differhint=Les fichiers diffèrent là où une case est grisée. Laissez-la grisée pour garder chaque fichier tel quel.
 
 # --- Tools > Convert file(s) and Tools > Assemble (HostToolForms) ---------
 # The baud list's items 250, 500 and 1500 are the numbers trs80-tool is given,
@@ -243,6 +255,10 @@ dlg.asm.pickoutput=Sortie assemblée
 dlg.asm.nosource=Choisissez un fichier source existant.
 dlg.asm.nooutput=Indiquez un fichier de sortie avec une extension (.cmd, .3bn, .cas ou .wav).
 dlg.asm.nomessages=Assemblé sans messages.
+dlg.asm.lefttoright=Évaluer les expressions de gauche à droite, comme EDAS, MRAS et Zeus (--left-to-right)
+dlg.asm.dialectltr=La source semble écrite pour {0} : gauche à droite est coché.
+dlg.asm.dialectother=La source semble écrite pour {0} : gauche à droite n'est pas coché.
+dlg.asm.dialectnone=Assembleur non identifié : cochez gauche à droite pour une source EDAS, MRAS ou Zeus.
 msg.engineoutput=Sortie de trs80-tool :
 btn.addellipsis=Ajouter...
 btn.remove=Supprimer
@@ -935,6 +951,7 @@ about.trstoolscredit=TRSTools était © 2009-2021 Matthew Reed ; TRSToolGui s'en
 
 # --- The main window: properties, rename, delete -------------------------
 status.updatingfile=Mise à jour de {0}...
+status.updatingfiles=Mise à jour de {0} fichiers...
 caption.filepropserror=Erreur des propriétés du fichier
 dlg.renamefile.title=Renommer le fichier
 dlg.renamefile.prompt=Nom du fichier :

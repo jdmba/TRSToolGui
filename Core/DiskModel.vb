@@ -36,6 +36,10 @@ Public Class DiskFile
     Public Property Protection As String = ""
     Public Property CpmUser As Integer? = Nothing
     Public Property CpmAttributes As String = ""
+    ''' <summary>CP/M 3's date stamps as trs80-tool gives them; "" where the disk records none for the file.</summary>
+    Public Property CpmCreated As String = ""
+    Public Property CpmAccessed As String = ""
+    Public Property CpmUpdated As String = ""
     Public Property ContentType As String = ""
     Public Property Description As String = ""
     Public Property DecodeError As String = ""
@@ -283,6 +287,9 @@ Public Class DiskFile
             f.IsSystem = j.Cpm.OsFile
             f.CpmUser = j.Cpm.User
             If j.Cpm.Attributes IsNot Nothing Then f.CpmAttributes = String.Join(",", j.Cpm.Attributes)
+            f.CpmCreated = If(j.Cpm.Created, "")
+            f.CpmAccessed = If(j.Cpm.Accessed, "")
+            f.CpmUpdated = If(j.Cpm.Updated, "")
         Else
             For Each g In New Trs80Tool.GenericContainerJson() {j.MicroDos, j.UcsdPascal, j.ModelIITrsdos, j.TrsdosII, j.XenixTar}
                 If g IsNot Nothing Then
@@ -370,6 +377,15 @@ Public Class DiskImage
     Public Property ReadOnlyReason As String = Nothing
     ''' <summary>Which DOS's rules a change follows, by trs80-tool's name ("ldos-5"); "" when it has none for the disk.</summary>
     Public Property Rules As String = ""
+    ''' <summary>
+    ''' Which of a file's attributes trs80-tool changes on this disk, as "disk --json info" says (5.7.0 and
+    ''' later); Nothing when it doesn't say, and then the windows offer everything and let the tool refuse.
+    ''' </summary>
+    Public Property AttribAbilities As Trs80Tool.AttributeAbilitiesJson = Nothing
+    ''' <summary>The DOS's names for protection levels 0 to 7, from trs80-tool 5.7.0 and later; Nothing otherwise.</summary>
+    Public Property ProtectionNames As String() = Nothing
+    ''' <summary>Whether the DOS keeps the CREATEd and MOD bits, from trs80-tool 5.7.0 and later; Nothing otherwise.</summary>
+    Public Property CreatedAndModifiedBits As Boolean? = Nothing
     ''' <summary>"check" found damage or a doubtful layout.</summary>
     Public Property Damaged As Boolean
     ''' <summary>What "check" printed; "" when it doesn't apply to this disk.</summary>
@@ -397,6 +413,35 @@ Public Class DiskImage
     Public ReadOnly Property IsWritable As Boolean
         Get
             Return ReadOnlyReason Is Nothing AndAlso Not IsCassette
+        End Get
+    End Property
+
+    ''' <summary>True unless trs80-tool says it doesn't change the update password on this disk.</summary>
+    Public ReadOnly Property CanSetUpdatePassword As Boolean
+        Get
+            Return AttribAbilities Is Nothing OrElse AttribAbilities.UpdatePassword
+        End Get
+    End Property
+
+    ''' <summary>True unless trs80-tool says it doesn't change the access password on this disk.</summary>
+    Public ReadOnly Property CanSetAccessPassword As Boolean
+        Get
+            Return AttribAbilities Is Nothing OrElse AttribAbilities.AccessPassword
+        End Get
+    End Property
+
+    ''' <summary>True unless trs80-tool says it doesn't change file dates on this disk.</summary>
+    Public ReadOnly Property CanSetFileDate As Boolean
+        Get
+            Return AttribAbilities Is Nothing OrElse AttribAbilities.Date
+        End Get
+    End Property
+
+    ''' <summary>The first and last year a file date can have on this disk, when trs80-tool says; else Nothing.</summary>
+    Public ReadOnly Property FileDateYears As Trs80Tool.DateYearsJson
+        Get
+            If AttribAbilities Is Nothing OrElse Not AttribAbilities.Date Then Return Nothing
+            Return AttribAbilities.DateYears
         End Get
     End Property
 
@@ -623,16 +668,22 @@ Public Class DiskImage
         Return img
     End Function
 
-    ''' <summary>Tell each file whether its DOS has the LDOS line's CREATEd and MOD bits.</summary>
+    ''' <summary>
+    ''' Tell each file whether its DOS has the LDOS line's CREATEd and MOD bits: by what trs80-tool says of the
+    ''' disk (or of the file's partition) when it says, and by the DOS's name on an older tool.
+    ''' </summary>
     Private Sub MarkLdosBits()
         For Each f In AllFiles.Concat(DeletedFiles)
             Dim dos As String = DosName
+            Dim told As Boolean? = CreatedAndModifiedBits
             If IsHardDisk Then
                 Dim dirName As String = f.PartitionDir
                 Dim p As DiskPartition = Partitions.Find(Function(x) String.Equals(x.DirName, dirName, StringComparison.OrdinalIgnoreCase))
                 dos = If(p IsNot Nothing, p.Dos, "")
+                told = Nothing
+                If p IsNot Nothing AndAlso p.Info IsNot Nothing AndAlso p.Info.Trsdos IsNot Nothing Then told = p.Info.Trsdos.CreatedAndModifiedBits
             End If
-            f.HasLdosBits = f.IsTrsdosEntry AndAlso IsLdosLine(dos)
+            f.HasLdosBits = f.IsTrsdosEntry AndAlso If(told.HasValue, told.Value, IsLdosLine(dos))
         Next
     End Sub
 
@@ -643,8 +694,12 @@ Public Class DiskImage
         MasterPassword = ""
         PdriveText = ""
         PdriveSource = ""
+        ProtectionNames = Nothing
+        CreatedAndModifiedBits = Nothing
         If os.Trsdos IsNot Nothing Then
             Dim t As Trs80Tool.TrsdosInfoJson = os.Trsdos
+            If t.ProtectionNames IsNot Nothing AndAlso t.ProtectionNames.Count = 8 Then ProtectionNames = t.ProtectionNames.ToArray()
+            CreatedAndModifiedBits = t.CreatedAndModifiedBits
             VolumeName = If(t.DiskName, "").Trim()
             VolumeDate = If(t.DiskDate, "").Trim()
             AutoCommand = If(t.AutoCommand, "")
@@ -700,6 +755,7 @@ Public Class DiskImage
         FreeGranules = 0
         GranuleBytes = 0
         Rules = ""
+        AttribAbilities = Nothing
         Damaged = False
         CheckText = ""
         Findings.Clear()
@@ -720,6 +776,7 @@ Public Class DiskImage
         Next
         WriteProtected = info.WriteProtected
         Rules = If(info.Rules, "")
+        AttribAbilities = info.Attributes
         If info.HardDiskGeometry IsNot Nothing Then HardDiskGeometry = info.HardDiskGeometry
         If info.Writable Then
             ReadOnlyReason = Nothing

@@ -165,7 +165,11 @@ Public Class ConvertFileForm
     End Function
 End Class
 
-''' <summary>Tools → Assemble: trs80-tool asm SOURCE.asm OUTPUT [--model N] [--listing OUT.lst] [--baud N].</summary>
+''' <summary>
+''' Tools → Assemble: trs80-tool asm SOURCE.asm OUTPUT [--model N] [--listing OUT.lst] [--baud N] [--left-to-right].
+''' The left-to-right box appears only when the engine's "help --json" lists the option (issue #169), and is preset
+''' from the source's dialect (AsmDialects.EvaluatesLeftToRight) whenever the source changes.
+''' </summary>
 Public Class AssembleForm
     Inherits Dialog
 
@@ -173,6 +177,12 @@ Public Class AssembleForm
     Private ReadOnly _txtOut As New TextBox With {.Width = 560}
     Private ReadOnly _rbM1, _rbM3, _rbM4 As RadioButton
     Private ReadOnly _chkListing As New CheckBox With {.Text = UiText.T("dlg.asm.listing"), .Checked = True}
+    Private ReadOnly _chkLeftToRight As New CheckBox With {.Text = UiText.T("dlg.asm.lefttoright"), .Checked = False}
+    Private ReadOnly _lblDialect As Label = Ui.Lbl("", True)
+    ''' <summary>True when the engine takes "asm --left-to-right"; the box and its note exist only then.</summary>
+    Private ReadOnly _offerLeftToRight As Boolean
+    ''' <summary>The source path the left-to-right box was last preset for.</summary>
+    Private _presetFor As String = ""
     Private ReadOnly _cmbBaud As New DropDown With {.Width = 130}
     Private ReadOnly _txtResult As TextArea
     Private ReadOnly _btnRun As New Button With {.Text = UiText.T("btn.assemble")}
@@ -180,9 +190,10 @@ Public Class AssembleForm
     Private _outputPath As String = Nothing
 
     Public Sub New()
+        _offerLeftToRight = Program.Tool.CanAsmLeftToRight
         Title = UiText.T("dlg.asm.title")
         Resizable = True
-        ClientSize = New Size(720, 520)
+        ClientSize = New Size(720, If(_offerLeftToRight, 568, 520))
         MinimumSize = New Size(600, 420)
         Padding = New Padding(Ui.Margin)
         _rbM3 = New RadioButton With {.Text = UiText.T("dlg.asm.m3"), .Checked = True}
@@ -197,19 +208,25 @@ Public Class AssembleForm
         AddHandler _txtOut.TextChanged, Sub() UpdateEnabled()
         AddHandler _btnRun.Click, Async Sub() Await RunAsync()
         AddHandler _btnClose.Click, Sub() Close()
+        AddHandler _txtSrc.LostFocus, Sub() PresetLeftToRight()
         Dim srcRow As New TableLayout With {.Spacing = New Size(Ui.Gap, Ui.Gap)}
         srcRow.Rows.Add(New TableRow(New TableCell(_txtSrc, True), New TableCell(Ui.Btn(UiText.T("btn.browse"), AddressOf BrowseSource))))
         Dim outRow As New TableLayout With {.Spacing = New Size(Ui.Gap, Ui.Gap)}
         outRow.Rows.Add(New TableRow(New TableCell(_txtOut, True), New TableCell(Ui.Btn(UiText.T("btn.browse"), AddressOf BrowseOutput))))
-        Content = Ui.Down(_txtResult,
-                          Ui.Lbl(UiText.T("dlg.asm.source")), srcRow,
-                          Ui.Lbl(UiText.T("dlg.asm.output")), outRow,
-                          Ui.Across(Ui.Group(UiText.T("dlg.asm.target"), Ui.Across(_rbM1, _rbM3, _rbM4)),
-                                    New Label With {.Text = "    " & UiText.T("dlg.asm.baud"), .VerticalAlignment = VerticalAlignment.Center}, _cmbBaud),
-                          _chkListing,
-                          Ui.Lbl(UiText.T("msg.engineoutput")),
-                          _txtResult,
-                          Ui.Across(Nothing, _btnRun, _btnClose))
+        Dim items As New List(Of Control) From {
+            Ui.Lbl(UiText.T("dlg.asm.source")), srcRow,
+            Ui.Lbl(UiText.T("dlg.asm.output")), outRow,
+            Ui.Across(Ui.Group(UiText.T("dlg.asm.target"), Ui.Across(_rbM1, _rbM3, _rbM4)),
+                      New Label With {.Text = "    " & UiText.T("dlg.asm.baud"), .VerticalAlignment = VerticalAlignment.Center}, _cmbBaud),
+            _chkListing}
+        If _offerLeftToRight Then
+            items.Add(_chkLeftToRight)
+            items.Add(_lblDialect)
+        End If
+        items.Add(Ui.Lbl(UiText.T("msg.engineoutput")))
+        items.Add(_txtResult)
+        items.Add(Ui.Across(Nothing, _btnRun, _btnClose))
+        Content = Ui.Down(_txtResult, items.ToArray())
         AbortButton = _btnClose
         UpdateEnabled()
     End Sub
@@ -230,6 +247,28 @@ Public Class AssembleForm
         If chosen Is Nothing Then Return
         _txtSrc.Text = chosen
         If _txtOut.Text.Trim().Length = 0 Then _txtOut.Text = Path.ChangeExtension(chosen, ".cmd")
+        PresetLeftToRight()
+    End Sub
+
+    ''' <summary>
+    ''' When the source path has changed: tick left to right for EDAS, MRAS and Zeus source, untick it for another
+    ''' identified dialect, and leave it alone when the dialect can't be told; the note under the box says which.
+    ''' </summary>
+    Private Sub PresetLeftToRight()
+        If Not _offerLeftToRight Then Return
+        Dim src As String = _txtSrc.Text.Trim()
+        If String.Equals(src, _presetFor, StringComparison.Ordinal) Then Return
+        _presetFor = src
+        Dim info As AsmSourceInfo = AsmSource.AnalyzeFile(src)
+        If info Is Nothing Then
+            _lblDialect.Text = ""
+        ElseIf info.Dialect = AsmDialect.Unidentified Then
+            _lblDialect.Text = UiText.T("dlg.asm.dialectnone")
+        Else
+            Dim ltr As Boolean = AsmDialects.EvaluatesLeftToRight(info.Dialect)
+            _chkLeftToRight.Checked = ltr
+            _lblDialect.Text = UiText.T(If(ltr, "dlg.asm.dialectltr", "dlg.asm.dialectother"), AsmDialects.DisplayName(info.Dialect))
+        End If
     End Sub
 
     Private Sub BrowseOutput()
@@ -246,6 +285,7 @@ Public Class AssembleForm
         If _cmbBaud.Enabled AndAlso _cmbBaud.SelectedIndex > 0 Then
             w.Add("--baud") : w.Add(_cmbBaud.Items(_cmbBaud.SelectedIndex).Text)
         End If
+        If _offerLeftToRight AndAlso Ui.IsOn(_chkLeftToRight) Then w.Add("--left-to-right")
         Return w
     End Function
 

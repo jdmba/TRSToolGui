@@ -13,8 +13,12 @@
 '    ASCII text   strictly portable 7-bit text
 '
 '  Slack: a shortened TRS-80 file keeps the tail of an older, longer version
-'  after its 1A. Numbered files are cut at a 1A on a record boundary; plain
-'  text only when the 1A is in the last sector or followed by nothing but NULs.
+'  after its 1A. Numbered files are cut at a 1A on a record boundary. Plain
+'  text is cut at its FIRST 1A, as trs80-tool's asm reads it (issue #160),
+'  when that 1A is in the last sector, is followed by nothing but NULs or more
+'  1As, or starts a line with clean text before it; otherwise at the last 1A
+'  under the old rule (last sector, or nothing but NULs after it). Kept in step
+'  with FixASM (C:\Data\VBNET\FixASM\Program.vb, PlainTextEof).
 '
 '  Dialect: DetectDialect hands the statements to AsmDialects.vb, which knows
 '  each dialect's telltales.
@@ -189,17 +193,9 @@ Public Module AsmSource
             Return v
         End If
 
-        ' ---- plain text: trust the last 1A only if what follows is short or all NULs ----
-        Dim eofIdx As Integer = Array.LastIndexOf(data, EofMark)
-        Dim validEof As Boolean = False
-        If eofIdx >= 0 Then
-            validEof = True
-            If data.Length - (eofIdx + 1) >= 256 Then
-                For i As Integer = eofIdx + 1 To data.Length - 1
-                    If data(i) <> 0 Then validEof = False : Exit For
-                Next
-            End If
-        End If
+        ' ---- plain text: where the EOF is (PlainTextEof) ----
+        Dim eofIdx As Integer = PlainTextEof(data)
+        Dim validEof As Boolean = eofIdx >= 0
         If validEof Then
             v.Keep = eofIdx + 1
             v.Slack = data.Length - v.Keep
@@ -222,6 +218,55 @@ Public Module AsmSource
         v.Lines = If(lf > 0, lf, CountByte(data, v.Keep, &HD))
         v.Dialect = DetectDialect(data, v)
         Return v
+    End Function
+
+    ''' <summary>
+    ''' The 1A that ends a plain-text file, or -1 if none can be trusted. The first 1A wins, as in trs80-tool's
+    ''' asm (issue #160: it stops reading there), when what follows it is short (the rest of the last sector),
+    ''' only NULs or 1As (sector padding, CP/M-style 1A fill), or when it starts a line and the text before it
+    ''' has no stray control bytes. Otherwise the last 1A, under the rule FixASM always had: the rest of the
+    ''' last sector, or nothing but NULs. Measured 9 Dec 2026 on the 491 plain-text sources in
+    ''' S:\ClaudeWorking: no file's EOF moves; it moves only where an old version's 1A or a long old tail
+    ''' sits after the real one.
+    ''' </summary>
+    Public Function PlainTextEof(data As Byte()) As Integer
+        If data Is Nothing Then Return -1
+        Dim first As Integer = Array.IndexOf(data, EofMark)
+        If first < 0 Then Return -1
+        If data.Length - (first + 1) < 256 Then Return first
+        Dim padding As Boolean = True
+        For i As Integer = first + 1 To data.Length - 1
+            If data(i) <> 0 AndAlso data(i) <> EofMark Then padding = False : Exit For
+        Next
+        If padding Then Return first
+        If first = 0 OrElse data(first - 1) = &HD OrElse data(first - 1) = &HA Then
+            Dim clean As Boolean = True
+            For i As Integer = 0 To first - 1
+                Dim b As Byte = data(i)
+                If b < &H20 AndAlso b <> &H9 AndAlso b <> &HA AndAlso b <> &HD Then clean = False : Exit For
+            Next
+            If clean Then Return first
+        End If
+        Dim last As Integer = Array.LastIndexOf(data, EofMark)
+        If data.Length - (last + 1) < 256 Then Return last
+        For i As Integer = last + 1 To data.Length - 1
+            If data(i) <> 0 Then Return -1
+        Next
+        Return last
+    End Function
+
+    ''' <summary>
+    ''' Analyze a source file on the host, for the Assemble window's left-to-right preset. Nothing when the file
+    ''' can't be read or is over 4 MB (no TRS-80 source is).
+    ''' </summary>
+    Public Function AnalyzeFile(path As String) As AsmSourceInfo
+        Try
+            If String.IsNullOrWhiteSpace(path) OrElse Not System.IO.File.Exists(path) Then Return Nothing
+            If New System.IO.FileInfo(path).Length > 4 * 1024 * 1024 Then Return Nothing
+            Return Analyze(System.IO.File.ReadAllBytes(path))
+        Catch
+            Return Nothing
+        End Try
     End Function
 
     ''' <summary>

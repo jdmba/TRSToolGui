@@ -19,6 +19,11 @@
 '  MISOSYS MRAS (EDAS 4.3 + relocation; claimed only on its own features),
 '  Zeus (Cosmopolitan 1983 / Hester 9th ed.), ZEN (Avalon 1979), Tandy ALDS. Radio Shack EDTASM / Series I is the baseline:
 '  a file using only its vocabulary is reported as such, never claimed.
+'
+'  9 Dec 2026, from Matthew Reed's MRAS sources (his Z80Asm test suite, the evidence for issues #160-#169 on
+'  lkesteloot/trs80): "%%" (a macro's argument count) and "$NAME" local labels count for the EDAS family.
+'  Neither tells EDAS from MRAS, so neither makes a file MRAS on its own. EvaluatesLeftToRight says which
+'  claimed dialects want trs80-tool's "asm --left-to-right" (the Assemble window presets its box from it).
 ' ============================================================================
 Option Strict On
 Option Explicit On
@@ -118,6 +123,12 @@ Public Module AsmDialects
     Private ReadOnly DotOpsEdtasmPlus As New Regex("\.(EQU|NEQ)\.", RxOpts)
     ''' <summary>A parenthesised sub-expression: "(" right after an operator. EDTASM-PLUS allows it; EDAS does not.</summary>
     Private ReadOnly ParenExpr As New Regex("[-+*/&!<]\s*\(", RxOpts)
+    ''' <summary>"%%", the number of arguments a macro call gave (MRAS; Matthew Reed's SVCMAC/ASM: IFGT %%,1).</summary>
+    Private ReadOnly MacroArgCount As New Regex("(?<![%\w])%%(?![%\w])", RxOpts)
+    ''' <summary>A label that starts with "$" and a letter, "@" or "_": MRAS and EDAS local labels ($LOOP, $SH3, $ADD1).</summary>
+    Private ReadOnly DollarLabel As New Regex("^\$[A-Za-z@_][A-Za-z0-9@$_?]*$", RegexOptions.CultureInvariant)
+    ''' <summary>Instructions whose operand names a jump or call target.</summary>
+    Private ReadOnly BranchOps As New HashSet(Of String)(StringComparer.Ordinal) From {"JR", "JP", "DJNZ", "CALL"}
 
     ' ------------------------------------------------------------------ entry point
 
@@ -188,6 +199,19 @@ Public Module AsmDialects
             info.Notes.Add("EDTASM vocabulary only (fits Series I EDTASM, EDTASM-PLUS, EDAS and the other numbered editors)")
         End If
         Return AsmDialect.Unidentified
+    End Function
+
+    ''' <summary>
+    ''' True for the dialects whose expressions run strictly left to right with no precedence, "&lt;" as a shift
+    ''' and -1 for true: EDAS (5th Ed. §3), MRAS (Matthew Reed's Z80Asm) and Zeus. trs80-tool's
+    ''' "asm --left-to-right" (issue #169) assembles them that way. EDTASM-PLUS has C-style precedence, and an
+    ''' unidentified file could be anything, so both answer False and the user decides.
+    ''' </summary>
+    Public Function EvaluatesLeftToRight(d As AsmDialect) As Boolean
+        Select Case d
+            Case AsmDialect.Edas, AsmDialect.Mras, AsmDialect.Zeus : Return True
+            Case Else : Return False
+        End Select
     End Function
 
     Private Function Claim(d As AsmDialect, v As Verdict, info As AsmSourceInfo) As AsmDialect
@@ -299,6 +323,12 @@ Public Module AsmDialects
 
         Dim unknown As Integer = 0, instructions As Integer = 0, parens As Integer = 0
         Dim v As String = ""
+        ' $NAME local labels: defined, and used as jump or call targets.
+        Dim dollarLabels As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        For Each s In stmts
+            If s.Label.Length > 0 AndAlso DollarLabel.IsMatch(s.Label) Then dollarLabels.Add(s.Label)
+        Next
+        Dim dollarRefs As Integer = 0
         For Each s In stmts
             If s.Directive.Length > 0 Then
                 If mras Then
@@ -336,6 +366,12 @@ Public Module AsmDialects
             End If
             If ForeignPseudo.Contains(op) OrElse op = "COND" OrElse op = "ENDC" OrElse op = "INCLUDE" Then r.RuledOut = True : Return r
             If DotOpsEdtasmPlus.IsMatch(bare) OrElse bare.Contains("#$YM") Then r.RuledOut = True : Return r
+            If MacroArgCount.IsMatch(bare) Then r.AddStrong("%% argument count")
+            If dollarLabels.Count > 0 AndAlso BranchOps.Contains(op) Then
+                For Each word In bare.Split({","c, " "c, ControlChars.Tab}, StringSplitOptions.RemoveEmptyEntries)
+                    If dollarLabels.Contains(word) Then dollarRefs += 1 : Exit For
+                Next
+            End If
             If mras Then
                 ' Macro-80's word operators and 8080 mnemonics separate it from MRAS.
                 If M80WordOps.IsMatch(" " & bare & " ") OrElse I8080Ops.Contains(op) Then r.RuledOut = True : Return r
@@ -386,6 +422,17 @@ Public Module AsmDialects
                     r.AddMedium(op)
             End Select
         Next
+
+        ' Three or more $NAME labels, jumped to or called three or more times. Decisive for EDAS only in a file
+        ' without colons (EDAS never takes them); with colons Macro-80 and ZMAC sources could look the same, so
+        ' for MRAS it is shared evidence only.
+        If dollarLabels.Count >= 3 AndAlso dollarRefs >= 3 Then
+            If mras Then
+                r.AddMedium("$NAME local labels")
+            Else
+                r.AddStrong("$NAME local labels") : v = MaxVersion(v, "3.5")
+            End If
+        End If
 
         ' "No parentheses are allowed" in an EDAS or MRAS expression (5th Ed. §3; MRAS §2, Expressions).
         If parens >= 2 OrElse TooManyUnknown(unknown, instructions) Then r.RuledOut = True

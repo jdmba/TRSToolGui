@@ -239,7 +239,12 @@ End Class
 
 ' ---------------------------------------------------------------- Assemble
 
-''' <summary>trs80-tool asm SRC OUT [--model 1|3|4] [--listing FILE] [--baud N]. OUT's extension picks CMD / 3BN / CAS / WAV.</summary>
+''' <summary>
+''' trs80-tool asm SRC OUT [--model 1|3|4] [--listing FILE] [--baud N] [--left-to-right]. OUT's extension picks
+''' CMD / 3BN / CAS / WAV. The left-to-right box appears only when the engine's "help --json" lists the option
+''' (issue #169), and is preset from the source's dialect (AsmDialects.EvaluatesLeftToRight) whenever the source
+''' changes; the user's own tick stands until then.
+''' </summary>
 Public Class AssembleForm
     Inherits Form
 
@@ -249,24 +254,33 @@ Public Class AssembleForm
     Private ReadOnly _rbM3 As New RadioButton() With {.Text = UiText.T("dlg.asm.m3"), .AutoSize = True, .Checked = True}
     Private ReadOnly _rbM4 As New RadioButton() With {.Text = UiText.T("dlg.asm.m4"), .AutoSize = True}
     Private ReadOnly _chkListing As New CheckBox() With {.Text = UiText.T("dlg.asm.listing"), .AutoSize = True, .Checked = True}
+    Private ReadOnly _chkLeftToRight As New CheckBox() With {.Text = UiText.T("dlg.asm.lefttoright"), .AutoSize = True}
+    Private ReadOnly _lblDialect As New Label() With {.AutoSize = True, .ForeColor = SystemColors.GrayText}
     Private ReadOnly _cmbBaud As New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 120}
     Private ReadOnly _txtResult As New TextBox()
     Private ReadOnly _btnRun As New Button()
     Private ReadOnly _btnClose As New Button()
     Private _outputPath As String = Nothing
+    ''' <summary>True when the engine takes "asm --left-to-right"; the box and its note exist only then.</summary>
+    Private ReadOnly _offerLeftToRight As Boolean
+    ''' <summary>The source path the left-to-right box was last preset for.</summary>
+    Private _presetFor As String = ""
 
     Public Sub New()
+        _offerLeftToRight = Program.Tool.CanAsmLeftToRight
+        Dim extra As Integer = If(_offerLeftToRight, 48, 0)
         Icon = Program.WindowIcon
         Text = UiText.T("dlg.asm.title")
         StartPosition = FormStartPosition.CenterParent
-        Size = New Size(720, 500)
-        MinimumSize = New Size(600, 420)
+        Size = New Size(720, 500 + extra)
+        MinimumSize = New Size(600, 420 + extra)
         ShowInTaskbar = False
         Dim y As Integer = 10
         Controls.Add(New Label() With {.Text = UiText.T("dlg.asm.source"), .AutoSize = True, .Location = New Point(12, y)})
         y += 20
         _txtSrc.Bounds = New Rectangle(12, y, 560, 23) : _txtSrc.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
         Controls.Add(_txtSrc)
+        AddHandler _txtSrc.Leave, Sub() PresetLeftToRight()
         Dim btnSrc As New Button() With {.Text = UiText.T("btn.browse"), .Bounds = New Rectangle(584, y - 1, 100, 26), .Anchor = AnchorStyles.Top Or AnchorStyles.Right}
         AddHandler btnSrc.Click, Sub() BrowseSource()
         Controls.Add(btnSrc)
@@ -295,6 +309,14 @@ Public Class AssembleForm
         _chkListing.Location = New Point(12, y)
         Controls.Add(_chkListing)
         y += 30
+        If _offerLeftToRight Then
+            _chkLeftToRight.Location = New Point(12, y)
+            Controls.Add(_chkLeftToRight)
+            y += 24
+            _lblDialect.Location = New Point(30, y)
+            Controls.Add(_lblDialect)
+            y += 24
+        End If
         Controls.Add(New Label() With {.Text = UiText.T("msg.engineoutput"), .AutoSize = True, .Location = New Point(12, y)})
         y += 20
         With _txtResult
@@ -309,12 +331,12 @@ Public Class AssembleForm
         End With
         Controls.Add(_txtResult)
         _btnRun.Text = UiText.T("btn.assemble")
-        _btnRun.Bounds = New Rectangle(494, 426, 100, 26)
+        _btnRun.Bounds = New Rectangle(494, 426 + extra, 100, 26)
         _btnRun.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
         AddHandler _btnRun.Click, Async Sub() Await RunAsync()
         _btnClose.Text = UiText.T("btn.close")
         _btnClose.DialogResult = DialogResult.Cancel
-        _btnClose.Bounds = New Rectangle(604, 426, 80, 26)
+        _btnClose.Bounds = New Rectangle(604, 426 + extra, 80, 26)
         _btnClose.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
         Controls.Add(_btnRun) : Controls.Add(_btnClose)
 
@@ -351,8 +373,30 @@ Public Class AssembleForm
             If ofd.ShowDialog(Me) = DialogResult.OK Then
                 _txtSrc.Text = ofd.FileName
                 If _txtOut.Text.Trim().Length = 0 Then _txtOut.Text = Path.ChangeExtension(ofd.FileName, ".cmd")
+                PresetLeftToRight()
             End If
         End Using
+    End Sub
+
+    ''' <summary>
+    ''' When the source path has changed: tick left to right for EDAS, MRAS and Zeus source, untick it for another
+    ''' identified dialect, and leave it alone when the dialect can't be told; the note under the box says which.
+    ''' </summary>
+    Private Sub PresetLeftToRight()
+        If Not _offerLeftToRight Then Return
+        Dim src As String = _txtSrc.Text.Trim()
+        If String.Equals(src, _presetFor, StringComparison.Ordinal) Then Return
+        _presetFor = src
+        Dim info As AsmSourceInfo = AsmSource.AnalyzeFile(src)
+        If info Is Nothing Then
+            _lblDialect.Text = ""
+        ElseIf info.Dialect = AsmDialect.Unidentified Then
+            _lblDialect.Text = UiText.T("dlg.asm.dialectnone")
+        Else
+            Dim ltr As Boolean = AsmDialects.EvaluatesLeftToRight(info.Dialect)
+            _chkLeftToRight.Checked = ltr
+            _lblDialect.Text = UiText.T(If(ltr, "dlg.asm.dialectltr", "dlg.asm.dialectother"), AsmDialects.DisplayName(info.Dialect))
+        End If
     End Sub
 
     Private Sub BrowseOutput()
@@ -379,6 +423,7 @@ Public Class AssembleForm
         If _cmbBaud.Enabled AndAlso _cmbBaud.SelectedIndex > 0 Then
             w.Add("--baud") : w.Add(_cmbBaud.SelectedItem.ToString())
         End If
+        If _offerLeftToRight AndAlso _chkLeftToRight.Checked Then w.Add("--left-to-right")
         Return w
     End Function
 

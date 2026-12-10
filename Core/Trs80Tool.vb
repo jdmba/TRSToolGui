@@ -199,7 +199,7 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 6, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 7, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -211,6 +211,13 @@ Public Class Trs80Tool
     ''' GUI asks the probe as well: see CanImport and CanKeepGoing.
     ''' </summary>
     Public Shared ReadOnly Version530 As New Version(5, 3, 0)
+
+    ''' <summary>
+    ''' The first trs80-tool whose "disk create ldos-5.3 --model 1" takes "--density double": a double-density
+    ''' LDOS 5.3 data disk for the Model I. "help --json" lists the same options before and after, so the New
+    ''' floppy window goes by this.
+    ''' </summary>
+    Public Shared ReadOnly Version570 As New Version(5, 7, 0)
 
     ''' <summary>The name trs80-tool is released under on this system: trs80-tool.exe on Windows, trs80-tool elsewhere.</summary>
     Public Shared ReadOnly Property DefaultExeName As String
@@ -279,6 +286,46 @@ Public Class Trs80Tool
     Public ReadOnly Property CanUnkill As Boolean
         Get
             Return CanListDeleted AndAlso Capabilities.HasDisk("unkill")
+        End Get
+    End Property
+
+    ''' <summary>True when the probed trs80-tool is 5.7.0 or later (False before the probe has run).</summary>
+    Public ReadOnly Property Has570 As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.AtLeast(Version570)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' True when "extract" and "disk extract" take "--text" (with "--crlf" and "--lf"): text files are written
+    ''' with the line endings asked for and without their trailing end-of-file padding, and every other file as
+    ''' it is. The mirror of "add --text". Gated on "help --json" alone. On a tool without it the windows
+    ''' convert the extracted files themselves.
+    ''' </summary>
+    Public ReadOnly Property CanExtractText As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.HasDiskOption("extract", "--text") AndAlso Capabilities.HasTopLevelOption("extract", "--text")
+        End Get
+    End Property
+
+    ''' <summary>The words that ask "extract" for text conversion: none, "--text --crlf" or "--text --lf".</summary>
+    Public Shared Function ExtractTextWords(conversion As TextConversionOut) As String()
+        Select Case conversion
+            Case TextConversionOut.CrToCrLf : Return New String() {"--text", "--crlf"}
+            Case TextConversionOut.CrToLf : Return New String() {"--text", "--lf"}
+        End Select
+        Return New String() {}
+    End Function
+
+    ''' <summary>
+    ''' True when "asm" takes "--left-to-right": expressions evaluated strictly left to right with no precedence,
+    ''' "&lt;" as a shift and -1 for a true comparison, as EDAS, MRAS and Zeus did (our issue #169 on
+    ''' lkesteloot/trs80, posted 9 December 2026, not yet in a release). Gated on "help --json" alone, so the
+    ''' Assemble window shows the box only on a tool that has the option, under whatever version number.
+    ''' </summary>
+    Public ReadOnly Property CanAsmLeftToRight As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.HasTopLevelOption("asm", "--left-to-right")
         End Get
     End Property
 
@@ -977,7 +1024,7 @@ Public Class Trs80Tool
         ''' <summary>"" for none or "PASSWORD" when the hash is one the tool can name; Nothing for any other password.</summary>
         Public Property UpdatePassword As String
         Public Property AccessPassword As String
-        ''' <summary>The disk keeps a time stamp where the access password would go (LDOS 5.3, LS-DOS 6.3).</summary>
+        ''' <summary>The disk keeps a time stamp where the access password would go (LDOS 5.3, LS-DOS 6.3, MultiDOS 2.10).</summary>
         Public Property TimeStampsReplaceAccessPassword As Boolean
         ''' <summary>Directory entry byte 0 as stored.</summary>
         Public Property EntryByte0 As Integer?
@@ -990,6 +1037,12 @@ Public Class Trs80Tool
         Public Property Hidden As Boolean
         Public Property User As Integer
         Public Property Attributes As List(Of String)
+        ''' <summary>CP/M 3's creation stamp, when the disk's date stamps record it (trs80-tool 5.7.0).</summary>
+        Public Property Created As String
+        ''' <summary>CP/M 3's last-access stamp, on a disk whose label asks for access stamps instead of creation stamps.</summary>
+        Public Property Accessed As String
+        ''' <summary>CP/M 3's last-update stamp, when the disk's date stamps record it.</summary>
+        Public Property Updated As String
     End Class
 
     Public Class GenericContainerJson
@@ -1017,6 +1070,18 @@ Public Class Trs80Tool
         Public Property XenixTar As GenericContainerJson
         ''' <summary>Only with "--deleted", and only on a deleted file (issue #63). Nothing on a live one.</summary>
         Public Property Deleted As DeletedFileJson
+        ''' <summary>Only with "extract --json --text", and only on a file that looks like text: its converted contents.</summary>
+        Public Property Text As TextJson
+    End Class
+
+    ''' <summary>The text version of a file, as "extract --json --text" gives it beside the raw contents.</summary>
+    Public Class TextJson
+        ''' <summary>"LF" or "CRLF".</summary>
+        Public Property LineEnding As String
+        Public Property Size As Long
+        Public Property Sha256 As String
+        ''' <summary>The converted text, in base64.</summary>
+        Public Property Contents As String
     End Class
 
     ''' <summary>Where a deleted file's directory entry is.</summary>
@@ -1116,6 +1181,16 @@ Public Class Trs80Tool
         Public Property LumpTerm As String
         Public Property SectorsPerGranule As Integer
         Public Property GranulesPerLump As Integer
+        ''' <summary>
+        ''' The names the disk's DOS gives the eight protection levels, 0 to 7, as "dir --json" names a file's
+        ''' level. Nothing from a trs80-tool older than 5.7.0.
+        ''' </summary>
+        Public Property ProtectionNames As List(Of String)
+        ''' <summary>
+        ''' Whether bits 7 and 6 of a directory entry's byte 1 are the DOS's CREATEd and MOD flags. Nothing from
+        ''' a trs80-tool older than 5.7.0.
+        ''' </summary>
+        Public Property CreatedAndModifiedBits As Boolean?
         Public Property Pdrive As PdriveJson
     End Class
 
@@ -1342,6 +1417,23 @@ Public Class Trs80Tool
     End Class
 
     ''' <summary>The result of "disk info".</summary>
+    ''' <summary>Which of a file's attributes "disk attrib" changes on a disk ("disk --json info", trs80-tool 5.7.0).</summary>
+    Public Class AttributeAbilitiesJson
+        ''' <summary>Whether "--password" (the update password) is taken.</summary>
+        Public Property UpdatePassword As Boolean
+        ''' <summary>Whether "--access-password" is taken.</summary>
+        Public Property AccessPassword As Boolean
+        ''' <summary>Whether "--date" and "--no-date" are taken.</summary>
+        Public Property [Date] As Boolean
+        ''' <summary>The years "--date" takes, first and last; Nothing when Date is False.</summary>
+        Public Property DateYears As DateYearsJson
+    End Class
+
+    Public Class DateYearsJson
+        Public Property First As Integer
+        Public Property Last As Integer
+    End Class
+
     Public Class InfoResultJson
         Public Property Description As String
         Public Property Os As OsInfoJson
@@ -1349,6 +1441,12 @@ Public Class Trs80Tool
         Public Property HardDiskGeometry As HardDiskGeometryJson
         ''' <summary>Which DOS's rules a change follows ("ldos-5"); Nothing when the disk can't be written by rules.</summary>
         Public Property Rules As String
+        ''' <summary>
+        ''' Which of a file's attributes "attrib" changes under those rules, beyond visibility, the system flag
+        ''' and the protection level, which every rule set changes. Nothing where Rules is, and from a
+        ''' trs80-tool older than 5.7.0.
+        ''' </summary>
+        Public Property Attributes As AttributeAbilitiesJson
         Public Property Writable As Boolean
         Public Property ReadOnlyReason As String
         ''' <summary>The image's write-protect flag; Nothing when the format has none (JV1, IMD).</summary>
@@ -1808,7 +1906,7 @@ Public Class Trs80Tool
         Return r.StdOut
     End Function
 
-    ''' <summary>asm SRC OUT [--model 1|3|4] [--listing FILE] [--baud N] → the tool's output (not thrown; check Succeeded).</summary>
+    ''' <summary>asm SRC OUT [--model 1|3|4] [--listing FILE] [--baud N] [--left-to-right] → the tool's output (not thrown; check Succeeded).</summary>
     Public Async Function AsmAsync(sourceFile As String, outFile As String, optionWords As IEnumerable(Of String)) As Task(Of ToolResult)
         Dim args As New List(Of String) From {"asm"}
         If optionWords IsNot Nothing Then args.AddRange(optionWords)
@@ -2176,13 +2274,14 @@ Public Class Trs80Tool
     End Function
 
     ''' <summary>disk IMAGE extract NAME... --out-dir DIR [--lowercase] [--mark-damaged] → "Wrote ..." lines.</summary>
-    Public Async Function DiskExtractAsync(imagePath As String, partition As String, trsNames As IEnumerable(Of String), outDir As String, lowercase As Boolean, Optional markDamaged As Boolean = False) As Task(Of ToolResult)
+    Public Async Function DiskExtractAsync(imagePath As String, partition As String, trsNames As IEnumerable(Of String), outDir As String, lowercase As Boolean, Optional markDamaged As Boolean = False, Optional textConversion As TextConversionOut = TextConversionOut.None) As Task(Of ToolResult)
         Dim words As New List(Of String) From {"extract"}
         words.AddRange(trsNames)
         words.Add("--out-dir")
         words.Add(outDir)
         If lowercase Then words.Add("--lowercase")
         If markDamaged Then words.Add("--mark-damaged")
+        If CanExtractText Then words.AddRange(ExtractTextWords(textConversion))
         Return Await DiskChainAsync(imagePath, partition, New List(Of IEnumerable(Of String)) From {words})
     End Function
 
@@ -2191,7 +2290,7 @@ Public Class Trs80Tool
     ''' Used instead of "disk extract" when the CP/M-records or UCSD-raw options are wanted (those exist only here).
     ''' Names are the tool's full names (PARTDIR/NAME.EXT on a hard disk). Throws on failure.
     ''' </summary>
-    Public Async Function ExtractTopLevelAsync(imagePath As String, fullNames As IEnumerable(Of String), outDir As String, lowercase As Boolean, markDamaged As Boolean, cpmRecords As Boolean, ucsdRaw As Boolean) As Task(Of ToolResult)
+    Public Async Function ExtractTopLevelAsync(imagePath As String, fullNames As IEnumerable(Of String), outDir As String, lowercase As Boolean, markDamaged As Boolean, cpmRecords As Boolean, ucsdRaw As Boolean, Optional textConversion As TextConversionOut = TextConversionOut.None) As Task(Of ToolResult)
         Dim args As New List(Of String) From {"extract", imagePath}
         args.AddRange(fullNames)
         args.Add("--out-dir")
@@ -2205,6 +2304,7 @@ Public Class Trs80Tool
         If markDamaged Then args.Add("--mark-damaged")
         If cpmRecords Then args.Add("--cpm-records")
         If ucsdRaw Then args.Add("--ucsd-pascal-raw")
+        If CanExtractText Then args.AddRange(ExtractTextWords(textConversion))
         Dim r As ToolResult = Await RunAsync(args)
         ThrowIfFailed(r)
         Return r
@@ -2219,7 +2319,7 @@ Public Class Trs80Tool
     ''' (not extractable, and not partial with includePartial) come back with no Contents. Always a
     ''' launch: the MCP server has no extract tool. Throws when the tool reports an error.
     ''' </summary>
-    Public Async Function ExtractDeletedJsonAsync(imagePath As String, selectors As IEnumerable(Of String), lowercase As Boolean, includePartial As Boolean) As Task(Of List(Of FileJson))
+    Public Async Function ExtractDeletedJsonAsync(imagePath As String, selectors As IEnumerable(Of String), lowercase As Boolean, includePartial As Boolean, Optional textConversion As TextConversionOut = TextConversionOut.None) As Task(Of List(Of FileJson))
         Dim full As String = Path.GetFullPath(imagePath)
         Dim args As New List(Of String) From {"extract", "--deleted", "--json", "--system"}
         Dim cpmFormat As String = CpmFormatOf(full)
@@ -2228,6 +2328,7 @@ Public Class Trs80Tool
         End If
         If lowercase Then args.Add("--lowercase")
         If includePartial Then args.Add("--include-partial")
+        If CanExtractText Then args.AddRange(ExtractTextWords(textConversion))
         args.Add(full)
         args.AddRange(selectors)
         Dim r As ToolResult = Await RunAsync(args)

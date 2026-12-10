@@ -6,6 +6,8 @@
 '  FilePropertiesForm.vb — the File Properties dialog of the Eto.Forms program:
 '  name, date, size, kind, protection level, attributes and passwords. OK hands
 '  the changes back as "attrib" option words and a new name.
+'  MultiFilePropertiesForm is the same command with several files selected:
+'  the attributes the files share, changed on all of them at once.
 ' ============================================================================
 Option Strict On
 Option Explicit On
@@ -37,9 +39,6 @@ Public Class FilePropertiesForm
     Private _attribEditable As Boolean
     Private _hasProtect As Boolean
 
-    ' Protection level names by level number 0..7, in the two vocabularies trs80-tool prints.
-    Private Shared ReadOnly LdosNames As String() = {"FULL", "KILL", "RENAME", "UNUSED", "WRITE", "READ", "EXEC", "NO_ACCESS"}
-    Private Shared ReadOnly Trsdos6Names As String() = {"FULL", "REMOVE", "RENAME", "WRITE", "UPDATE", "READ", "EXEC", "NO_ACCESS"}
 
     Public Sub New(disk As DiskImage, file As DiskFile)
         MyBase.New(UiText.T("dlg.fileprops.title"))
@@ -90,23 +89,19 @@ Public Class FilePropertiesForm
     End Function
 
     ''' <summary>
-    ''' Whether the disk's DOS names the levels REMOVE / WRITE / UPDATE (TRSDOS 6 and the Model III TRSDOS line)
-    ''' or KILL / UNUSED / WRITE (the Model I TRSDOS and LDOS 5 line). The name trs80-tool printed for this
-    ''' file decides when it is one only one vocabulary has.
+    ''' The names of levels 0 to 7 on this disk: trs80-tool's own list for the disk's DOS when it gives one
+    ''' (5.7.0 and later), else worked out from the DOS's name and the file's own protection string.
     ''' </summary>
-    Private Function UsesTrsdos6Names() As Boolean
-        Dim p As String = _file.Protection.Trim().ToUpperInvariant()
-        If p = "KILL" OrElse p = "UNUSED" Then Return False
-        If p = "REMOVE" OrElse p = "UPDATE" Then Return True
-        Dim d As String = _disk.DosName
-        If Regex.IsMatch(d, "^(TRSDOS|LS-DOS) 6\.") Then Return True
-        If Regex.IsMatch(d, "^TRSDOS (1\.|2\.7|2\.8)") Then Return True
-        If Regex.IsMatch(d, "^(SuperDOS|DOS500|RAPIDOS)\b", RegexOptions.IgnoreCase) Then Return True
-        Return False
+    Private Function ProtectNames() As String()
+        Return MultiAttrib.ProtectNames(_disk, New DiskFile() {_file})
     End Function
 
-    Private Function ProtectNames() As String()
-        Return If(UsesTrsdos6Names(), Trsdos6Names, LdosNames)
+    ''' <summary>The line under the date box: the form to type, with the years the disk takes when trs80-tool gives them.</summary>
+    Private Function DateHint(editable As Boolean) As String
+        If editable AndAlso Not _disk.CanSetFileDate Then Return UiText.T("dlg.fileprops.datenochange")
+        Dim years As Trs80Tool.DateYearsJson = _disk.FileDateYears
+        If years IsNot Nothing Then Return UiText.T("dlg.fileprops.datehintyears", years.First.ToString(CultureInfo.InvariantCulture), years.Last.ToString(CultureInfo.InvariantCulture))
+        Return UiText.T("dlg.fileprops.datehint")
     End Function
 
     Private Shared Function ProtectLabel(level As Integer, names As String()) As String
@@ -120,18 +115,7 @@ Public Class FilePropertiesForm
     End Function
 
     Private Function OriginalProtectIndex() As Integer
-        Dim p As String = _file.Protection.Trim().ToUpperInvariant()
-        Dim names As String() = ProtectNames()
-        For i As Integer = 0 To names.Length - 1
-            If names(i) = p Then Return i
-        Next
-        Dim other As String() = If(names Is LdosNames, Trsdos6Names, LdosNames)
-        For i As Integer = 0 To other.Length - 1
-            If other(i) = p Then Return i
-        Next
-        Dim n As Integer
-        If Integer.TryParse(p, NumberStyles.Integer, CultureInfo.InvariantCulture, n) AndAlso n >= 0 AndAlso n <= 7 Then Return n
-        Return 0
+        Return Math.Max(0, MultiAttrib.LevelOf(_file, ProtectNames()))
     End Function
 
     Private Sub BuildUi()
@@ -147,10 +131,12 @@ Public Class FilePropertiesForm
         _txtName.Enabled = _nameEditable
         rows.Add(UiText.T("dlg.fileprops.filename")) : rows.Add(Ui.Across(_txtName))
         _txtDate.Text = _file.DateText
-        _txtDate.Enabled = editable
-        _chkNoDate.Enabled = editable
+        ' trs80-tool says which disks keep a file date it can change, and which years fit.
+        Dim dateEditable As Boolean = editable AndAlso _disk.CanSetFileDate
+        _txtDate.Enabled = dateEditable
+        _chkNoDate.Enabled = dateEditable
         rows.Add(UiText.T("dlg.fileprops.date")) : rows.Add(Ui.Across(_txtDate, _chkNoDate))
-        rows.Add("") : rows.Add(Ui.Lbl(UiText.T("dlg.fileprops.datehint"), True))
+        rows.Add("") : rows.Add(Ui.Lbl(DateHint(editable), True))
         rows.Add(UiText.T("dlg.fileprops.size")) : rows.Add(Ui.Lbl(UiText.T("dlg.fileprops.sizevalue", TextUtil.FormatBytes(_file.Size))))
         rows.Add(UiText.T("dlg.fileprops.kind")) : rows.Add(Ui.Lbl(If(_file.ContentType.Length > 0, UiText.T("dlg.fileprops.kindvalue", _file.Description, _file.ContentType), _file.Description)))
         If _file.Damage.Length > 0 Then rows.Add(UiText.T("dlg.fileprops.damage")) : rows.Add(Ui.Lbl(_file.Damage))
@@ -184,27 +170,32 @@ Public Class FilePropertiesForm
                 rows.Add(Ui.Lbl(pwText))
             End If
 
-            _chkSetPassword.Enabled = editable
+            _chkSetPassword.Enabled = editable AndAlso _disk.CanSetUpdatePassword
             _txtPassword.Enabled = False
             AddHandler _chkSetPassword.CheckedChanged, Sub() _txtPassword.Enabled = Ui.IsOn(_chkSetPassword)
-            rows.Add(_chkSetPassword) : rows.Add(Ui.Across(_txtPassword, Ui.Lbl(UiText.T("dlg.fileprops.blankremove"), True)))
+            rows.Add(_chkSetPassword) : rows.Add(Ui.Across(_txtPassword, Ui.Lbl(If(editable AndAlso Not _disk.CanSetUpdatePassword, UiText.T("dlg.fileprops.pwnochange"), UiText.T("dlg.fileprops.blankremove")), True)))
 
             ' On DOSes that keep a time stamp where the access password would be, there is none to set.
             Dim accessIsTimeStamp As Boolean = _file.TimeStampsReplaceAccessPassword
-            _chkSetAccess.Enabled = editable AndAlso Not accessIsTimeStamp
+            _chkSetAccess.Enabled = editable AndAlso Not accessIsTimeStamp AndAlso _disk.CanSetAccessPassword
             _txtAccess.Enabled = False
             AddHandler _chkSetAccess.CheckedChanged, Sub() _txtAccess.Enabled = Ui.IsOn(_chkSetAccess)
-            rows.Add(_chkSetAccess) : rows.Add(Ui.Across(_txtAccess, Ui.Lbl(If(accessIsTimeStamp, UiText.T("dlg.fileprops.accessistimestamp"), UiText.T("dlg.fileprops.blankremove")), True)))
+            rows.Add(_chkSetAccess) : rows.Add(Ui.Across(_txtAccess, Ui.Lbl(If(accessIsTimeStamp, UiText.T("dlg.fileprops.accessistimestamp"), If(editable AndAlso Not _disk.CanSetAccessPassword, UiText.T("dlg.fileprops.pwnochange"), UiText.T("dlg.fileprops.blankremove"))), True)))
         Else
             Dim attrs As String = _file.AttributeLetters
             If _file.CpmUser.HasValue Then attrs = UiText.T("dlg.fileprops.cpmuserin", attrs, _file.CpmUser.Value.ToString(CultureInfo.InvariantCulture))
             If _file.CpmAttributes.Length > 0 Then attrs &= "  " & _file.CpmAttributes
+            ' CP/M 3's date stamps, on a disk that keeps them.
+            Dim stamped As Boolean = _file.CpmCreated.Length > 0 OrElse _file.CpmUpdated.Length > 0 OrElse _file.CpmAccessed.Length > 0
+            If _file.CpmCreated.Length > 0 Then rows.Add(UiText.T("dlg.fileprops.cpmcreated")) : rows.Add(Ui.Lbl(_file.CpmCreated.Replace("T"c, " "c)))
+            If _file.CpmUpdated.Length > 0 Then rows.Add(UiText.T("dlg.fileprops.cpmupdated")) : rows.Add(Ui.Lbl(_file.CpmUpdated.Replace("T"c, " "c)))
+            If _file.CpmAccessed.Length > 0 Then rows.Add(UiText.T("dlg.fileprops.cpmaccessed")) : rows.Add(Ui.Lbl(_file.CpmAccessed.Replace("T"c, " "c)))
             If _cpmEditable Then
                 _chkCpmReadOnly.Checked = _file.CpmReadOnly
                 _chkCpmSys.Checked = _file.CpmSys
                 rows.Add(UiText.T("dlg.fileprops.attributes")) : rows.Add(Ui.Across(_chkCpmReadOnly, _chkCpmSys))
                 If _file.CpmUser.HasValue AndAlso _file.CpmUser.Value <> 0 Then rows.Add(UiText.T("dlg.fileprops.cpmuserarea")) : rows.Add(Ui.Lbl(_file.CpmUser.Value.ToString(CultureInfo.InvariantCulture)))
-                rows.Add("") : rows.Add(Ui.Lbl(UiText.T("dlg.fileprops.cpmnone"), True))
+                If Not stamped Then rows.Add("") : rows.Add(Ui.Lbl(UiText.T("dlg.fileprops.cpmnone"), True))
             Else
                 rows.Add(UiText.T("dlg.fileprops.attributes")) : rows.Add(Ui.Lbl(If(attrs.Trim().Length > 0, attrs, UiText.T("dlg.fileprops.attrsnone"))))
                 rows.Add("") : rows.Add(Ui.Lbl(If(_disk.IsCpm, UiText.T("dlg.fileprops.cpmneeds520"), UiText.T("dlg.fileprops.nochange")), True))
@@ -214,4 +205,113 @@ Public Class FilePropertiesForm
         Finish(Ui.Fields(rows.ToArray()))
         OkButton.Enabled = editable OrElse _cpmEditable
     End Sub
+End Class
+
+''' <summary>
+''' Properties with several files selected. It shows what the files have in common (protection level, Invisible
+''' and System, or R/O and SYS on a CP/M disk) and OK changes what was changed on every one of them. Where the
+''' files differ the box starts greyed, or the list starts on "leave each file as it is", and stays out of the
+''' change unless the user sets it. Names, dates and passwords belong to one file and are not here.
+''' </summary>
+Public Class MultiFilePropertiesForm
+    Inherits OkCancelDialog
+
+    Private ReadOnly _disk As DiskImage
+    Private ReadOnly _files As List(Of DiskFile)
+    Private ReadOnly _chkInvisible As New CheckBox With {.Text = UiText.T("dlg.fileprops.invisible")}
+    Private ReadOnly _chkSystem As New CheckBox With {.Text = UiText.T("dlg.fileprops.system")}
+    Private ReadOnly _cmbProtect As New DropDown With {.Width = 230}
+    Private ReadOnly _chkCpmReadOnly As New CheckBox With {.Text = UiText.T("dlg.fileprops.cpmro")}
+    Private ReadOnly _chkCpmSys As New CheckBox With {.Text = UiText.T("dlg.fileprops.cpmsys")}
+    Private _names As String() = MultiAttrib.LdosNames
+    ''' <summary>1 when the protection list starts with "leave each file as it is", because the files differ.</summary>
+    Private _protectOffset As Integer
+    Private _cpm As Boolean
+
+    ''' <summary>True when the attributes of several files can be changed on this disk: it is one trs80-tool writes, and a DOS whose attributes it changes.</summary>
+    Public Shared Function CanEdit(disk As DiskImage) As Boolean
+        If disk Is Nothing OrElse Not disk.IsWritable Then Return False
+        If disk.IsTrsdosFamily Then Return True
+        Dim caps As EngineCapabilities = Program.Tool.Capabilities
+        Return disk.IsCpm AndAlso Not disk.IsHardDisk AndAlso caps IsNot Nothing AndAlso caps.HasDiskOption("attrib", "--read-only")
+    End Function
+
+    Public Sub New(disk As DiskImage, files As List(Of DiskFile))
+        MyBase.New(UiText.T("dlg.multiprops.title", files.Count.ToString(CultureInfo.InvariantCulture)))
+        _disk = disk
+        _files = files
+        BuildUi()
+    End Sub
+
+    ''' <summary>The "disk attrib" commands for whatever was changed, for one run of trs80-tool; empty if nothing.</summary>
+    Public Function AttribCommands() As List(Of IEnumerable(Of String))
+        If _cpm Then
+            Dim ro As Boolean? = _chkCpmReadOnly.Checked
+            Dim cpmSys As Boolean? = _chkCpmSys.Checked
+            Return MultiAttrib.Commands(_files, Function(f) MultiAttrib.CpmWords(f, ro, cpmSys))
+        End If
+        Dim inv As Boolean? = _chkInvisible.Checked
+        Dim sys As Boolean? = _chkSystem.Checked
+        Dim level As Integer = _cmbProtect.SelectedIndex - _protectOffset
+        Dim names As String() = _names
+        Return MultiAttrib.Commands(_files, Function(f) MultiAttrib.TrsdosWords(f, inv, sys, level, names))
+    End Function
+
+    ''' <summary>Shows what the files share. Only a box whose files differ has the third state (leave each file as it is).</summary>
+    Private Shared Sub SetTri(box As CheckBox, value As Boolean?)
+        box.ThreeState = Not value.HasValue
+        box.Checked = value
+    End Sub
+
+    Private Sub BuildUi()
+        _cpm = Not _disk.IsTrsdosFamily
+        Dim total As Long = 0
+        For Each f In _files
+            total += f.Size
+        Next
+        Dim differ As Boolean = False
+        Dim rows As New List(Of Object)
+        rows.Add(UiText.T("dlg.multiprops.files")) : rows.Add(Ui.Lbl(UiText.T("dlg.multiprops.filesvalue", _files.Count.ToString(CultureInfo.InvariantCulture), TextUtil.FormatBytes(total))))
+
+        If _cpm Then
+            Dim ro As Boolean? = MultiAttrib.Common(_files, Function(f) f.CpmReadOnly)
+            Dim cpmSys As Boolean? = MultiAttrib.Common(_files, Function(f) f.CpmSys)
+            differ = Not ro.HasValue OrElse Not cpmSys.HasValue
+            SetTri(_chkCpmReadOnly, ro)
+            SetTri(_chkCpmSys, cpmSys)
+            rows.Add(UiText.T("dlg.fileprops.attributes")) : rows.Add(Ui.Across(_chkCpmReadOnly, _chkCpmSys))
+        Else
+            _names = MultiAttrib.ProtectNames(_disk, _files)
+            Dim level As Integer = MultiAttrib.CommonLevel(_files, _names)
+            Dim inv As Boolean? = MultiAttrib.Common(_files, Function(f) f.Hidden)
+            Dim sys As Boolean? = MultiAttrib.Common(_files, Function(f) f.IsSystem)
+            differ = level < 0 OrElse Not inv.HasValue OrElse Not sys.HasValue
+            If level < 0 Then
+                _cmbProtect.Items.Add(UiText.T("dlg.multiprops.leave"))
+                _protectOffset = 1
+            End If
+            For i As Integer = 0 To _names.Length - 1
+                _cmbProtect.Items.Add(ProtectLabel(i, _names))
+            Next
+            _cmbProtect.SelectedIndex = If(level < 0, 0, level)
+            rows.Add(UiText.T("dlg.fileprops.protection")) : rows.Add(Ui.Across(_cmbProtect))
+            SetTri(_chkInvisible, inv)
+            SetTri(_chkSystem, sys)
+            rows.Add(UiText.T("dlg.fileprops.attributes")) : rows.Add(Ui.Across(_chkInvisible, _chkSystem))
+        End If
+        If differ Then rows.Add("") : rows.Add(Ui.Lbl(UiText.T("dlg.multiprops.differhint"), True))
+
+        Finish(Ui.Fields(rows.ToArray()))
+    End Sub
+
+    ''' <summary>List text for one level, as File Properties words it.</summary>
+    Private Shared Function ProtectLabel(level As Integer, names As String()) As String
+        Dim n As String = names(level)
+        Select Case n
+            Case "FULL" : n = UiText.T("dlg.fileprops.prot.full")
+            Case "UNUSED" : n = UiText.T("dlg.fileprops.prot.unused")
+            Case "NO_ACCESS" : n = UiText.T("dlg.fileprops.prot.noaccess")
+        End Select
+        Return UiText.T("dlg.fileprops.prot.item", level.ToString(CultureInfo.InvariantCulture), n)
+    End Function
 End Class

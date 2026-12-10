@@ -181,6 +181,8 @@ dlg.fileprops.filename=Filename:
 dlg.fileprops.date=Date:
 dlg.fileprops.nodate=No date
 dlg.fileprops.datehint=(YYYY-MM-DD; the DOS decides which years it can store)
+dlg.fileprops.datehintyears=(YYYY-MM-DD; this disk takes the years {0} to {1})
+dlg.fileprops.datenochange=(trs80-tool doesn't change file dates on this DOS)
 dlg.fileprops.size=Size:
 dlg.fileprops.sizevalue={0} bytes
 dlg.fileprops.kind=Kind:
@@ -203,14 +205,24 @@ dlg.fileprops.setupdate=Set update password:
 dlg.fileprops.setaccess=Set access password:
 dlg.fileprops.blankremove=(blank = remove)
 dlg.fileprops.accessistimestamp=(not on this DOS: the entry keeps a time stamp there)
+dlg.fileprops.pwnochange=(trs80-tool doesn't change it on this DOS)
 dlg.fileprops.cpmro=Read-only (R/O)
 dlg.fileprops.cpmsys=System (SYS: not listed by DIR)
 dlg.fileprops.cpmuserarea=User area:
+dlg.fileprops.cpmcreated=Created:
+dlg.fileprops.cpmupdated=Updated:
+dlg.fileprops.cpmaccessed=Accessed:
 dlg.fileprops.cpmuserin={0}\s\suser {1}
 dlg.fileprops.cpmnone=CP/M 2.2 keeps no dates, passwords or protection levels.
 dlg.fileprops.attrsnone=(none)
 dlg.fileprops.cpmneeds520=Changing files on CP/M disks needs trs80-tool 5.2.0 or later, and a disk it can write.
 dlg.fileprops.nochange=trs80-tool doesn't change files on this kind of disk.
+# Properties with several files selected: the attributes they share, changed on all of them at once.
+dlg.multiprops.title=Properties of {0} Files
+dlg.multiprops.files=Files:
+dlg.multiprops.filesvalue={0} selected, {1} bytes in all
+dlg.multiprops.leave=(leave each file as it is)
+dlg.multiprops.differhint=The files differ where a box is greyed. Leave it greyed to keep each file as it is.
 
 # --- Tools > Convert file(s) and Tools > Assemble (HostToolForms) ---------
 # The baud list's items 250, 500 and 1500 are the numbers trs80-tool is given,
@@ -243,6 +255,10 @@ dlg.asm.pickoutput=Assembled output
 dlg.asm.nosource=Choose an existing source file.
 dlg.asm.nooutput=Give an output file with an extension (.cmd, .3bn, .cas or .wav).
 dlg.asm.nomessages=Assembled without messages.
+dlg.asm.lefttoright=Evaluate expressions left to right, as EDAS, MRAS and Zeus did (--left-to-right)
+dlg.asm.dialectltr=The source looks like {0}: left to right is ticked.
+dlg.asm.dialectother=The source looks like {0}: left to right is not ticked.
+dlg.asm.dialectnone=Assembler not identified: tick left to right for EDAS, MRAS or Zeus source.
 msg.engineoutput=trs80-tool output:
 btn.addellipsis=Add...
 btn.remove=Remove
@@ -935,6 +951,7 @@ about.trstoolscredit=TRSTools was © 2009-2021 Matthew Reed; TRSToolGui is model
 
 # --- The main window: properties, rename, delete -------------------------
 status.updatingfile=Updating {0}...
+status.updatingfiles=Updating {0} files...
 caption.filepropserror=File Properties Error
 dlg.renamefile.title=Rename File
 dlg.renamefile.prompt=Filename:

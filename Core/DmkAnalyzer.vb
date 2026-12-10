@@ -263,7 +263,7 @@ Public Class DmkImage
 
         ' Header-level notes
         If img.HeaderTracks <> img.Cylinders Then
-            img.Notes.Add("Header says " & img.HeaderTracks.ToString(CultureInfo.InvariantCulture) & " tracks (cylinders); the file holds " & img.Cylinders.ToString(CultureInfo.InvariantCulture) & If(img.Cylinders > img.HeaderTracks, " — one or more uncounted extra tracks (gw2dmk read past the last cylinder)", " — the file is short; readers should load the tracks that are present"))
+            img.Notes.Add("Header says " & img.HeaderTracks.ToString(CultureInfo.InvariantCulture) & " tracks (cylinders); the file holds " & img.Cylinders.ToString(CultureInfo.InvariantCulture) & If(img.Cylinders > img.HeaderTracks, " — one or more uncounted extra tracks (gw2dmk read past the last cylinder; trs80-tool 5.7.0 and later reads such a track when every sector on it is good, and never writes to it)", " — the file is short; readers should load the tracks that are present"))
         End If
         If img.PartialTrailingBytes > 0 Then img.Notes.Add(img.PartialTrailingBytes.ToString("N0", CultureInfo.InvariantCulture) & " bytes after the last whole track (ignored).")
         If img.Quirks <> 0 Then img.Notes.Add("Header byte 5 (gw2dmk quirks) = " & img.Quirks.ToString("X2", CultureInfo.InvariantCulture) & "h — UDOS/CZ-SDOS quirk flags; not a TRS-80 image?")

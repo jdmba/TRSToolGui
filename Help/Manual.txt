@@ -8,7 +8,7 @@ that version can't do. It runs on Windows, from version 1.3 on Linux, and from v
 Mac. This manual describes the Windows program; the sections ON LINUX and ON THE MAC at the end
 list what differs there.
 
-TRSToolGui 1.10.1 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
+TRSToolGui 1.11 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
 refused at startup with a message saying so. With trs80-tool 5.2.0 or later, Montezuma Micro CP/M
 disks (and the other CP/M layouts trs80-tool knows) can be changed too: Add, Delete, Rename and
 the two CP/M attributes work on them, and File > New makes them. CP/M keeps no file dates, so
@@ -16,7 +16,12 @@ files go on without one. 5.2.0 also opens gzipped images (GAME.DMK.GZ, BIG.HDV.G
 granule map of a hard disk partition. With trs80-tool 5.5.0 or later, deleted files can be listed,
 viewed, extracted and restored (View > Show deleted files, Edit > Unkill). With trs80-tool 5.6.0 or
 later, NEWDOS 2.1, NEWDOS 3.0 and NEWDOS+ 2.1 disks can be changed like the others, and a
-relocatable program (ULC on a TRSDOS 2.8 disk is one) is disassembled.
+relocatable program (ULC on a TRSDOS 2.8 disk is one) is disassembled. With trs80-tool 5.7.0 or
+later, TRSDOS 2.3B, VTOS 3.0 and 4.0, DOSPLUS 4.0, DOSPLUS IV, NEWDOS+ 2.2, NEWDOS/86, NEWDOS/90,
+DoubleDOS, MultiDOS 2.10 through 6.20, Esoteric and RAPIDOS disks can be changed too; File
+Properties greys what trs80-tool does not change on the open disk; text files are converted by
+trs80-tool on the way out; CP/M Plus date stamps are shown; and File > New makes a
+double-density LDOS 5.3 data disk for the Model I.
 
 TRSToolGui is by Ira Goldklang and Claude AI. It is free software under the MIT License
 (Help > License).
@@ -53,6 +58,9 @@ FILE
                            Montezuma Micro CP/M 2.2 (Model 4). A CP/M disk is double density with
                            40 or 80 tracks and 1 or 2 sides, and has no volume name or date. Its
                            system disk is Montezuma CP/M 2.32, 40 tracks, one side.
+                           An LDOS 5.3 disk is double density for the Model III and single
+                           for the Model I; with trs80-tool 5.7.0 a Model I data disk can be
+                           set to Double as well.
       LDOS for Model       I, III or 4 (LDOS only).
       System disk          "System (bootable) disk from trs80-tool's bundled DOS", optionally
                            "only the DOS's own files (--minimal)".
@@ -168,7 +176,9 @@ EDIT
       trs80-tool location  Where trs80-tool.exe is. If it is blank or the file is
                            missing at startup, the program asks where trs80-tool is.
       Text from TRS-80     For extract, copy and drag out: No conversion, Convert CR to CR/LF,
-                           or Convert CR to LF.
+                           or Convert CR to LF. With trs80-tool 5.7.0 the conversion is
+                           trs80-tool's (extract --text): only files that look like text are
+                           touched, and their end-of-file padding is dropped.
       Text to TRS-80       For add, paste and drop: No conversion, or Convert CR/LF to CR
                            (only for files that look like text, whatever their extension).
       Let trs80-tool tokenize BASIC text (.bas) and convert cassette programs (.cas/.3bn) when
@@ -179,7 +189,8 @@ EDIT
                            unzipped first, and the name, the text test and the conversions are
                            those of the file inside.
       Exit upon ESC.
-      Confirm before deleting files.
+      Confirm before deleting files. On (the default): Delete and the Del key ask first.
+                           Off: the selected files are deleted at once, with no question.
       Keep trs80-tool running in the background
                            One trs80-tool stays running and answers every disk question, instead
                            of the program being started for each one. Much faster. If it ever
@@ -411,6 +422,13 @@ TOOLS
                            for the source).
       Cassette baud        default (500), 250, 500 or 1500 (--baud).
       Write a listing file next to the output (--listing OUT.lst).
+      Left to right        Evaluate expressions as EDAS, MRAS and Zeus did: strictly left to
+                           right with no precedence, "<" as a shift, -1 for true
+                           (--left-to-right). Shown only when the installed trs80-tool has the
+                           option. Choosing the source ticks it for EDAS, MRAS or Zeus source and
+                           unticks it for another assembler's; the line under it names the
+                           assembler the source looks like. When that can't be told the box is
+                           left as it is.
       trs80-tool output    What trs80-tool printed.
       When an image is open, you are offered to add the result to it.
 
@@ -487,9 +505,23 @@ FILE LIST RIGHT-CLICK MENU
                          it has now (none, PASSWORD, or set),
                          Set update password / Set access password (blank = remove; the access
                          password can't be set where the disk keeps a time stamp there).
+                         With trs80-tool 5.7.0 the date and the two passwords are greyed on
+                         a disk where trs80-tool does not change them, the line under the
+                         date gives the years the disk takes, and the protection levels
+                         carry the names of the disk's own DOS.
                        On a CP/M disk (trs80-tool 5.2.0): Filename, Size, Kind, and the two
                          CP/M attributes, Read-only (R/O) and System (SYS, which keeps the file
                          out of DIR). CP/M 2.2 has no dates, passwords or protection levels.
+                         A CP/M Plus disk that keeps date stamps shows the file's Created,
+                         Updated or Accessed stamps (trs80-tool 5.7.0).
+                       With several files selected: "Properties of N Files" shows what the
+                         files share, which is Protection and the attributes (Invisible and
+                         System, or R/O and SYS on a CP/M disk), and OK changes what you
+                         changed on every one of them in one step. Where the files differ the
+                         box is greyed (the Protection list says "leave each file as it is"),
+                         and each file keeps what it has unless you set it. To make every file
+                         on a disk invisible: Ctrl+A, right-click, Properties, tick Invisible,
+                         OK. Names, dates and passwords are changed one file at a time.
 
 
 FILE VIEWER
