@@ -355,6 +355,12 @@ Public Class DiskImage
     Public Property IsCassette As Boolean
     Public Property Description As String = ""        ' tool's one-line description
     Public Property DosName As String = ""            ' e.g. "LDOS 5.3.1"
+    ''' <summary>True for a system disk, False for a data disk, Nothing when trs80-tool doesn't say (before 5.8.0, or not a TRSDOS-family disk).</summary>
+    Public Property SystemDisk As Boolean?
+    ''' <summary>The TRS-80 model the floppy is for (1, 3 or 4) as trs80-tool 5.8.0 chooses it; 0 when it doesn't say.</summary>
+    Public Property BootModel As Integer
+    ''' <summary>True when only the disk's density chose BootModel.</summary>
+    Public Property BootModelGuessed As Boolean
     Public Property VolumeName As String = ""
     Public Property VolumeDate As String = ""
     Public Property AutoCommand As String = ""
@@ -600,6 +606,10 @@ Public Class DiskImage
         If info.Floppy IsNot Nothing Then
             img.ImageFormat = If(info.Floppy.Format, "")
             img.Geometry = info.Floppy.Geometry
+            If info.Floppy.Model IsNot Nothing Then
+                img.BootModel = info.Floppy.Model.Number
+                img.BootModelGuessed = info.Floppy.Model.Guessed
+            End If
             If info.Floppy.Os IsNot Nothing Then
                 img.DosName = If(info.Floppy.Os.Name, "")
                 img.ApplyOsInfo(info.Floppy.Os)
@@ -687,6 +697,19 @@ Public Class DiskImage
         Next
     End Sub
 
+    ''' <summary>BootModel as "I", "III" or "4", the way the models are written; "" when unknown.</summary>
+    Public ReadOnly Property BootModelName As String
+        Get
+            Select Case BootModel
+                Case 1 : Return "I"
+                Case 2 : Return "II"
+                Case 3 : Return "III"
+                Case 0 : Return ""
+                Case Else : Return BootModel.ToString(Globalization.CultureInfo.InvariantCulture)
+            End Select
+        End Get
+    End Property
+
     Private Sub ApplyOsInfo(os As Trs80Tool.OsInfoJson)
         VolumeName = ""
         VolumeDate = ""
@@ -696,6 +719,7 @@ Public Class DiskImage
         PdriveSource = ""
         ProtectionNames = Nothing
         CreatedAndModifiedBits = Nothing
+        SystemDisk = os.SystemDisk
         If os.Trsdos IsNot Nothing Then
             Dim t As Trs80Tool.TrsdosInfoJson = os.Trsdos
             If t.ProtectionNames IsNot Nothing AndAlso t.ProtectionNames.Count = 8 Then ProtectionNames = t.ProtectionNames.ToArray()

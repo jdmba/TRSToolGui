@@ -22,8 +22,8 @@
 '
 '  9 Dec 2026, from Matthew Reed's MRAS sources (his Z80Asm test suite, the evidence for issues #160-#169 on
 '  lkesteloot/trs80): "%%" (a macro's argument count) and "$NAME" local labels count for the EDAS family.
-'  Neither tells EDAS from MRAS, so neither makes a file MRAS on its own. EvaluatesLeftToRight says which
-'  claimed dialects want trs80-tool's "asm --left-to-right" (the Assemble window presets its box from it).
+'  Neither tells EDAS from MRAS, so neither makes a file MRAS on its own. WantsEdtasmMode says which
+'  claimed dialects want trs80-tool's "asm --edtasm" (5.8.0; the Assemble window presets its box from it).
 ' ============================================================================
 Option Strict On
 Option Explicit On
@@ -203,11 +203,13 @@ Public Module AsmDialects
 
     ''' <summary>
     ''' True for the dialects whose expressions run strictly left to right with no precedence, "&lt;" as a shift
-    ''' and -1 for true: EDAS (5th Ed. §3), MRAS (Matthew Reed's Z80Asm) and Zeus. trs80-tool's
-    ''' "asm --left-to-right" (issue #169) assembles them that way. EDTASM-PLUS has C-style precedence, and an
-    ''' unidentified file could be anything, so both answer False and the user decides.
+    ''' and -1 for true: EDAS (5th Ed. §3), MRAS (Matthew Reed's Z80Asm) and Zeus. trs80-tool's "asm --edtasm"
+    ''' (5.8.0, from issues #160-#169) assembles them that way; Lawrence measured Series I EDTASM to be the same,
+    ''' and a file it saved turns the mode on in the tool by itself. EDTASM-PLUS has its own precedence, which
+    ''' the tool does not follow, and an unidentified file could be anything, so both answer False and the
+    ''' user decides.
     ''' </summary>
-    Public Function EvaluatesLeftToRight(d As AsmDialect) As Boolean
+    Public Function WantsEdtasmMode(d As AsmDialect) As Boolean
         Select Case d
             Case AsmDialect.Edas, AsmDialect.Mras, AsmDialect.Zeus : Return True
             Case Else : Return False

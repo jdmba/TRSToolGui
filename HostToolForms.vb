@@ -240,9 +240,9 @@ End Class
 ' ---------------------------------------------------------------- Assemble
 
 ''' <summary>
-''' trs80-tool asm SRC OUT [--model 1|3|4] [--listing FILE] [--baud N] [--left-to-right]. OUT's extension picks
-''' CMD / 3BN / CAS / WAV. The left-to-right box appears only when the engine's "help --json" lists the option
-''' (issue #169), and is preset from the source's dialect (AsmDialects.EvaluatesLeftToRight) whenever the source
+''' trs80-tool asm SRC OUT [--model 1|3|4] [--listing FILE] [--baud N] [--edtasm]. OUT's extension picks
+''' CMD / 3BN / CAS / WAV. The EDTASM mode box appears only when the engine's "help --json" lists the option
+''' (trs80-tool 5.8.0), and is preset from the source's dialect (AsmDialects.WantsEdtasmMode) whenever the source
 ''' changes; the user's own tick stands until then.
 ''' </summary>
 Public Class AssembleForm
@@ -254,21 +254,21 @@ Public Class AssembleForm
     Private ReadOnly _rbM3 As New RadioButton() With {.Text = UiText.T("dlg.asm.m3"), .AutoSize = True, .Checked = True}
     Private ReadOnly _rbM4 As New RadioButton() With {.Text = UiText.T("dlg.asm.m4"), .AutoSize = True}
     Private ReadOnly _chkListing As New CheckBox() With {.Text = UiText.T("dlg.asm.listing"), .AutoSize = True, .Checked = True}
-    Private ReadOnly _chkLeftToRight As New CheckBox() With {.Text = UiText.T("dlg.asm.lefttoright"), .AutoSize = True}
+    Private ReadOnly _chkEdtasm As New CheckBox() With {.Text = UiText.T("dlg.asm.edtasm"), .AutoSize = True}
     Private ReadOnly _lblDialect As New Label() With {.AutoSize = True, .ForeColor = SystemColors.GrayText}
     Private ReadOnly _cmbBaud As New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 120}
     Private ReadOnly _txtResult As New TextBox()
     Private ReadOnly _btnRun As New Button()
     Private ReadOnly _btnClose As New Button()
     Private _outputPath As String = Nothing
-    ''' <summary>True when the engine takes "asm --left-to-right"; the box and its note exist only then.</summary>
-    Private ReadOnly _offerLeftToRight As Boolean
-    ''' <summary>The source path the left-to-right box was last preset for.</summary>
+    ''' <summary>True when the engine takes "asm --edtasm"; the box and its note exist only then.</summary>
+    Private ReadOnly _offerEdtasm As Boolean
+    ''' <summary>The source path the EDTASM mode box was last preset for.</summary>
     Private _presetFor As String = ""
 
     Public Sub New()
-        _offerLeftToRight = Program.Tool.CanAsmLeftToRight
-        Dim extra As Integer = If(_offerLeftToRight, 48, 0)
+        _offerEdtasm = Program.Tool.CanAsmEdtasm
+        Dim extra As Integer = If(_offerEdtasm, 48, 0)
         Icon = Program.WindowIcon
         Text = UiText.T("dlg.asm.title")
         StartPosition = FormStartPosition.CenterParent
@@ -280,7 +280,7 @@ Public Class AssembleForm
         y += 20
         _txtSrc.Bounds = New Rectangle(12, y, 560, 23) : _txtSrc.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
         Controls.Add(_txtSrc)
-        AddHandler _txtSrc.Leave, Sub() PresetLeftToRight()
+        AddHandler _txtSrc.Leave, Sub() PresetEdtasm()
         Dim btnSrc As New Button() With {.Text = UiText.T("btn.browse"), .Bounds = New Rectangle(584, y - 1, 100, 26), .Anchor = AnchorStyles.Top Or AnchorStyles.Right}
         AddHandler btnSrc.Click, Sub() BrowseSource()
         Controls.Add(btnSrc)
@@ -309,9 +309,9 @@ Public Class AssembleForm
         _chkListing.Location = New Point(12, y)
         Controls.Add(_chkListing)
         y += 30
-        If _offerLeftToRight Then
-            _chkLeftToRight.Location = New Point(12, y)
-            Controls.Add(_chkLeftToRight)
+        If _offerEdtasm Then
+            _chkEdtasm.Location = New Point(12, y)
+            Controls.Add(_chkEdtasm)
             y += 24
             _lblDialect.Location = New Point(30, y)
             Controls.Add(_lblDialect)
@@ -373,29 +373,33 @@ Public Class AssembleForm
             If ofd.ShowDialog(Me) = DialogResult.OK Then
                 _txtSrc.Text = ofd.FileName
                 If _txtOut.Text.Trim().Length = 0 Then _txtOut.Text = Path.ChangeExtension(ofd.FileName, ".cmd")
-                PresetLeftToRight()
+                PresetEdtasm()
             End If
         End Using
     End Sub
 
     ''' <summary>
-    ''' When the source path has changed: tick left to right for EDAS, MRAS and Zeus source, untick it for another
+    ''' When the source path has changed: tick EDTASM mode for a file EDTASM saved and for EDAS, MRAS and Zeus source, untick it for another
     ''' identified dialect, and leave it alone when the dialect can't be told; the note under the box says which.
     ''' </summary>
-    Private Sub PresetLeftToRight()
-        If Not _offerLeftToRight Then Return
+    Private Sub PresetEdtasm()
+        If Not _offerEdtasm Then Return
         Dim src As String = _txtSrc.Text.Trim()
         If String.Equals(src, _presetFor, StringComparison.Ordinal) Then Return
         _presetFor = src
         Dim info As AsmSourceInfo = AsmSource.AnalyzeFile(src)
         If info Is Nothing Then
             _lblDialect.Text = ""
+        ElseIf info.IsNumbered Then
+            ' Saved by EDTASM with its line numbers: trs80-tool turns the mode on by itself for such a file.
+            _chkEdtasm.Checked = True
+            _lblDialect.Text = UiText.T("dlg.asm.dialectsaved")
         ElseIf info.Dialect = AsmDialect.Unidentified Then
             _lblDialect.Text = UiText.T("dlg.asm.dialectnone")
         Else
-            Dim ltr As Boolean = AsmDialects.EvaluatesLeftToRight(info.Dialect)
-            _chkLeftToRight.Checked = ltr
-            _lblDialect.Text = UiText.T(If(ltr, "dlg.asm.dialectltr", "dlg.asm.dialectother"), AsmDialects.DisplayName(info.Dialect))
+            Dim ltr As Boolean = AsmDialects.WantsEdtasmMode(info.Dialect)
+            _chkEdtasm.Checked = ltr
+            _lblDialect.Text = UiText.T(If(ltr, "dlg.asm.dialectedtasm", "dlg.asm.dialectother"), AsmDialects.DisplayName(info.Dialect))
         End If
     End Sub
 
@@ -423,7 +427,7 @@ Public Class AssembleForm
         If _cmbBaud.Enabled AndAlso _cmbBaud.SelectedIndex > 0 Then
             w.Add("--baud") : w.Add(_cmbBaud.SelectedItem.ToString())
         End If
-        If _offerLeftToRight AndAlso _chkLeftToRight.Checked Then w.Add("--left-to-right")
+        If _offerEdtasm AndAlso _chkEdtasm.Checked Then w.Add("--edtasm")
         Return w
     End Function
 

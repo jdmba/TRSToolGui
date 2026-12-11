@@ -256,7 +256,7 @@ Public Module AsmSource
     End Function
 
     ''' <summary>
-    ''' Analyze a source file on the host, for the Assemble window's left-to-right preset. Nothing when the file
+    ''' Analyze a source file on the host, for the Assemble window's EDTASM mode preset. Nothing when the file
     ''' can't be read or is over 4 MB (no TRS-80 source is).
     ''' </summary>
     Public Function AnalyzeFile(path As String) As AsmSourceInfo

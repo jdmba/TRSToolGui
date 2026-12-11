@@ -1,6 +1,25 @@
 TRSToolGui — Changelog
 ======================
 
+v1.12 — December 11, 2026
+  For trs80-tool 5.8.0.
+  Tools > Assemble has an "EDTASM mode" box (trs80-tool's --edtasm, new in 5.8.0) for source
+    written for EDTASM, EDAS, MRAS or Zeus: expressions run left to right with no precedence,
+    "<" is a shift, and the dotted operators, $ names, a macro's %% and COM all assemble.
+    Choosing the source ticks the box when the source looks like EDAS, MRAS or Zeus. A file
+    that EDTASM saved with its line numbers needs no help: trs80-tool reads it as it is and
+    turns the mode on by itself.
+  Disk properties has two new lines where trs80-tool 5.8.0 gives them: "Disk type", a system
+    disk or a data disk, and "Made for", the model. When only the density points to the model
+    the line says it is a guess.
+  From trs80-tool 5.8.0 itself, with no change here: DIR/SYS is listed as "Directory file" and
+    BOOT/SYS as "Boot file"; Lobo MAX-80 and Genie III CP/M disks open (read-only); a FreHD boot
+    floppy is named as one where it used to be "Unknown DOS"; Percom OS/80 III disks, and
+    MicroDOS disks whose directory can't be read, are named, with no file list; and Assemble
+    takes TRS-80 text source as it comes off the disk, with CR line ends, @ and $ in names,
+    *LIST and the other star directives, and *GET with a TRS-80 file name.
+  Tested with trs80-tool 5.8.0.
+
 v1.11 — December 10, 2026
   For trs80-tool 5.7.0.
   Many more disks can now be changed: TRSDOS 2.3B, VTOS 3.0 and 4.0, DOSPLUS 4.0, DOSPLUS IV,

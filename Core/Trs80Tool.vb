@@ -199,7 +199,7 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 7, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 8, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -318,14 +318,16 @@ Public Class Trs80Tool
     End Function
 
     ''' <summary>
-    ''' True when "asm" takes "--left-to-right": expressions evaluated strictly left to right with no precedence,
-    ''' "&lt;" as a shift and -1 for a true comparison, as EDAS, MRAS and Zeus did (our issue #169 on
-    ''' lkesteloot/trs80, posted 9 December 2026, not yet in a release). Gated on "help --json" alone, so the
-    ''' Assemble window shows the box only on a tool that has the option, under whatever version number.
+    ''' True when "asm" takes "--edtasm" (trs80-tool 5.8.0): the source is read as EDTASM's, EDAS's or MRAS's,
+    ''' with expressions evaluated strictly left to right with no precedence, "&lt;" as a shift, -1 for a true
+    ''' comparison, the dotted operators, "$" words as names, COM and the rest. It is what came of our issues
+    ''' #160-#169 on lkesteloot/trs80; Lawrence built one flag in place of the "--left-to-right" #169 asked for.
+    ''' The tool turns the mode on by itself for a file saved by EDTASM with its line numbers. Gated on
+    ''' "help --json" alone, so the Assemble window shows the box only on a tool that has the option.
     ''' </summary>
-    Public ReadOnly Property CanAsmLeftToRight As Boolean
+    Public ReadOnly Property CanAsmEdtasm As Boolean
         Get
-            Return Capabilities IsNot Nothing AndAlso Capabilities.HasTopLevelOption("asm", "--left-to-right")
+            Return Capabilities IsNot Nothing AndAlso Capabilities.HasTopLevelOption("asm", "--edtasm")
         End Get
     End Property
 
@@ -1209,13 +1211,31 @@ Public Class Trs80Tool
     Public Class OsInfoJson
         Public Property Name As String
         Public Property FileCount As Integer
+        ''' <summary>TRSDOS-family disks, trs80-tool 5.8.0: the DOS's family without the version, such as "LDOS".</summary>
+        Public Property Family As String
+        ''' <summary>TRSDOS-family disks, trs80-tool 5.8.0: the releases the disk could be from; empty when it doesn't say.</summary>
+        Public Property Versions As List(Of String)
+        ''' <summary>TRSDOS-family disks, trs80-tool 5.8.0: True for a system disk, False for a data disk. Nothing from an older tool or another file system.</summary>
+        Public Property SystemDisk As Boolean?
         Public Property Trsdos As TrsdosInfoJson
         Public Property Cpm As CpmInfoJson
+    End Class
+
+    ''' <summary>
+    ''' "info --json" floppy.model (trs80-tool 5.8.0, TRSDOS-family and Percom disks): the TRS-80 model the disk is
+    ''' for, as "boot" chooses it. Guessed is True when only the density chose it (double density is taken as a Model III).
+    ''' </summary>
+    Public Class BootModelJson
+        Public Property Number As Integer
+        Public Property Reason As String
+        Public Property Guessed As Boolean
     End Class
 
     Public Class FloppyInfoJson
         Public Property Format As String
         Public Property Os As OsInfoJson
+        ''' <summary>Nothing from a trs80-tool older than 5.8.0, and for a disk that is neither TRSDOS-family nor Percom.</summary>
+        Public Property Model As BootModelJson
         Public Property Geometry As GeometryInfoJson
     End Class
 
@@ -1906,7 +1926,7 @@ Public Class Trs80Tool
         Return r.StdOut
     End Function
 
-    ''' <summary>asm SRC OUT [--model 1|3|4] [--listing FILE] [--baud N] [--left-to-right] → the tool's output (not thrown; check Succeeded).</summary>
+    ''' <summary>asm SRC OUT [--model 1|3|4] [--listing FILE] [--baud N] [--edtasm] → the tool's output (not thrown; check Succeeded).</summary>
     Public Async Function AsmAsync(sourceFile As String, outFile As String, optionWords As IEnumerable(Of String)) As Task(Of ToolResult)
         Dim args As New List(Of String) From {"asm"}
         If optionWords IsNot Nothing Then args.AddRange(optionWords)

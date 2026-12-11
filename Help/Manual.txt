@@ -8,7 +8,7 @@ that version can't do. It runs on Windows, from version 1.3 on Linux, and from v
 Mac. This manual describes the Windows program; the sections ON LINUX and ON THE MAC at the end
 list what differs there.
 
-TRSToolGui 1.11 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
+TRSToolGui 1.12 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
 refused at startup with a message saying so. With trs80-tool 5.2.0 or later, Montezuma Micro CP/M
 disks (and the other CP/M layouts trs80-tool knows) can be changed too: Add, Delete, Rename and
 the two CP/M attributes work on them, and File > New makes them. CP/M keeps no file dates, so
@@ -21,7 +21,9 @@ later, TRSDOS 2.3B, VTOS 3.0 and 4.0, DOSPLUS 4.0, DOSPLUS IV, NEWDOS+ 2.2, NEWD
 DoubleDOS, MultiDOS 2.10 through 6.20, Esoteric and RAPIDOS disks can be changed too; File
 Properties greys what trs80-tool does not change on the open disk; text files are converted by
 trs80-tool on the way out; CP/M Plus date stamps are shown; and File > New makes a
-double-density LDOS 5.3 data disk for the Model I.
+double-density LDOS 5.3 data disk for the Model I. With trs80-tool 5.8.0 or later, Tools >
+Assemble has an EDTASM mode; Disk properties says whether the disk is a system disk or a data
+disk and which model it is for; and Lobo MAX-80 and Genie III CP/M disks open.
 
 TRSToolGui is by Ira Goldklang and Claude AI. It is free software under the MIT License
 (Help > License).
@@ -105,8 +107,10 @@ FILE
       The "Virtual disk properties" window.
       Volume information   Volume name, volume date (YYYY-MM-DD), master password
                            ("Set master password:", blank = none), AUTO command.
-      Disk information     Location, format, file system, "From the bytes:" (DOS and version
-                           read from the FORMAT-written bytes), cylinders, sides/heads, density,
+      Disk information     Location, format, file system, disk type (system disk or data disk)
+                           and the model the disk is made for (both from trs80-tool 5.8.0 or
+                           later; "a guess" when only the density says), "From the bytes:"
+                           (DOS and version read from the FORMAT-written bytes), cylinders, sides/heads, density,
                            capacity, free space (with the granules new files can't use counted
                            apart; blocks on a CP/M disk), damaged, copy protection (how many
                            signs trs80-tool found, and the scheme where a sign names one),
@@ -422,13 +426,18 @@ TOOLS
                            for the source).
       Cassette baud        default (500), 250, 500 or 1500 (--baud).
       Write a listing file next to the output (--listing OUT.lst).
-      Left to right        Evaluate expressions as EDAS, MRAS and Zeus did: strictly left to
-                           right with no precedence, "<" as a shift, -1 for true
-                           (--left-to-right). Shown only when the installed trs80-tool has the
-                           option. Choosing the source ticks it for EDAS, MRAS or Zeus source and
+      EDTASM mode          Read the source as EDTASM, EDAS and MRAS did (--edtasm): expressions
+                           strictly left to right with no precedence, "<" as a shift, -1 for
+                           true, the dotted operators (.AND., .SHL.), "$" words as names, a
+                           macro's %% argument count, and COM for a CMD copyright block. Shown
+                           only when the installed trs80-tool has the option (5.8.0 or later).
+                           Choosing the source ticks it for EDAS, MRAS or Zeus source and
                            unticks it for another assembler's; the line under it names the
                            assembler the source looks like. When that can't be told the box is
-                           left as it is.
+                           left as it is. A file that EDTASM saved with its line numbers is
+                           read as it is, and trs80-tool turns the mode on for it by itself.
+                           EDTASM-PLUS has its own operator precedence, which trs80-tool does
+                           not follow, so its source is not ticked.
       trs80-tool output    What trs80-tool printed.
       When an image is open, you are offered to add the result to it.
 
