@@ -132,6 +132,9 @@ Public Class DiskPropertiesForm
         If _disk.ApproxCapacityBytes > 0 Then AddStatic(grp1, gy, UiText.T("dlg.diskprops.capacity"), UiText.T("dlg.diskprops.capacityvalue", TextUtil.FormatKb(_disk.ApproxCapacityBytes), TextUtil.FormatBytes(_disk.ApproxCapacityBytes))) : gy += 22
         AddStatic(grp1, gy, UiText.T("dlg.diskprops.free"), If(_disk.FreeText.Length > 0, _disk.FreeText, UiText.T("dlg.diskprops.freeunknown"))) : gy += 22
         AddStatic(grp1, gy, UiText.T("dlg.diskprops.dos"), If(_disk.DosName.Length > 0, _disk.DosName, UiText.T("dlg.diskprops.dosnone"))) : gy += 22
+        If _disk.BootLoader.Length > 0 Then
+            AddStatic(grp1, gy, UiText.T("dlg.diskprops.bootloader"), UiText.T("dlg.diskprops.bootloadervalue", _disk.BootLoader)) : gy += 22
+        End If
         If _disk.SystemDisk.HasValue Then
             AddStatic(grp1, gy, UiText.T("dlg.diskprops.disktype"), UiText.T(If(_disk.SystemDisk.Value, "dlg.diskprops.systemdisk", "dlg.diskprops.datadisk"))) : gy += 22
         End If

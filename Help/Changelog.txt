@@ -1,6 +1,19 @@
 TRSToolGui — Changelog
 ======================
 
+v1.13 — December 12, 2026
+  For trs80-tool 5.9.0.
+  Disk properties has a "Boots" line, where trs80-tool 5.9.0 gives it, for a disk whose boot
+    sector starts something other than its DOS: FreHD's loader, SuperMOVE, the File Transfer
+    Utility or ZIPCOPY. "File system" above it is still the DOS that laid the disk out.
+  From trs80-tool 5.9.0 itself, with no change here: files can be added to, deleted from and
+    changed on TRSDOS 2.3A and 3.0, UltraDOS 4.1 and 4.2, Z'DOS, MultiDOS II and NEWDOS/80 3.0
+    disks, Super Utility+ data disks, and disks that boot SuperMOVE, the File Transfer Utility
+    or ZIPCOPY; more MultiDOS disks can be changed, among them ones imaged with extra
+    cylinders; and MultiDOS disks are named more accurately (a disk is no longer called
+    MultiDOS because the word appears in a file or a list on it).
+  Tested with trs80-tool 5.9.0.
+
 v1.12 — December 11, 2026
   For trs80-tool 5.8.0.
   Tools > Assemble has an "EDTASM mode" box (trs80-tool's --edtasm, new in 5.8.0) for source

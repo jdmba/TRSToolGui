@@ -357,6 +357,8 @@ Public Class DiskImage
     Public Property DosName As String = ""            ' e.g. "LDOS 5.3.1"
     ''' <summary>True for a system disk, False for a data disk, Nothing when trs80-tool doesn't say (before 5.8.0, or not a TRSDOS-family disk).</summary>
     Public Property SystemDisk As Boolean?
+    ''' <summary>The program the boot sector starts when it isn't the DOS's own (FreHD's loader, SuperMOVE, ZIPCOPY), as trs80-tool 5.9.0 names it; empty when it doesn't say.</summary>
+    Public Property BootLoader As String = ""
     ''' <summary>The TRS-80 model the floppy is for (1, 3 or 4) as trs80-tool 5.8.0 chooses it; 0 when it doesn't say.</summary>
     Public Property BootModel As Integer
     ''' <summary>True when only the disk's density chose BootModel.</summary>
@@ -720,6 +722,7 @@ Public Class DiskImage
         ProtectionNames = Nothing
         CreatedAndModifiedBits = Nothing
         SystemDisk = os.SystemDisk
+        BootLoader = If(os.BootLoader, "").Trim()
         If os.Trsdos IsNot Nothing Then
             Dim t As Trs80Tool.TrsdosInfoJson = os.Trsdos
             If t.ProtectionNames IsNot Nothing AndAlso t.ProtectionNames.Count = 8 Then ProtectionNames = t.ProtectionNames.ToArray()

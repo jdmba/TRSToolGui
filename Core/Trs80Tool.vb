@@ -199,7 +199,7 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 8, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 9, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -1217,6 +1217,8 @@ Public Class Trs80Tool
         Public Property Versions As List(Of String)
         ''' <summary>TRSDOS-family disks, trs80-tool 5.8.0: True for a system disk, False for a data disk. Nothing from an older tool or another file system.</summary>
         Public Property SystemDisk As Boolean?
+        ''' <summary>TRSDOS-family disks, trs80-tool 5.9.0: the program the boot sector starts when it isn't the DOS's own, such as "FreHD" or "ZIPCOPY". Nothing otherwise.</summary>
+        Public Property BootLoader As String
         Public Property Trsdos As TrsdosInfoJson
         Public Property Cpm As CpmInfoJson
     End Class

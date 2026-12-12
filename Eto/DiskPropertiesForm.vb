@@ -107,6 +107,9 @@ Public Class DiskPropertiesForm
         If _disk.ApproxCapacityBytes > 0 Then v.Add(UiText.T("dlg.diskprops.capacity")) : v.Add(Ui.Lbl(UiText.T("dlg.diskprops.capacityvalue", TextUtil.FormatKb(_disk.ApproxCapacityBytes), TextUtil.FormatBytes(_disk.ApproxCapacityBytes))))
         v.Add(UiText.T("dlg.diskprops.free")) : v.Add(Ui.Lbl(If(_disk.FreeText.Length > 0, _disk.FreeText, UiText.T("dlg.diskprops.freeunknown"))))
         v.Add(UiText.T("dlg.diskprops.dos")) : v.Add(Ui.Lbl(If(_disk.DosName.Length > 0, _disk.DosName, UiText.T("dlg.diskprops.dosnone"))))
+        If _disk.BootLoader.Length > 0 Then
+            v.Add(UiText.T("dlg.diskprops.bootloader")) : v.Add(Ui.Lbl(UiText.T("dlg.diskprops.bootloadervalue", _disk.BootLoader)))
+        End If
         If _disk.SystemDisk.HasValue Then
             v.Add(UiText.T("dlg.diskprops.disktype")) : v.Add(Ui.Lbl(UiText.T(If(_disk.SystemDisk.Value, "dlg.diskprops.systemdisk", "dlg.diskprops.datadisk"))))
         End If
