@@ -1,11 +1,19 @@
 TRSToolGui — Changelog
 ======================
 
+v1.14 — December 12, 2026
+  For trs80-tool 5.9.0. Replaces v1.13, which was announced the same day but went up on GitHub
+    without its download files; if you downloaded v1.13, download v1.14 in its place.
+  Disk properties says "Boot disk" under "Disk type", where it said "Data disk", for a disk with
+    no DOS files on it that boots another program (a FreHD boot floppy, for one).
+  Tested with trs80-tool 5.9.0.
+
 v1.13 — December 12, 2026
   For trs80-tool 5.9.0.
   Disk properties has a "Boots" line, where trs80-tool 5.9.0 gives it, for a disk whose boot
     sector starts something other than its DOS: FreHD's loader, SuperMOVE, the File Transfer
-    Utility or ZIPCOPY. "File system" above it is still the DOS that laid the disk out.
+    Utility or ZIPCOPY. "File system" above it is the DOS that laid the disk out, or "Unknown
+    DOS" for a FreHD boot floppy, which has no DOS on it.
   From trs80-tool 5.9.0 itself, with no change here: files can be added to, deleted from and
     changed on TRSDOS 2.3A and 3.0, UltraDOS 4.1 and 4.2, Z'DOS, MultiDOS II and NEWDOS/80 3.0
     disks, Super Utility+ data disks, and disks that boot SuperMOVE, the File Transfer Utility

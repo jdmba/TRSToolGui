@@ -8,7 +8,7 @@ that version can't do. It runs on Windows, from version 1.3 on Linux, and from v
 Mac. This manual describes the Windows program; the sections ON LINUX and ON THE MAC at the end
 list what differs there.
 
-TRSToolGui 1.13 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
+TRSToolGui 1.14 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
 refused at startup with a message saying so. With trs80-tool 5.2.0 or later, Montezuma Micro CP/M
 disks (and the other CP/M layouts trs80-tool knows) can be changed too: Add, Delete, Rename and
 the two CP/M attributes work on them, and File > New makes them. CP/M keeps no file dates, so
@@ -112,9 +112,10 @@ FILE
                            ("Set master password:", blank = none), AUTO command.
       Disk information     Location, format, file system, "Boots" (the program the boot sector
                            starts when it is not the DOS, such as FreHD's loader or ZIPCOPY;
-                           from trs80-tool 5.9.0 or later), disk type (system disk or data disk)
-                           and the model the disk is made for (both from trs80-tool 5.8.0 or
-                           later; "a guess" when only the density says), "From the bytes:"
+                           from trs80-tool 5.9.0 or later), disk type (system disk or data disk;
+                           with 5.9.0 a disk with no DOS files that boots such a program is a
+                           boot disk) and the model the disk is made for (both from trs80-tool
+                           5.8.0 or later; "a guess" when only the density says), "From the bytes:"
                            (DOS and version read from the FORMAT-written bytes), cylinders, sides/heads, density,
                            capacity, free space (with the granules new files can't use counted
                            apart; blocks on a CP/M disk), damaged, copy protection (how many

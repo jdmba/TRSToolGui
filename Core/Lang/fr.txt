@@ -140,6 +140,7 @@ dlg.diskprops.bootloadervalue={0}\s\s(le secteur d'amorçage lance ce programme,
 dlg.diskprops.disktype=Type de disque :
 dlg.diskprops.systemdisk=Disque système (les fichiers du DOS y sont)
 dlg.diskprops.datadisk=Disque de données
+dlg.diskprops.bootdisk=Disque d'amorçage (pas de fichiers du DOS, mais il lance le programme ci-dessus)
 dlg.diskprops.model=Prévu pour :
 dlg.diskprops.modelvalue=Modèle {0}
 dlg.diskprops.modelguessed=Modèle {0}\s\s(supposé d'après la densité ; rien d'autre sur le disque ne le dit)

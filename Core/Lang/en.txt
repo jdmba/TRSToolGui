@@ -140,6 +140,7 @@ dlg.diskprops.bootloadervalue={0}\s\s(the boot sector starts this program, not t
 dlg.diskprops.disktype=Disk type:
 dlg.diskprops.systemdisk=System disk (the DOS's own files are on it)
 dlg.diskprops.datadisk=Data disk
+dlg.diskprops.bootdisk=Boot disk (no DOS files on it, but it boots the program above)
 dlg.diskprops.model=Made for:
 dlg.diskprops.modelvalue=Model {0}
 dlg.diskprops.modelguessed=Model {0}\s\s(a guess from the density; nothing else on the disk says)

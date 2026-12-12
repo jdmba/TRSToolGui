@@ -136,7 +136,7 @@ Public Class DiskPropertiesForm
             AddStatic(grp1, gy, UiText.T("dlg.diskprops.bootloader"), UiText.T("dlg.diskprops.bootloadervalue", _disk.BootLoader)) : gy += 22
         End If
         If _disk.SystemDisk.HasValue Then
-            AddStatic(grp1, gy, UiText.T("dlg.diskprops.disktype"), UiText.T(If(_disk.SystemDisk.Value, "dlg.diskprops.systemdisk", "dlg.diskprops.datadisk"))) : gy += 22
+            AddStatic(grp1, gy, UiText.T("dlg.diskprops.disktype"), UiText.T(If(_disk.SystemDisk.Value, "dlg.diskprops.systemdisk", If(_disk.BootLoader.Length > 0, "dlg.diskprops.bootdisk", "dlg.diskprops.datadisk")))) : gy += 22
         End If
         If _disk.BootModelName.Length > 0 Then
             AddStatic(grp1, gy, UiText.T("dlg.diskprops.model"), UiText.T(If(_disk.BootModelGuessed, "dlg.diskprops.modelguessed", "dlg.diskprops.modelvalue"), _disk.BootModelName)) : gy += 22
