@@ -306,7 +306,7 @@ Public Class RenameForm
     Private ReadOnly _txt As New TextBox()
 
     ''' <param name="message">Optional explanation shown above the box (e.g. "x is not a valid TRS-80 filename.").</param>
-    Public Sub New(title As String, prompt As String, initial As String, message As String)
+    Public Sub New(title As String, prompt As String, initial As String, message As String, Optional freeForm As Boolean = False)
         Icon = Program.WindowIcon
         Text = title
         FormBorderStyle = FormBorderStyle.FixedDialog
@@ -323,13 +323,13 @@ Public Class RenameForm
         y += 20
         _txt.Bounds = New Rectangle(12, y, 356, 23)
         _txt.Text = If(initial, "")
-        _txt.CharacterCasing = CharacterCasing.Upper
+        If Not freeForm Then _txt.CharacterCasing = CharacterCasing.Upper
         Controls.Add(_txt)
         y += 34
         Dim btnOk As New Button() With {.Text = UiText.T("btn.ok"), .DialogResult = DialogResult.OK, .Bounds = New Rectangle(198, y, 80, 26)}
         Dim btnCancel As New Button() With {.Text = UiText.T("btn.cancel"), .DialogResult = DialogResult.Cancel, .Bounds = New Rectangle(288, y, 80, 26)}
         AddHandler btnOk.Click, Sub()
-                                    If Not TextUtil.IsValidTrsName(_txt.Text) Then
+                                    If If(freeForm, _txt.Text.Trim().Length = 0, Not TextUtil.IsValidTrsName(_txt.Text)) Then
                                         MessageBox.Show(Me, UiText.TCrLf("dlg.rename.invalid", _txt.Text), title, MessageBoxButtons.OK, MessageBoxIcon.Warning)
                                         DialogResult = DialogResult.None
                                     End If

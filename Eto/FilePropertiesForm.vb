@@ -50,7 +50,7 @@ Public Class FilePropertiesForm
     ''' <summary>The new name, or Nothing when it was not changed (or can't be).</summary>
     Public ReadOnly Property NewName As String
         Get
-            If Not _nameEditable Then Return Nothing
+            If Not _nameEditable OrElse _file.IsPathName Then Return Nothing
             Dim n As String = TextUtil.NormalizeTrsName(_txtName.Text.Trim().ToUpperInvariant())
             If n Is Nothing Then Return Nothing
             If String.Equals(n, _file.TrsName, StringComparison.OrdinalIgnoreCase) Then Return Nothing

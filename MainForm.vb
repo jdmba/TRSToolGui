@@ -39,7 +39,7 @@ Public Class MainForm
     Private _miRecent, _miSaveAs, _miNewHardDisk As ToolStripMenuItem
     Private _miSectorMap, _miGranuleMap, _miCheckRepair, _miFormat, _miTrim, _miBoot, _miShell, _miDmkInfo, _miRunEmpty, _miCpmFormat As ToolStripMenuItem
     Private _miTrackHex As ToolStripMenuItem
-    Private _miImport As ToolStripMenuItem
+    Private _miImport, _miNewFolder, _miRemoveFolder As ToolStripMenuItem
     ''' <summary>View > Show deleted files and Edit > Unkill: shown only when trs80-tool has "--deleted" (issue #63).</summary>
     Private _miDeleted, _miUnkill As ToolStripMenuItem
     ''' <summary>The Window menu, rebuilt whenever a window opens, closes, comes forward or changes image.</summary>
@@ -139,7 +139,10 @@ Public Class MainForm
         _miBoot = MakeItem(UiText.T("menu.disk.boot"), Keys.None, AddressOf OnBoot)
         _miShell = MakeItem(UiText.T("menu.disk.shell"), Keys.None, AddressOf OnShell)
         _miImport = MakeItem(UiText.T("menu.disk.import"), Keys.None, AddressOf OnImport)
-        mDisk.DropDownItems.AddRange(New ToolStripItem() {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, New ToolStripSeparator(), _miImport, _miFormat, _miTrim, New ToolStripSeparator(), _miBoot, _miShell})
+        ' Folders are MNFS disks' (trs80-tool 5.10.0); the two items show only while one is open.
+        _miNewFolder = MakeItem(UiText.T("menu.disk.newfolder"), Keys.None, AddressOf OnNewFolder)
+        _miRemoveFolder = MakeItem(UiText.T("menu.disk.removefolder"), Keys.None, AddressOf OnRemoveFolder)
+        mDisk.DropDownItems.AddRange(New ToolStripItem() {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, New ToolStripSeparator(), _miImport, _miNewFolder, _miRemoveFolder, _miFormat, _miTrim, New ToolStripSeparator(), _miBoot, _miShell})
 
         Dim mTools As New ToolStripMenuItem(UiText.T("menu.tools"))
         mTools.DropDownItems.Add(MakeItem(UiText.T("menu.tools.convert"), Keys.None, Sub() OnConvertFiles(Nothing)))
@@ -563,6 +566,10 @@ Public Class MainForm
         ' "disk import" is trs80-tool 5.3.0's; CanImport tests the version as well as the probe, because
         ' up to 5.2.0 "import" was an alias of "add" (see Trs80Tool.CanImport).
         _miImport.Enabled = isOpen AndAlso writable AndAlso Not ConsoleRunning() AndAlso Program.Tool.CanImport
+        Dim folders As Boolean = isOpen AndAlso _disk.IsMnfs AndAlso EngineHasDisk("mkdir")
+        _miNewFolder.Visible = folders : _miRemoveFolder.Visible = folders
+        _miNewFolder.Enabled = folders AndAlso writable AndAlso Not ConsoleRunning()
+        _miRemoveFolder.Enabled = _miNewFolder.Enabled
         _miBoot.Enabled = floppy AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
         _miShell.Enabled = isOpen AndAlso Not _disk.IsCassette AndAlso Not ConsoleRunning()
         _miRunEmpty.Enabled = Not ConsoleRunning() AndAlso EngineHasTop("run")
@@ -1263,6 +1270,41 @@ Public Class MainForm
         End Using
     End Sub
 
+    Private Sub OnNewFolder()
+        FolderCommand(True)
+    End Sub
+
+    Private Sub OnRemoveFolder()
+        FolderCommand(False)
+    End Sub
+
+    ''' <summary>Disk -> New folder / Remove empty folder, on an MNFS disk: "mkdir PATH" or "rmdir PATH" of trs80-tool 5.10.0.</summary>
+    Private Async Sub FolderCommand(make As Boolean)
+        If _busy OrElse _disk Is Nothing OrElse Not _disk.IsMnfs OrElse Not _disk.IsWritable Then Return
+        Dim title As String = UiText.T(If(make, "dlg.newfolder.title", "dlg.removefolder.title"))
+        Using dlg As New RenameForm(title, UiText.T(If(make, "dlg.newfolder.prompt", "dlg.removefolder.prompt")), "", UiText.T(If(make, "dlg.newfolder.note", "dlg.removefolder.note")), True)
+            If dlg.ShowDialog(Me) <> DialogResult.OK Then Return
+            Dim folderPath As String = dlg.ResultName
+            SetBusy(True, UiText.T("status.updatingdisk"))
+            Dim r As ToolResult = Nothing
+            Dim failure As String = Nothing
+            Try
+                If make Then r = Await Program.Tool.DiskMkdirAsync(_disk.Path, folderPath) Else r = Await Program.Tool.DiskRmdirAsync(_disk.Path, folderPath)
+            Catch ex As Exception
+                failure = ex.Message
+            End Try
+            SetBusy(False, Nothing)
+            If failure IsNot Nothing Then
+                MessageBox.Show(Me, failure, title, MessageBoxButtons.OK, MessageBoxIcon.Error)
+            ElseIf Not r.Succeeded Then
+                MessageBox.Show(Me, r.ErrorText, title, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Else
+                MessageBox.Show(Me, r.StdOut.Trim(), title, MessageBoxButtons.OK, MessageBoxIcon.Information)
+            End If
+            Await RefreshAsync()
+        End Using
+    End Sub
+
     Private Async Sub OnTrim()
         If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk Then Return
         Using dlg As New TrimForm(_disk)
@@ -1670,10 +1712,10 @@ Public Class MainForm
         Dim sel As List(Of DiskFile) = SelectedFiles()
         If sel.Count <> 1 Then Return
         Dim f As DiskFile = sel(0)
-        Using dlg As New RenameForm(UiText.T("dlg.renamefile.title"), UiText.T("dlg.renamefile.prompt"), f.SlashName, Nothing)
+        Using dlg As New RenameForm(UiText.T("dlg.renamefile.title"), UiText.T(If(f.IsPathName, "dlg.renamefile.pathprompt", "dlg.renamefile.prompt")), f.SlashName, Nothing, f.IsPathName)
             If dlg.ShowDialog(Me) <> DialogResult.OK Then Return
-            Dim newName As String = TextUtil.NormalizeTrsName(dlg.ResultName)
-            If newName Is Nothing OrElse String.Equals(newName, f.TrsName, StringComparison.OrdinalIgnoreCase) Then Return
+            Dim newName As String = If(f.IsPathName, dlg.ResultName, TextUtil.NormalizeTrsName(dlg.ResultName))
+            If newName Is Nothing OrElse String.Equals(newName, f.TrsName, If(f.IsPathName, StringComparison.Ordinal, StringComparison.OrdinalIgnoreCase)) Then Return
             SetBusy(True, UiText.T("status.renaming"))
             Try
                 Await Program.Tool.DiskRenameAsync(_disk.Path, _disk.PartitionArg, f.TrsName, newName)
@@ -1818,8 +1860,14 @@ Public Class MainForm
             Dim trsName As String = TextUtil.TrsNameFromHost(sourceName)
             Dim hostUpper As String = sourceName.ToUpperInvariant()
             Dim needsRename As Boolean = trsName.Length = 0 OrElse Not String.Equals(trsName, hostUpper, StringComparison.Ordinal)
+            ' An MNFS disk (trs80-tool 5.10.0) takes the host name as it is: long names, in their own letter case.
+            Dim mnfs As Boolean = _disk.IsMnfs
+            If mnfs Then
+                trsName = sourceName
+                needsRename = False
+            End If
             If needsRename Then
-                Using dlg As New RenameForm(UiText.T("dlg.renamefile.title"), UiText.T("dlg.renamefile.newprompt"), If(trsName.Length = 0, "", trsName.Replace(".", "/")), UiText.TCrLf("msg.add.invalidname", sourceName))
+                Using dlg As New RenameForm(UiText.T("dlg.renamefile.title"), UiText.T("dlg.renamefile.newprompt"), If(trsName.Length = 0, "", If(mnfs, trsName, trsName.Replace(".", "/"))), UiText.TCrLf("msg.add.invalidname", sourceName))
                     If dlg.ShowDialog(Me) <> DialogResult.OK Then Continue For
                     trsName = TextUtil.NormalizeTrsName(dlg.ResultName)
                     If trsName Is Nothing Then
@@ -1829,7 +1877,7 @@ Public Class MainForm
                 End Using
             End If
             If pendingNames.Contains(trsName) Then
-                MessageBox.Show(Me, UiText.T("msg.add.duplicate", trsName.Replace(".", "/"), fi.Name), Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                MessageBox.Show(Me, UiText.T("msg.add.duplicate", If(mnfs, trsName, trsName.Replace(".", "/")), fi.Name), Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 Continue For
             End If
 
@@ -1841,7 +1889,7 @@ Public Class MainForm
                     If Not replaceAll.Value Then Continue For
                     overwrite = True
                 Else
-                    Using dlg As New ReplaceForm(existing, trsName.Replace(".", "/"), fi.Length, fi.LastWriteTime)
+                    Using dlg As New ReplaceForm(existing, If(mnfs, trsName, trsName.Replace(".", "/")), fi.Length, fi.LastWriteTime)
                         Dim r As DialogResult = dlg.ShowDialog(Me)
                         If dlg.ApplyToAll Then replaceAll = (r = DialogResult.Yes)
                         If r <> DialogResult.Yes Then Continue For

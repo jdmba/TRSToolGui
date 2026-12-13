@@ -1,6 +1,24 @@
 TRSToolGui — Changelog
 ======================
 
+v1.15 — December 13, 2026
+  For trs80-tool 5.10.0.
+  MNFS disks (MyDOS/80's file system), which trs80-tool 5.10.0 reads and writes, open like any
+    other disk. They have folders: the Name column shows each file's path (DOCS/Letter.txt), and
+    names are long and keep their letter case. View, Extract, Add, Delete and Rename work on
+    them. Rename takes a path, so naming a file DOCS/Letter.txt moves it into DOCS. Files are
+    added to the top level under their own names, with no 8+3 rename. Disk > New folder and
+    Disk > Remove an empty folder appear while an MNFS disk is open. Free space is shown in
+    clusters, and Disk properties shows the volume's label.
+  Not yet: making a new MNFS disk from File > New (trs80-tool's "create mnfs" does it), and
+    listing a folder that has no file in it.
+  With trs80-tool 5.10.0 more disks can be changed: disks made by FFORMAT, more of Kim Watt's
+    file transfer disks, more CP/M and TRSDOS 1.3 disks, and TRSDOS 2.3 files too fragmented for
+    one directory entry. On Windows, an extracted file whose name Windows keeps for a device
+    (AUX, CON, PRN, NUL, COM1 to COM9, LPT1 to LPT9) comes out with " [RENAMED]" before its
+    extension.
+  Tested with trs80-tool 5.10.0.
+
 v1.14 — December 12, 2026
   For trs80-tool 5.9.0. Replaces v1.13, which was announced the same day but went up on GitHub
     without its download files; if you downloaded v1.13, download v1.14 in its place.

@@ -199,7 +199,7 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 9, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 10, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -1047,6 +1047,17 @@ Public Class Trs80Tool
         Public Property Updated As String
     End Class
 
+    ''' <summary>A file on an MNFS floppy, MyDOS/80's file system (trs80-tool 5.10.0). Its name is a path, such as DOCS/Letter.txt.</summary>
+    Public Class MnfsFileJson
+        Public Property OsFile As Boolean
+        Public Property Hidden As Boolean
+        ''' <summary>The 8.3 alias the directory record holds, such as S20000.DAT.</summary>
+        Public Property [Alias] As String
+        ''' <summary>read_only, system, hidden, archive, executable.</summary>
+        Public Property Attributes As List(Of String)
+        Public Property Created As String
+    End Class
+
     Public Class GenericContainerJson
         Public Property OsFile As Boolean
         Public Property Hidden As Boolean
@@ -1070,6 +1081,8 @@ Public Class Trs80Tool
         Public Property ModelIITrsdos As GenericContainerJson
         Public Property TrsdosII As GenericContainerJson
         Public Property XenixTar As GenericContainerJson
+        ''' <summary>The file came from an MNFS floppy (trs80-tool 5.10.0).</summary>
+        Public Property Mnfs As MnfsFileJson
         ''' <summary>Only with "--deleted", and only on a deleted file (issue #63). Nothing on a live one.</summary>
         Public Property Deleted As DeletedFileJson
         ''' <summary>Only with "extract --json --text", and only on a file that looks like text: its converted contents.</summary>
@@ -1208,6 +1221,20 @@ Public Class Trs80Tool
         Public Property DirEntryCount As Integer
     End Class
 
+    ''' <summary>info --json floppy.os.mnfs (trs80-tool 5.10.0): an MNFS volume, MyDOS/80's file system.</summary>
+    Public Class MnfsInfoJson
+        Public Property Label As String
+        Public Property VolumeId As String
+        Public Property Version As String
+        Public Property DraftRevision As Integer
+        Public Property Blocks As Integer
+        Public Property ClusterSizeBlocks As Integer
+        Public Property FileCount As Integer
+        Public Property DirectoryCount As Integer
+        Public Property Bootable As Boolean
+        Public Property ProblemCount As Integer
+    End Class
+
     Public Class OsInfoJson
         Public Property Name As String
         Public Property FileCount As Integer
@@ -1221,6 +1248,7 @@ Public Class Trs80Tool
         Public Property BootLoader As String
         Public Property Trsdos As TrsdosInfoJson
         Public Property Cpm As CpmInfoJson
+        Public Property Mnfs As MnfsInfoJson
     End Class
 
     ''' <summary>
@@ -1403,6 +1431,15 @@ Public Class Trs80Tool
         Public Property BlockBytes As Integer
         ''' <summary>CP/M: unclaimed blocks with a sector the image lacks or a CRC error; new files skip them.</summary>
         Public Property MissingBlocks As Integer
+        ''' <summary>MNFS (trs80-tool 5.10.0, unit "cluster"): clusters new files could be given.</summary>
+        Public Property FreeClusters As Integer
+        Public Property ClusterBytes As Integer
+
+        Public ReadOnly Property IsClusters As Boolean
+            Get
+                Return String.Equals(Unit, "cluster", StringComparison.OrdinalIgnoreCase)
+            End Get
+        End Property
 
         Public ReadOnly Property IsBlocks As Boolean
             Get
@@ -2258,6 +2295,16 @@ Public Class Trs80Tool
         Dim words As New List(Of String) From {"kill"}
         words.AddRange(trsNames)
         Return Await DiskChainAsync(imagePath, partition, New List(Of IEnumerable(Of String)) From {words})
+    End Function
+
+    ''' <summary>"mkdir PATH" on an MNFS disk (trs80-tool 5.10.0): the folder the path names inside must exist.</summary>
+    Public Async Function DiskMkdirAsync(imagePath As String, folderPath As String) As Task(Of ToolResult)
+        Return Await DiskChainAsync(imagePath, Nothing, One("mkdir", folderPath))
+    End Function
+
+    ''' <summary>"rmdir PATH" on an MNFS disk (trs80-tool 5.10.0): only an empty folder is removed.</summary>
+    Public Async Function DiskRmdirAsync(imagePath As String, folderPath As String) As Task(Of ToolResult)
+        Return Await DiskChainAsync(imagePath, Nothing, One("rmdir", folderPath))
     End Function
 
     Public Async Function DiskRenameAsync(imagePath As String, partition As String, oldName As String, newName As String) As Task(Of ToolResult)

@@ -238,11 +238,14 @@ Public Class RenameForm
 
     Private ReadOnly _txt As New TextBox With {.Width = 320}
     Private ReadOnly _title As String
+    ''' <summary>True for a name with no TRSDOS rules (an MNFS path): kept as typed, only not empty.</summary>
+    Private ReadOnly _free As Boolean
 
-    Public Sub New(title As String, prompt As String, initial As String, message As String)
+    Public Sub New(title As String, prompt As String, initial As String, message As String, Optional freeForm As Boolean = False)
         MyBase.New(title)
         _title = title
-        _txt.Text = If(initial, "").ToUpperInvariant()
+        _free = freeForm
+        _txt.Text = If(freeForm, If(initial, ""), If(initial, "").ToUpperInvariant())
         Dim rows As New List(Of Control)
         If Not String.IsNullOrEmpty(message) Then rows.Add(Ui.Lbl(message))
         rows.Add(Ui.Lbl(prompt))
@@ -259,7 +262,7 @@ Public Class RenameForm
     End Sub
 
     Protected Overrides Function Accept() As Boolean
-        If Not TextUtil.IsValidTrsName(ResultName) Then
+        If If(_free, ResultName.Length = 0, Not TextUtil.IsValidTrsName(ResultName)) Then
             Ui.Warn(Me, UiText.T("dlg.rename.invalid", _txt.Text), _title)
             Return False
         End If
@@ -269,7 +272,7 @@ Public Class RenameForm
     ''' <summary>The name typed, in upper case, as TRS-80 names are.</summary>
     Public ReadOnly Property ResultName As String
         Get
-            Return _txt.Text.Trim().ToUpperInvariant()
+            Return If(_free, _txt.Text.Trim(), _txt.Text.Trim().ToUpperInvariant())
         End Get
     End Property
 End Class

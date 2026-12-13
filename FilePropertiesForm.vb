@@ -55,7 +55,7 @@ Public Class FilePropertiesForm
     ''' <summary>The normalized new NAME.EXT if the user changed it, else Nothing.</summary>
     Public ReadOnly Property NewName As String
         Get
-            If Not _txtName.Enabled Then Return Nothing
+            If Not _txtName.Enabled OrElse _file.IsPathName Then Return Nothing
             Dim n As String = TextUtil.NormalizeTrsName(_txtName.Text)
             If n Is Nothing Then Return Nothing
             If String.Equals(n, _file.TrsName, StringComparison.OrdinalIgnoreCase) Then Return Nothing

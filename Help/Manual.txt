@@ -8,7 +8,7 @@ that version can't do. It runs on Windows, from version 1.3 on Linux, and from v
 Mac. This manual describes the Windows program; the sections ON LINUX and ON THE MAC at the end
 list what differs there.
 
-TRSToolGui 1.14 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
+TRSToolGui 1.15 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
 refused at startup with a message saying so. With trs80-tool 5.2.0 or later, Montezuma Micro CP/M
 disks (and the other CP/M layouts trs80-tool knows) can be changed too: Add, Delete, Rename and
 the two CP/M attributes work on them, and File > New makes them. CP/M keeps no file dates, so
@@ -347,6 +347,15 @@ DISK
       press "Use this layout". The disk is then read and written that way in every window, and in
       the trs80-tool shell, until TRSToolGui closes. The status bar says so. "Let trs80-tool
       decide" goes back. A name the disk can't be read with is refused and nothing changes.
+
+  New folder... / Remove an empty folder...
+      Shown only while an MNFS disk is open (MyDOS/80's file system; needs trs80-tool 5.10.0).
+      An MNFS disk has folders. The Name column shows each file with its path, such as
+      DOCS/Letter.txt, and names are long and keep their letter case. New folder asks for a
+      name; DOCS/LETTERS makes LETTERS inside DOCS, which must exist. Remove takes only an
+      empty folder. To move a file into a folder, rename it with the folder in front
+      (DOCS/Letter.txt). Added files go to the top level under their own names. A folder with
+      no file in it is not listed, and File > New does not make MNFS disks yet.
 
   Import from another image...
       Copies files from another floppy, hard disk, cassette or WAV image onto the open one.

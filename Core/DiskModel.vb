@@ -24,6 +24,11 @@ Public Class DiskFile
     Public Property FullName As String = ""
     ''' <summary>Partition directory ("HARDA") for hard disks, else "".</summary>
     Public Property PartitionDir As String = ""
+    ''' <summary>
+    ''' True for a file of an MNFS floppy (trs80-tool 5.10.0): TrsName is then the whole path from the top
+    ''' level, such as DOCS/Letter.txt, in the file's own letter case, and that is what every command is given.
+    ''' </summary>
+    Public Property IsPathName As Boolean
     ''' <summary>NAME.EXT without the partition directory.</summary>
     Public Property TrsName As String = ""
     Public Property BaseName As String = ""
@@ -244,6 +249,7 @@ Public Class DiskFile
     ''' <summary>The TRS-80 name in NAME/EXT form, as DOS commands show it.</summary>
     Public ReadOnly Property SlashName As String
         Get
+            If IsPathName Then Return TrsName
             If Extension.Length = 0 Then Return BaseName
             Return BaseName & "/" & Extension
         End Get
@@ -252,14 +258,31 @@ Public Class DiskFile
     Public Shared Function FromJson(j As Trs80Tool.FileJson) As DiskFile
         Dim f As New DiskFile With {.FullName = If(j.Name, ""), .Size = j.Size, .ContentType = If(j.ContentType, ""), .Description = If(j.Description, ""), .DecodeError = If(j.Error, ""), .Sha256 = If(j.Sha256, "")}
         Dim slash As Integer = f.FullName.LastIndexOf("/"c)
-        If slash >= 0 Then
+        If j.Mnfs IsNot Nothing Then
+            ' An MNFS floppy has folders and the path is the name. BaseName keeps the folders, so the Name column shows them.
+            f.IsPathName = True
+            f.TrsName = f.FullName
+            Dim pathDot As Integer = f.FullName.LastIndexOf("."c)
+            If pathDot > slash + 1 Then
+                f.BaseName = f.FullName.Substring(0, pathDot)
+                f.Extension = f.FullName.Substring(pathDot + 1)
+            Else
+                f.BaseName = f.FullName
+                f.Extension = ""
+            End If
+            f.Hidden = j.Mnfs.Hidden
+            f.IsSystem = j.Mnfs.OsFile
+            slash = -2
+        ElseIf slash >= 0 Then
             f.PartitionDir = f.FullName.Substring(0, slash)
             f.TrsName = f.FullName.Substring(slash + 1)
         Else
             f.TrsName = f.FullName
         End If
         Dim dot As Integer = f.TrsName.LastIndexOf("."c)
-        If dot > 0 Then
+        If slash = -2 Then
+            ' MNFS: split above.
+        ElseIf dot > 0 Then
             f.BaseName = f.TrsName.Substring(0, dot)
             f.Extension = f.TrsName.Substring(dot + 1)
         Else
@@ -453,6 +476,13 @@ Public Class DiskImage
         End Get
     End Property
 
+    ''' <summary>An MNFS floppy, MyDOS/80's file system (trs80-tool 5.10.0): folders, long names that keep their case.</summary>
+    Public ReadOnly Property IsMnfs As Boolean
+        Get
+            Return Not IsHardDisk AndAlso DosName.StartsWith("MNFS", StringComparison.OrdinalIgnoreCase)
+        End Get
+    End Property
+
     Public ReadOnly Property IsCpm As Boolean
         Get
             Return DosName.IndexOf("CP/M", StringComparison.OrdinalIgnoreCase) >= 0
@@ -537,7 +567,7 @@ Public Class DiskImage
     End Function
 
     Public Function FindFile(trsName As String) As DiskFile
-        Dim wanted As String = trsName.Replace("/"c, "."c)
+        Dim wanted As String = If(IsMnfs, trsName, trsName.Replace("/"c, "."c))
         For Each f In AllFiles
             If IsHardDisk AndAlso ActivePartition IsNot Nothing AndAlso Not String.Equals(f.PartitionDir, ActivePartition.DirName, StringComparison.OrdinalIgnoreCase) Then Continue For
             If String.Equals(f.TrsName, wanted, StringComparison.OrdinalIgnoreCase) Then Return f
@@ -748,6 +778,8 @@ Public Class DiskImage
             If t.GatError IsNot Nothing AndAlso Not Warnings.Contains("Allocation table: " & t.GatError) Then Warnings.Add("Allocation table: " & t.GatError)
         ElseIf os.Cpm IsNot Nothing Then
             AllocationSides = os.Cpm.AllocationSides
+        ElseIf os.Mnfs IsNot Nothing Then
+            VolumeName = If(os.Mnfs.Label, "").Trim()
         End If
     End Sub
 
@@ -760,6 +792,11 @@ Public Class DiskImage
                 f.BlockBytes.ToString("N0", CultureInfo.InvariantCulture) & " bytes each)"
             If f.MissingBlocks > 0 Then blockText &= "; not usable: " & f.MissingBlocks.ToString("N0", CultureInfo.InvariantCulture) & " more that the image doesn't fully hold"
             Return blockText
+        End If
+        If f.IsClusters Then
+            Return kb.ToString("N0", CultureInfo.InvariantCulture) & " KB free (" &
+                f.FreeClusters.ToString("N0", CultureInfo.InvariantCulture) & If(f.FreeClusters = 1, " cluster of ", " clusters of ") &
+                f.ClusterBytes.ToString("N0", CultureInfo.InvariantCulture) & " bytes each)"
         End If
         Dim text As String = kb.ToString("N0", CultureInfo.InvariantCulture) & " KB free (" &
             f.FreeGranules.ToString("N0", CultureInfo.InvariantCulture) & If(f.FreeGranules = 1, " granule of ", " granules of ") &
