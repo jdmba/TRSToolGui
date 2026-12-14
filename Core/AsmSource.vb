@@ -386,4 +386,37 @@ Public Module AsmSource
         Array.Copy(data, b, info.Keep)
         Return b
     End Function
+    ''' <summary>
+    ''' True for a source file in Zeus's own stored form (Z80E.ASM on the Zeus 1.0 disk is one): a chain of
+    ''' records, each a length byte that counts itself, the line's bytes with mnemonics and registers as one-byte
+    ''' codes of 80h and up, and a closing 0Dh. trs80-tool 5.11.0 cannot assemble it; Zeus can write the same
+    ''' source as plain ASCII, which it can. Up to 256 bytes of sector padding after the last record are allowed.
+    ''' </summary>
+    Public Function LooksZeusTokenized(data As Byte()) As Boolean
+        If data Is Nothing OrElse data.Length < 8 Then Return False
+        Dim pos As Integer = 0
+        Dim records As Integer = 0
+        Dim codes As Integer = 0
+        While pos < data.Length
+            Dim n As Integer = data(pos)
+            If n < 2 OrElse pos + n > data.Length Then Exit While
+            If data(pos + n - 1) <> &HD Then Return False
+            For i As Integer = pos + 1 To pos + n - 2
+                If data(i) >= &H80 Then codes += 1
+            Next
+            records += 1
+            pos += n
+        End While
+        Return records >= 3 AndAlso codes > 0 AndAlso pos >= data.Length - 256
+    End Function
+
+    ''' <summary>LooksZeusTokenized for a file; False when it can't be read.</summary>
+    Public Function FileLooksZeusTokenized(path As String) As Boolean
+        Try
+            Return LooksZeusTokenized(System.IO.File.ReadAllBytes(path))
+        Catch
+            Return False
+        End Try
+    End Function
+
 End Module

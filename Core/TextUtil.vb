@@ -214,4 +214,24 @@ Public Module TextUtil
         Return (bytes / 1024.0).ToString("N2", CultureInfo.CurrentCulture) & "K"
     End Function
 
+    ''' <summary>
+    ''' Text from trs80-tool made safe for a text box: every control character other than tab, CR and LF (and
+    ''' DEL) becomes a middle dot. A NUL ends the text a Windows text box shows, so an assembler error that
+    ''' quoted a source line with a zero byte in it left the result box showing the command line only
+    ''' (jdmba/TRSToolGui issue #1, 14 Dec 2026).
+    ''' </summary>
+    Public Function ForDisplay(text As String) As String
+        If String.IsNullOrEmpty(text) Then Return text
+        Dim sb As New StringBuilder(text.Length)
+        For Each c As Char In text
+            Dim code As Integer = AscW(c)
+            If (code < 32 AndAlso code <> 9 AndAlso code <> 10 AndAlso code <> 13) OrElse code = 127 Then
+                sb.Append(ChrW(183))
+            Else
+                sb.Append(c)
+            End If
+        Next
+        Return sb.ToString()
+    End Function
+
 End Module

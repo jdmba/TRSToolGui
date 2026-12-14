@@ -1,6 +1,14 @@
 TRSToolGui — Changelog
 ======================
 
+v1.17 — December 14, 2026
+  Tools > Assemble showed nothing but the command line when trs80-tool's error messages quoted
+    a source line with a zero byte in it: Windows cut the text off there. The result box now
+    shows all of it, with a dot for each such byte. (issue #1)
+  A source file saved by Zeus in its own format, with each instruction kept as a one-byte
+    code, is not something trs80-tool can assemble. The result box now says so and says what
+    to do: have Zeus write the source as plain ASCII text. (issue #1)
+
 v1.16 — December 14, 2026
   For trs80-tool 5.11.0.
   Disk > Place a file on raw sectors writes a file from your computer straight to a disk's

@@ -264,6 +264,7 @@ dlg.asm.pickoutput=Sortie assemblée
 dlg.asm.nosource=Choisissez un fichier source existant.
 dlg.asm.nooutput=Indiquez un fichier de sortie avec une extension (.cmd, .3bn, .cas ou .wav).
 dlg.asm.nomessages=Assemblé sans messages.
+dlg.asm.zeustokenized=Ce fichier est au format de stockage propre à Zeus, où chaque instruction est gardée sous forme d'un code d'un octet. trs80-tool ne sait pas assembler cette forme. Faites écrire le source par Zeus en texte ASCII et assemblez ce fichier.
 dlg.asm.edtasm=Mode EDTASM, pour une source EDTASM, EDAS, MRAS ou Zeus (--edtasm)
 dlg.asm.dialectedtasm=La source semble écrite pour {0} : le mode EDTASM est coché.
 dlg.asm.dialectother=La source semble écrite pour {0} : le mode EDTASM n'est pas coché.

@@ -446,7 +446,8 @@ Public Class AssembleForm
         UseWaitCursor = True
         Try
             Dim r As ToolResult = Await Program.Tool.AsmAsync(src, outFile, OptionWords())
-            _txtResult.Text = (r.CommandLine & vbCrLf & vbCrLf & If(r.Succeeded, If(r.StdOut.Trim().Length = 0, UiText.T("dlg.asm.nomessages"), r.StdOut), r.ErrorText)).Replace(vbCrLf, vbLf).Replace(vbCr, vbLf).Replace(vbLf, vbCrLf)
+            Dim zeusNote As String = If(Not r.Succeeded AndAlso AsmSource.FileLooksZeusTokenized(src), UiText.T("dlg.asm.zeustokenized") & vbCrLf & vbCrLf, "")
+            _txtResult.Text = TextUtil.ForDisplay((r.CommandLine & vbCrLf & vbCrLf & zeusNote & If(r.Succeeded, If(r.StdOut.Trim().Length = 0, UiText.T("dlg.asm.nomessages"), r.StdOut), r.ErrorText)).Replace(vbCrLf, vbLf).Replace(vbCr, vbLf).Replace(vbLf, vbCrLf))
             If r.Succeeded AndAlso File.Exists(outFile) Then _outputPath = outFile
         Catch ex As Exception
             _txtResult.Text = ex.Message
