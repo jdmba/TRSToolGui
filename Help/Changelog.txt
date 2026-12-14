@@ -1,6 +1,19 @@
 TRSToolGui — Changelog
 ======================
 
+v1.16 — December 14, 2026
+  For trs80-tool 5.11.0.
+  Disk > Place a file on raw sectors writes a file from your computer straight to a disk's
+    sectors, starting at the cylinder and sector you give, without touching the directory or
+    the GAT: a boot loader on cylinder 0, for example. A .cmd or .3bn file is laid out as it
+    loads in memory; any other file is written as it is. trs80-tool refuses sectors that are
+    free, belong to a file or hold the directory, and the program then asks whether to write
+    anyway. Needs trs80-tool 5.11.0; the item is greyed out with an older one.
+  With trs80-tool 5.11.0 more disks can be changed: SuperDOS 1.3 disks, and NEWDOS/80 1.0
+    disks in DoubleZap's double-density layout. Copy-protected JV3 images open. Deleting
+    files frees more space on DOSPLUS 3, NEWDOS/80 and TRSDOS 2.x disks.
+  Tested with trs80-tool 5.11.0.
+
 v1.15 — December 13, 2026
   For trs80-tool 5.10.0.
   MNFS disks (MyDOS/80's file system), which trs80-tool 5.10.0 reads and writes, open like any

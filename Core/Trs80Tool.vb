@@ -199,7 +199,7 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 10, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 11, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -223,6 +223,13 @@ Public Class Trs80Tool
     Public Shared ReadOnly Property DefaultExeName As String
         Get
             Return HostPlatform.ToolFileName
+        End Get
+    End Property
+
+    ''' <summary>True when the probed trs80-tool has "disk place" (5.11.0 or later; False before the probe has run).</summary>
+    Public ReadOnly Property CanPlace As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.HasDisk("place")
         End Get
     End Property
 
@@ -2305,6 +2312,16 @@ Public Class Trs80Tool
     ''' <summary>"rmdir PATH" on an MNFS disk (trs80-tool 5.10.0): only an empty folder is removed.</summary>
     Public Async Function DiskRmdirAsync(imagePath As String, folderPath As String) As Task(Of ToolResult)
         Return Await DiskChainAsync(imagePath, Nothing, One("rmdir", folderPath))
+    End Function
+
+    ''' <summary>
+    ''' "place HOSTFILE --at POSITION" (trs80-tool 5.11.0): the host file's bytes written to raw sectors from
+    ''' POSITION on (CYLINDER/SECTOR or CYLINDER/SIDE/SECTOR, decimal). The GAT and the directory are not changed.
+    ''' A .cmd or .3bn file is laid out as it loads in memory. trs80-tool refuses sectors that are free, belong
+    ''' to a file or hold the directory unless force is set (the global --force). Throws on failure.
+    ''' </summary>
+    Public Async Function DiskPlaceAsync(imagePath As String, hostFile As String, position As String, force As Boolean) As Task(Of ToolResult)
+        Return Await DiskChainAsync(imagePath, Nothing, One("place", hostFile, "--at", position), False, force)
     End Function
 
     Public Async Function DiskRenameAsync(imagePath As String, partition As String, oldName As String, newName As String) As Task(Of ToolResult)

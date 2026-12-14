@@ -39,7 +39,7 @@ Public Class MainForm
     Private _miRecent, _miSaveAs, _miNewHardDisk As ToolStripMenuItem
     Private _miSectorMap, _miGranuleMap, _miCheckRepair, _miFormat, _miTrim, _miBoot, _miShell, _miDmkInfo, _miRunEmpty, _miCpmFormat As ToolStripMenuItem
     Private _miTrackHex As ToolStripMenuItem
-    Private _miImport, _miNewFolder, _miRemoveFolder As ToolStripMenuItem
+    Private _miImport, _miNewFolder, _miRemoveFolder, _miPlace As ToolStripMenuItem
     ''' <summary>View > Show deleted files and Edit > Unkill: shown only when trs80-tool has "--deleted" (issue #63).</summary>
     Private _miDeleted, _miUnkill As ToolStripMenuItem
     ''' <summary>The Window menu, rebuilt whenever a window opens, closes, comes forward or changes image.</summary>
@@ -142,7 +142,9 @@ Public Class MainForm
         ' Folders are MNFS disks' (trs80-tool 5.10.0); the two items show only while one is open.
         _miNewFolder = MakeItem(UiText.T("menu.disk.newfolder"), Keys.None, AddressOf OnNewFolder)
         _miRemoveFolder = MakeItem(UiText.T("menu.disk.removefolder"), Keys.None, AddressOf OnRemoveFolder)
-        mDisk.DropDownItems.AddRange(New ToolStripItem() {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, New ToolStripSeparator(), _miImport, _miNewFolder, _miRemoveFolder, _miFormat, _miTrim, New ToolStripSeparator(), _miBoot, _miShell})
+        ' "disk place" is trs80-tool 5.11.0's: a host file's bytes to raw sectors, such as a boot loader.
+        _miPlace = MakeItem(UiText.T("menu.disk.place"), Keys.None, AddressOf OnPlace)
+        mDisk.DropDownItems.AddRange(New ToolStripItem() {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, New ToolStripSeparator(), _miImport, _miNewFolder, _miRemoveFolder, _miFormat, _miTrim, _miPlace, New ToolStripSeparator(), _miBoot, _miShell})
 
         Dim mTools As New ToolStripMenuItem(UiText.T("menu.tools"))
         mTools.DropDownItems.Add(MakeItem(UiText.T("menu.tools.convert"), Keys.None, Sub() OnConvertFiles(Nothing)))
@@ -570,6 +572,7 @@ Public Class MainForm
         _miNewFolder.Visible = folders : _miRemoveFolder.Visible = folders
         _miNewFolder.Enabled = folders AndAlso writable AndAlso Not ConsoleRunning()
         _miRemoveFolder.Enabled = _miNewFolder.Enabled
+        _miPlace.Enabled = floppy AndAlso writable AndAlso Program.Tool.CanPlace
         _miBoot.Enabled = floppy AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
         _miShell.Enabled = isOpen AndAlso Not _disk.IsCassette AndAlso Not ConsoleRunning()
         _miRunEmpty.Enabled = Not ConsoleRunning() AndAlso EngineHasTop("run")
@@ -1303,6 +1306,54 @@ Public Class MainForm
             End If
             Await RefreshAsync()
         End Using
+    End Sub
+
+    ''' <summary>
+    ''' Disk -> Place a file on raw sectors: "place HOSTFILE --at POSITION" of trs80-tool 5.11.0. The GAT and the
+    ''' directory are not touched. When trs80-tool refuses and names --force, the user is asked once whether to write anyway.
+    ''' </summary>
+    Private Async Sub OnPlace()
+        If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse _disk.IsCassette OrElse Not _disk.IsWritable Then Return
+        Dim title As String = UiText.T("dlg.place.title")
+        Dim hostFile As String
+        Using ofd As New OpenFileDialog()
+            ofd.Title = UiText.T("dlg.place.pickfile")
+            ofd.Filter = UiText.T("filter.anyfile")
+            If ofd.ShowDialog(Me) <> DialogResult.OK Then Return
+            hostFile = ofd.FileName
+        End Using
+        Dim position As String
+        Using dlg As New RenameForm(title, UiText.T("dlg.place.prompt"), "0/0", UiText.T("dlg.place.note"), True)
+            If dlg.ShowDialog(Me) <> DialogResult.OK Then Return
+            position = dlg.ResultName.Trim()
+        End Using
+        If MessageBox.Show(Me, UiText.TCrLf("msg.place.confirm", Path.GetFileName(hostFile), Path.GetFileName(_disk.Path), position), title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
+        Dim force As Boolean = False
+        Do
+            SetBusy(True, UiText.T("status.updatingdisk"))
+            Dim r As ToolResult = Nothing
+            Dim failure As String = Nothing
+            Try
+                r = Await Program.Tool.DiskPlaceAsync(_disk.Path, hostFile, position, force)
+            Catch ex As Exception
+                failure = ex.Message
+            End Try
+            SetBusy(False, Nothing)
+            If failure Is Nothing Then
+                Dim text As String = r.StdOut.Trim()
+                If r.StdErr.Trim().Length > 0 Then text &= vbCrLf & vbCrLf & r.StdErr.Trim()
+                text = text.Replace(vbCrLf, vbLf).Replace(vbCr, vbLf).Replace(vbLf, vbCrLf)
+                MessageBox.Show(Me, text, title, MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Exit Do
+            End If
+            If force OrElse failure.IndexOf("--force", StringComparison.Ordinal) < 0 Then
+                MessageBox.Show(Me, failure, title, MessageBoxButtons.OK, MessageBoxIcon.Error)
+                Exit Do
+            End If
+            If MessageBox.Show(Me, UiText.TCrLf("msg.place.force", failure), title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Exit Do
+            force = True
+        Loop
+        Await RefreshAsync()
     End Sub
 
     Private Async Sub OnTrim()
