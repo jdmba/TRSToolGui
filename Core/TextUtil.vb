@@ -82,6 +82,7 @@ Public Module TextUtil
     ''' <summary>
     ''' TRSTool's text test: ext TXT/DOC/NOW, or more than 96 % of the bytes are printable
     ''' (CR, LF, TAB and Ctrl-Z count as printable; NUL bytes are ignored). Empty = not text.
+    ''' Source saved by Zeus in its own format is never text, whatever its extension.
     ''' </summary>
     Public Function LooksLikeText(extension As String, data As Byte()) As Boolean
         If extension IsNot Nothing Then
@@ -89,6 +90,9 @@ Public Module TextUtil
             If e = "TXT" OrElse e = "DOC" OrElse e = "NOW" Then Return True
         End If
         If data Is Nothing OrElse data.Length = 0 Then Return False
+        ' Source saved by Zeus is records, not text: its 0Dh and 0Ah bytes are not all line ends, so no line-end
+        ' conversion may touch it (trs80-tool's own text test refuses it for the same reason, from 5.12.0).
+        If AsmSource.LooksZeusTokenized(data) Then Return False
         Dim alpha As Long = 0, nonalpha As Long = 0
         For Each b In data
             If b < 32 Then

@@ -11,6 +11,7 @@
 '    EDTASM B  no header, same line numbers, then TAB
 '    TRS-80 text  plain text with CR endings / 1A EOF / NUL padding / high-bit bytes
 '    ASCII text   strictly portable 7-bit text
+'    Zeus stored source  Zeus's own records: length, header, object bytes, text with one-byte keyword codes, 0Dh
 '
 '  Slack: a shortened TRS-80 file keeps the tail of an older, longer version
 '  after its 1A. Numbered files are cut at a 1A on a record boundary. Plain
@@ -135,6 +136,16 @@ Public Module AsmSource
         If data Is Nothing OrElse data.Length = 0 Then
             v.Layout = "TRS-80 text"
             v.Notes.Add("empty file")
+            Return v
+        End If
+
+        ' ---- Zeus stored source: records with one-byte keyword codes ----
+        Dim zeus As List(Of String) = ZeusLines(data)
+        If zeus IsNot Nothing Then
+            v.Layout = ZeusLayout
+            v.Lines = zeus.Count
+            v.Dialect = AsmDialect.Zeus
+            v.DialectEvidence.Add("saved by Zeus in its own format")
             Return v
         End If
 
@@ -282,7 +293,10 @@ Public Module AsmSource
         Dim result As New List(Of String)
         Dim limit As Integer = Math.Min(info.Keep, data.Length)
         Dim sb As New StringBuilder()
-        If info.Layout = TedLayout Then
+        If info.Layout = ZeusLayout Then
+            Dim zl As List(Of String) = ZeusLines(data)
+            If zl IsNot Nothing Then result.AddRange(zl)
+        ElseIf info.Layout = TedLayout Then
             For Each rec In TedRecords(data, limit)
                 result.Add(rec.Value)
             Next
@@ -386,28 +400,86 @@ Public Module AsmSource
         Array.Copy(data, b, info.Keep)
         Return b
     End Function
+    ''' <summary>The layout name Analyze gives a file in Zeus's own stored form.</summary>
+    Public Const ZeusLayout As String = "Zeus stored source"
+
+    ''' <summary>Zeus's mnemonics and pseudo-ops, from code 80h (ZEUS/CMD's table; the last four are in 1.4 and 7.x only).</summary>
+    Private ReadOnly ZeusMnemonics As String() = {
+        "NOP", "RLCA", "RRCA", "RLA", "RRA", "DAA", "CPL", "SCF", "CCF", "HALT", "DI", "EI", "EXX", "NEG", "RLD", "RRD",
+        "LDI", "CPI", "INI", "OUTI", "LDIR", "CPIR", "INIR", "OTIR", "LDD", "CPD", "IND", "OUTD", "LDDR", "CPDR", "INDR", "OTDR",
+        "RETI", "RETN", "AND", "CP", "OR", "SUB", "XOR", "RL", "RLC", "RR", "RRC", "SLA", "SLL", "SRA", "SRL", "BIT",
+        "RES", "SET", "ADC", "SBC", "ADD", "DEC", "INC", "CALL", "RET", "JP", "RST", "IN", "OUT", "EX", "PUSH", "POP",
+        "LD", "JR", "DJNZ", "IM", "ENIF", "END", "ORG", "EQU", "IF", "COMM", "SBTL", "TITL", "LIST", "GET", "PAGE", "ERR",
+        "DEFS", "DS", "DEFL", "DL", "DEFM", "DM", "DEFB", "DB", "DEFW", "DW", "WAIT", "SHOW", "MESV", "MESP"}
+
+    ''' <summary>Zeus's registers, conditions and the words of IF NOT and LIST ON/OFF, from code 80h.</summary>
+    Private ReadOnly ZeusOperands As String() = {
+        "B", "C", "D", "E", "H", "L", "(HL)", "A", "BC", "DE", "HL", "SP", "(BC)", "(DE)", "AF", "AF'",
+        "NZ", "Z", "NC", "NOT", "PO", "PE", "P", "M", "(C)", "I", "R", "(SP)", "HX", "LX", "HY", "LY",
+        "OFF", "ON", "IX", "IY", "(IX)", "(IY)", "(IX", "(IY"}
+
     ''' <summary>
-    ''' True for a source file in Zeus's own stored form (Z80E.ASM on the Zeus 1.0 disk is one): a chain of
-    ''' records, each a length byte that counts itself, the line's bytes with mnemonics and registers as one-byte
-    ''' codes of 80h and up, and a closing 0Dh. trs80-tool 5.11.0 cannot assemble it; Zeus can write the same
-    ''' source as plain ASCII, which it can. Up to 256 bytes of sector padding after the last record are allowed.
+    ''' The lines of a source file in Zeus's own stored form, keywords spelled out, or Nothing when the file is
+    ''' not one. The test is trs80-tool's own (trs80-base ZeusFile.ts, 5.12.0), so the two always agree on which
+    ''' files are Zeus's: every record is a length byte that counts itself, a header byte whose low three bits
+    ''' count the object bytes after it (0 to 4), the line's text and a closing 0Dh; the text holds only tabs,
+    ''' printable characters and one-byte codes of 80h and up, the first code of a line from the mnemonic table
+    ''' and the rest from the operand table; the records run to the end of the file or to 00h padding; and the
+    ''' file has at least one code.
+    ''' </summary>
+    Public Function ZeusLines(data As Byte()) As List(Of String)
+        If data Is Nothing OrElse data.Length = 0 Then Return Nothing
+        Dim lines As New List(Of String)
+        Dim sawKeyword As Boolean = False
+        Dim pos As Integer = 0
+        Dim sb As New StringBuilder()
+        While pos < data.Length
+            Dim length As Integer = data(pos)
+            If length = 0 Then
+                For i As Integer = pos To data.Length - 1
+                    If data(i) <> 0 Then Return Nothing
+                Next
+                Exit While
+            End If
+            Dim recEnd As Integer = pos + length
+            If length < 3 OrElse recEnd > data.Length OrElse data(recEnd - 1) <> &HD Then Return Nothing
+            Dim objectLength As Integer = data(pos + 1) And 7
+            Dim textBegin As Integer = pos + 2 + objectLength
+            If objectLength > 4 OrElse textBegin > recEnd - 1 Then Return Nothing
+            Dim firstKeyword As Boolean = True
+            sb.Clear()
+            For i As Integer = textBegin To recEnd - 2
+                Dim b As Integer = data(i)
+                If b = 9 OrElse (b >= &H20 AndAlso b < &H7F) Then
+                    sb.Append(ChrW(b))
+                Else
+                    Dim table As String() = If(firstKeyword, ZeusMnemonics, ZeusOperands)
+                    If b < &H80 OrElse b >= &H80 + table.Length Then Return Nothing
+                    sb.Append(table(b - &H80))
+                    firstKeyword = False
+                    sawKeyword = True
+                End If
+            Next
+            lines.Add(sb.ToString())
+            pos = recEnd
+        End While
+        If lines.Count = 0 OrElse Not sawKeyword Then Return Nothing
+        Return lines
+    End Function
+
+    ''' <summary>
+    ''' True for a source file in Zeus's own stored form (Z80E.ASM on the Zeus 1.0 disk is one). trs80-tool
+    ''' reads it from 5.12.0 on: asm assembles it, convert turns it into text, and add never treats it as text.
     ''' </summary>
     Public Function LooksZeusTokenized(data As Byte()) As Boolean
-        If data Is Nothing OrElse data.Length < 8 Then Return False
-        Dim pos As Integer = 0
-        Dim records As Integer = 0
-        Dim codes As Integer = 0
-        While pos < data.Length
-            Dim n As Integer = data(pos)
-            If n < 2 OrElse pos + n > data.Length Then Exit While
-            If data(pos + n - 1) <> &HD Then Return False
-            For i As Integer = pos + 1 To pos + n - 2
-                If data(i) >= &H80 Then codes += 1
-            Next
-            records += 1
-            pos += n
-        End While
-        Return records >= 3 AndAlso codes > 0 AndAlso pos >= data.Length - 256
+        Return ZeusLines(data) IsNot Nothing
+    End Function
+
+    ''' <summary>A Zeus stored source file as plain text, one line per record; Nothing when the file is not one.</summary>
+    Public Function ZeusText(data As Byte()) As String
+        Dim lines As List(Of String) = ZeusLines(data)
+        If lines Is Nothing Then Return Nothing
+        Return String.Join(vbLf, lines) & vbLf
     End Function
 
     ''' <summary>LooksZeusTokenized for a file; False when it can't be read.</summary>

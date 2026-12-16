@@ -239,6 +239,7 @@ Public Class MainForm
         AddColumn(UiText.T("col.size"), 90, Function(f) If(f.IsDeleted AndAlso f.Deleted.SizeUnknown.GetValueOrDefault(), "?", TextUtil.FormatBytes(f.Size)), True)
         AddColumn(UiText.T("col.date"), 150, Function(f) f.DateDisplay, False)
         AddColumn(UiText.T("col.attributes"), 120, AddressOf AttributeText, False)
+        AddColumn(UiText.T("col.password"), 90, Function(f) PasswordDisplay.ColumnText(f, _disk), False)
         AddColumn(UiText.T("col.kind"), 320, AddressOf KindText, False)
         If s.ColumnWidths IsNot Nothing AndAlso s.ColumnWidths.Count = _grid.Columns.Count Then
             For i As Integer = 0 To _grid.Columns.Count - 1
@@ -975,7 +976,7 @@ Public Class MainForm
         UpdateEnabled()
     End Sub
 
-    ''' <summary>Name/Type/Attributes/Kind by text, Size numerically, Date chronologically; ties by name.</summary>
+    ''' <summary>Name/Type/Attributes/Password/Kind by text, Size numerically, Date chronologically; ties by name.</summary>
     Private Function CompareRows(a As DiskFile, b As DiskFile) As Integer
         Dim r As Integer
         Select Case _sortColumn
@@ -987,6 +988,7 @@ Public Class MainForm
                 Dim db As DateTime = If(b.DateValue.HasValue, b.DateValue.Value, DateTime.MinValue)
                 r = da.CompareTo(db)
             Case 4 : r = String.Compare(AttributeText(a), AttributeText(b), StringComparison.OrdinalIgnoreCase)
+            Case 5 : r = String.Compare(PasswordDisplay.ColumnText(a, _disk), PasswordDisplay.ColumnText(b, _disk), StringComparison.OrdinalIgnoreCase)
             Case Else : r = String.Compare(KindText(a), KindText(b), StringComparison.OrdinalIgnoreCase)
         End Select
         If r = 0 Then r = String.Compare(a.TrsName, b.TrsName, StringComparison.OrdinalIgnoreCase)

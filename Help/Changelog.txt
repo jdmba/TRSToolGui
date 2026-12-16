@@ -1,13 +1,48 @@
 TRSToolGui — Changelog
 ======================
 
-v1.17 — December 14, 2026
+v1.17 — December 15, 2026
+  For trs80-tool 5.12.0.
   Tools > Assemble showed nothing but the command line when trs80-tool's error messages quoted
     a source line with a zero byte in it: Windows cut the text off there. The result box now
     shows all of it, with a dot for each such byte. (issue #1)
-  A source file saved by Zeus in its own format, with each instruction kept as a one-byte
-    code, is not something trs80-tool can assemble. The result box now says so and says what
-    to do: have Zeus write the source as plain ASCII text. (issue #1)
+  Source saved by Zeus in its own format, with each instruction kept as a one-byte code,
+    assembles with trs80-tool 5.12.0, which reads that format. With an older trs80-tool the
+    result box says why it failed and what to do: update trs80-tool, or have Zeus write the
+    source as plain ASCII text. (issue #1)
+  The file viewer shows a Zeus source file as its lines, keywords spelled out (view "Zeus
+    source"), and its info line names Zeus as the assembler. Tools > Assemble ticks EDTASM
+    mode for such a file. A Zeus file is never treated as text, so no line-end conversion
+    touches it when it is added to a disk or extracted from one.
+  Disk > Place a file on raw sectors: trs80-tool 5.12.0 writes every file as it is, a .cmd
+    file's load records included. For code as it sits in memory, such as a boot sector,
+    assemble a .bin file and place that. The window's note says so.
+  Opening DIR/SYS in the file viewer shows a new Directory view: the GAT, the HIT and every
+    directory entry in hex, each field in its own colour, with a line under it in the same
+    colour saying what the field holds (attribute bits, protection level, LDOS's CREATE and
+    MOD flags, date and time stamp, passwords, sector count, extents, the link to an
+    extended entry). Each entry is checked against its HIT byte, and deleted entries are
+    shown too. The bytes are read by the rules of the disk's DOS: LDOS, TRSDOS 6 and LS-DOS,
+    TRSDOS 2.x, NEWDOS/80, NEWDOS/86 and /90, DOSPLUS, or MultiDOS. Hexadecimal is still in
+    the list.
+  Passwords are shown. A TRS-80 directory keeps only a number worked out from each password,
+    not the password itself, and the DOS opens a file when what you type works out to the same
+    number. For a protected file the program now shows a password that works out to that number:
+    a letter then letters or digits, the form every TRS-80 password takes, one the DOS accepts
+    though it may not be the one first typed. A blank password and Tandy's PASSWORD are shown by
+    name. A value that works out from a password the community knows (SYSTEM, BACKUP, the LDOS
+    master and the like) shows that real password. Disks that keep no passwords, such as CP/M
+    and MNFS, show nothing.
+  The file list has a Password column after Attributes. A file with no password reads (none).
+    For a protected file the two passwords are labelled, A for access and U for update: A/U=KEY
+    when the two are the same, A=KEY/U=KEY when they differ, and A=KEY or U=KEY when only one of
+    them is set. On an LDOS 5.3 or LS-DOS 6.3 disk that keeps a time stamp where the access
+    password would be, only the update password applies, shown as U=KEY. The list opens once
+    with its default column widths, because it has one more column than the widths saved before.
+  File Properties shows the same text on its "Passwords now" line, (none) and the A/U labels
+    included.
+  In the Directory view, the master password in the GAT, each entry's update and access
+    password, and the MultiDOS 4 password are given the same way.
 
 v1.16 — December 14, 2026
   For trs80-tool 5.11.0.

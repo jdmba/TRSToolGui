@@ -214,6 +214,7 @@ Public Class MainForm
             .Columns.Add(UiText.T("col.size"), 80, HorizontalAlignment.Right)
             .Columns.Add(UiText.T("col.date"), 130)
             .Columns.Add(UiText.T("col.attributes"), 110)
+            .Columns.Add(UiText.T("col.password"), 90)
             .Columns.Add(UiText.T("col.kind"), 200)
         End With
         ' A heading is never cut (UiFit.vb); a width the user has set himself still wins, below.
@@ -830,6 +831,7 @@ Public Class MainForm
                     If f.Protection.Length > 0 AndAlso Not String.Equals(f.Protection, "FULL", StringComparison.OrdinalIgnoreCase) Then attrs &= If(attrs.Length > 0, " ", "") & f.Protection
                     If f.CpmUser.HasValue AndAlso f.CpmUser.Value <> 0 Then attrs &= UiText.T("file.user", f.CpmUser.Value.ToString(CultureInfo.InvariantCulture))
                     it.SubItems.Add(attrs)
+                    it.SubItems.Add(PasswordDisplay.ColumnText(f, _disk))
                     Dim kind As String = f.Description
                     If f.Damage.Length > 0 Then kind &= UiText.T("file.damaged", f.Damage)
                     If f.DecodeError.Length > 0 Then kind &= UiText.T("file.decodeerror", f.DecodeError)
@@ -855,6 +857,7 @@ Public Class MainForm
                         it.SubItems.Add(If(f.Deleted.SizeUnknown.GetValueOrDefault(), "?", TextUtil.FormatBytes(f.Size)))
                         it.SubItems.Add(f.DateDisplay)
                         it.SubItems.Add(f.AttributeLetters)
+                        it.SubItems.Add(PasswordDisplay.ColumnText(f, _disk))
                         it.SubItems.Add(f.DeletedKindText)
                         it.ForeColor = If(f.IsRecoverable, Color.Gray, Color.DarkGray)
                         it.ToolTipText = f.DeletedTooltip
@@ -2397,7 +2400,7 @@ Public Class MainForm
 
 End Class
 
-''' <summary>Column sorter: Name/Type/Attributes/Kind by text, Size numerically, Date chronologically.</summary>
+''' <summary>Column sorter: Name/Type/Attributes/Password/Kind by text, Size numerically, Date chronologically.</summary>
 Public Class ListViewColumnSorter
     Implements IComparer
 

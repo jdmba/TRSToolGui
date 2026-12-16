@@ -8,7 +8,9 @@
 '  Hexadecimal), a font choice for text, Options, Save as and Done. All
 '  decoding is done by trs80-tool: BASIC and hex by "disk list", disassembly
 '  by "disasm", EDTASM by "convert" to .asc, hi-res pictures by "convert" to
-'  PNG. The two option dialogs are in this file too.
+'  PNG. DIR/SYS has one more view, Directory, which is decoded here from the
+'  file's bytes (Core\DirectoryDecoder.vb). The two option dialogs are in
+'  this file too.
 ' ============================================================================
 Option Strict On
 Option Explicit On
@@ -29,6 +31,8 @@ Public Class ViewerForm
         Disassembly
         Text
         Hex
+        Directory
+        Zeus
     End Enum
 
     Private ReadOnly _disk As DiskImage
@@ -36,6 +40,10 @@ Public Class ViewerForm
     Private _bytes As Byte() = Nothing
 
     Private ReadOnly _text As New TextArea With {.ReadOnly = True, .Wrap = False}
+    ''' <summary>The Directory view of DIR/SYS, with a colour for each field; made the first time it is shown.</summary>
+    Private _rich As RichTextArea = Nothing
+    ''' <summary>The same view as plain text, which is what Save as writes.</summary>
+    Private _dirText As String = ""
     Private ReadOnly _pic As New ImageView()
     Private ReadOnly _picScroll As New Scrollable With {.BackgroundColor = Colors.Black}
     Private ReadOnly _view As New Panel()
@@ -115,7 +123,7 @@ Public Class ViewerForm
         _lblInfo.Text = UiText.T("word.bytes", TextUtil.FormatBytes(_bytes.LongLength)) & If(_file.Description.Length > 0, "  •  " & _file.Description, "")
         DetectKinds()
         ' Assembler source: say which layout it is in and where it really ends (old slack past that is not shown).
-        If _kinds(0) = ViewerKind.Edtasm OrElse (_kinds(0) = ViewerKind.Text AndAlso AsmSource.IsSourceExtension(_file.Extension)) Then
+        If _kinds(0) = ViewerKind.Edtasm OrElse _kinds(0) = ViewerKind.Zeus OrElse (_kinds(0) = ViewerKind.Text AndAlso AsmSource.IsSourceExtension(_file.Extension)) Then
             _asm = AsmSource.Analyze(_bytes)
             _lblInfo.Text &= "  •  " & _asm.Summary()
         End If
@@ -142,6 +150,8 @@ Public Class ViewerForm
             Case ViewerKind.Basic : Return UiText.T("dlg.viewer.kind.basic")
             Case ViewerKind.Disassembly : Return UiText.T("dlg.viewer.kind.disassembly")
             Case ViewerKind.Text : Return UiText.T("dlg.viewer.kind.text")
+            Case ViewerKind.Directory : Return UiText.T("dlg.viewer.kind.directory")
+            Case ViewerKind.Zeus : Return UiText.T("dlg.viewer.kind.zeus")
             Case Else : Return UiText.T("dlg.viewer.kind.hex")
         End Select
     End Function
@@ -158,6 +168,8 @@ Public Class ViewerForm
             Case ViewerKind.Basic : Return "BASIC"
             Case ViewerKind.Disassembly : Return "Disassembly"
             Case ViewerKind.Text : Return "Text"
+            Case ViewerKind.Directory : Return "Directory"
+            Case ViewerKind.Zeus : Return "Zeus"
             Case Else : Return "Hexadecimal"
         End Select
     End Function
@@ -170,10 +182,18 @@ Public Class ViewerForm
         _kinds.Clear()
         Dim trsdos As Boolean = _disk.IsTrsdosFamily
         Dim ct As String = _file.ContentType
-        If trsdos AndAlso ct = "hiResScreen" Then
+        If trsdos AndAlso Not _file.IsDeleted AndAlso DirectoryDecoder.IsDirectoryFileName(_file.TrsName) AndAlso
+           DirectoryDecoder.CanDecode(_bytes, DirectoryHints.FromDisk(_disk, _file)) Then
+            ' The directory itself: its GAT, HIT and entries, field by field.
+            _kinds.Add(ViewerKind.Directory) : _kinds.Add(ViewerKind.Hex)
+        ElseIf trsdos AndAlso ct = "hiResScreen" Then
             _kinds.Add(ViewerKind.Graphics) : _kinds.Add(ViewerKind.Hex)
         ElseIf trsdos AndAlso (ct = "edtasm" OrElse FileKinds.IsEdtasm(_bytes)) Then
             _kinds.Add(ViewerKind.Edtasm) : _kinds.Add(ViewerKind.Hex) : _kinds.Add(ViewerKind.Text)
+        ElseIf ct = "zeus" OrElse AsmSource.LooksZeusTokenized(_bytes) Then
+            ' Source saved by Zeus in its own format (trs80-tool names it from 5.12.0; the byte test covers an older one):
+            ' the lines with their keywords spelled out, as Zeus lists them.
+            _kinds.Add(ViewerKind.Zeus) : _kinds.Add(ViewerKind.Hex)
         ElseIf (trsdos OrElse _disk.DosName.Length = 0) AndAlso FileKinds.IsTokenizedBasic(_bytes) Then
             ' Also on a disk whose DOS trs80-tool doesn't recognise: a tokenized program doesn't depend on the DOS.
             _kinds.Add(ViewerKind.Basic) : _kinds.Add(ViewerKind.Hex)
@@ -214,6 +234,10 @@ Public Class ViewerForm
             End If
             Return
         End If
+        If _current = ViewerKind.Directory Then
+            ShowDirectory()
+            Return
+        End If
         _view.Content = _text
 
         Dim content As String = Nothing
@@ -249,6 +273,8 @@ Public Class ViewerForm
                     content = Await DisassembleAsync()
                 Case ViewerKind.Edtasm
                     content = Await EdtasmAsync()
+                Case ViewerKind.Zeus
+                    content = TextUtil.ExpandTabs(If(AsmSource.ZeusText(_bytes), ""))
             End Select
         Catch ex As Exception
             content = "(" & ex.Message & ")"
@@ -257,6 +283,48 @@ Public Class ViewerForm
         _cache(_current) = content
         SetText(content)
     End Function
+
+    ''' <summary>
+    ''' The Directory view: DirectoryDecoder's lines in a rich text box, each run in its style's colour. The
+    ''' colours are chosen for a white page, so the box is white with black text whatever the desktop's theme.
+    ''' Decoding reads only the bytes already here, so there is nothing to wait for.
+    ''' </summary>
+    Private Sub ShowDirectory()
+        If _rich Is Nothing Then
+            Dim listing As DirectoryListing
+            Try
+                listing = DirectoryDecoder.Decode(_bytes, DirectoryHints.FromDisk(_disk, _file))
+            Catch ex As Exception
+                _view.Content = _text
+                SetText("(" & ex.Message & ")")
+                Return
+            End Try
+            _dirText = listing.ToText(vbLf)
+            _rich = New RichTextArea With {.ReadOnly = True, .Wrap = False, .Font = MonoFont, .BackgroundColor = Colors.White, .TextColor = Colors.Black}
+            _rich.Text = _dirText
+            Try
+                Dim pos As Integer = 0
+                For Each line In listing.Lines
+                    For Each run In line
+                        Dim length As Integer = run.Text.Length
+                        If length = 0 Then Continue For
+                        Dim rgb As Integer = DirectoryDecoder.StyleRgb(run.Style)
+                        If rgb >= 0 Then _rich.Buffer.SetForeground(Range.FromLength(pos, length), Color.FromRgb(rgb))
+                        If DirectoryDecoder.StyleBold(run.Style) Then _rich.Buffer.SetBold(Range.FromLength(pos, length), True)
+                        pos += length
+                    Next
+                    pos += 1
+                Next
+            Catch
+                ' Without the colours the text is still all there.
+            End Try
+            Try
+                _rich.CaretIndex = 0
+            Catch
+            End Try
+        End If
+        _view.Content = _rich
+    End Sub
 
     Private Sub SetText(content As String)
         ApplyFont()
@@ -375,7 +443,7 @@ Public Class ViewerForm
             If _current = ViewerKind.Graphics Then
                 If _pngBytes IsNot Nothing Then File.WriteAllBytes(target, _pngBytes)
             Else
-                File.WriteAllText(target, Ui.HostLines(_text.Text), New UTF8Encoding(True))
+                File.WriteAllText(target, Ui.HostLines(If(_current = ViewerKind.Directory, _dirText, _text.Text)), New UTF8Encoding(True))
             End If
         Catch ex As Exception
             Ui.Fail(Me, ex.Message, UiText.T("caption.saveviewerr"))

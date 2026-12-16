@@ -403,6 +403,12 @@ Public Class DiskImage
     Public Property FreeBytes As Long = -1
     Public Property FreeGranules As Integer
     Public Property GranuleBytes As Integer
+    ''' <summary>Granules in one lump of the allocation table, from "info"; 0 when trs80-tool doesn't say.</summary>
+    Public Property GranulesPerLump As Integer
+    ''' <summary>Sectors in one granule, from "info"; 0 when trs80-tool doesn't say.</summary>
+    Public Property SectorsPerGranule As Integer
+    ''' <summary>"cylinder" or "lump", trs80-tool's word for the unit the allocation table counts in; "" when it doesn't say.</summary>
+    Public Property LumpTerm As String = ""
     Public Property WriteProtected As Boolean? = Nothing
     ''' <summary>Nothing when writable, else trs80-tool's reason.</summary>
     Public Property ReadOnlyReason As String = Nothing
@@ -751,12 +757,18 @@ Public Class DiskImage
         PdriveSource = ""
         ProtectionNames = Nothing
         CreatedAndModifiedBits = Nothing
+        GranulesPerLump = 0
+        SectorsPerGranule = 0
+        LumpTerm = ""
         SystemDisk = os.SystemDisk
         BootLoader = If(os.BootLoader, "").Trim()
         If os.Trsdos IsNot Nothing Then
             Dim t As Trs80Tool.TrsdosInfoJson = os.Trsdos
             If t.ProtectionNames IsNot Nothing AndAlso t.ProtectionNames.Count = 8 Then ProtectionNames = t.ProtectionNames.ToArray()
             CreatedAndModifiedBits = t.CreatedAndModifiedBits
+            GranulesPerLump = t.GranulesPerLump
+            SectorsPerGranule = t.SectorsPerGranule
+            LumpTerm = If(t.LumpTerm, "")
             VolumeName = If(t.DiskName, "").Trim()
             VolumeDate = If(t.DiskDate, "").Trim()
             AutoCommand = If(t.AutoCommand, "")

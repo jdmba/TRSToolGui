@@ -160,10 +160,15 @@ Public Class FilePropertiesForm
                 Ui.Across(_chkInvisible, _chkSystem))
             rows.Add(UiText.T("dlg.fileprops.attributes")) : rows.Add(attrRow)
 
-            ' What the passwords are now: trs80-tool names the ones it recognises, else gives the hash.
+            ' What the passwords are now. A file with a password shows the text of the list's Password
+            ' column; one with none says so.
             Dim updateNow As String = DiskFile.PasswordText(_file.UpdatePassword, _file.UpdatePasswordHash)
             Dim accessNow As String = If(_file.TimeStampsReplaceAccessPassword, "", DiskFile.PasswordText(_file.AccessPassword, _file.AccessPasswordHash))
-            If updateNow.Length > 0 OrElse accessNow.Length > 0 Then
+            Dim pwShown As String = PasswordDisplay.ColumnText(_file, _disk)
+            If pwShown.Length > 0 Then
+                rows.Add(UiText.T("dlg.fileprops.pwnow"))
+                rows.Add(Ui.Lbl(pwShown))
+            ElseIf updateNow.Length > 0 OrElse accessNow.Length > 0 Then
                 Dim pwText As String = UiText.T("dlg.fileprops.pwnow.update", If(updateNow.Length > 0, updateNow, "?"))
                 If Not _file.TimeStampsReplaceAccessPassword Then pwText = UiText.T("dlg.fileprops.pwnow.access", pwText, If(accessNow.Length > 0, accessNow, "?"))
                 rows.Add(UiText.T("dlg.fileprops.pwnow"))

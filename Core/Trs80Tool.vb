@@ -199,7 +199,7 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 11, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 12, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -223,6 +223,17 @@ Public Class Trs80Tool
     Public Shared ReadOnly Property DefaultExeName As String
         Get
             Return HostPlatform.ToolFileName
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' True when the probed trs80-tool reads source saved by Zeus in its own format (5.12.0 or later: asm
+    ''' assembles it, convert turns it into text, add never converts it). "help --json" does not show it, so
+    ''' the version decides. False before the probe has run.
+    ''' </summary>
+    Public ReadOnly Property ReadsZeus As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.Version IsNot Nothing AndAlso Capabilities.Version >= New Version(5, 12, 0)
         End Get
     End Property
 

@@ -307,7 +307,7 @@ Public Class AssembleForm
         _btnRun.Enabled = False
         Try
             Dim r As ToolResult = Await Program.Tool.AsmAsync(src, outFile, OptionWords())
-            Dim zeusNote As String = If(Not r.Succeeded AndAlso AsmSource.FileLooksZeusTokenized(src), UiText.T("dlg.asm.zeustokenized") & vbLf & vbLf, "")
+            Dim zeusNote As String = If(Not r.Succeeded AndAlso Not Program.Tool.ReadsZeus AndAlso AsmSource.FileLooksZeusTokenized(src), UiText.T("dlg.asm.zeustokenized") & vbLf & vbLf, "")
             _txtResult.Text = TextUtil.ForDisplay(Ui.Lf(r.CommandLine & vbLf & vbLf & zeusNote & If(r.Succeeded, If(r.StdOut.Trim().Length = 0, UiText.T("dlg.asm.nomessages"), r.StdOut), r.ErrorText)))
             If r.Succeeded AndAlso File.Exists(outFile) Then _outputPath = outFile
         Catch ex As Exception
