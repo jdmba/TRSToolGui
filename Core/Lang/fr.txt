@@ -143,7 +143,13 @@ dlg.diskprops.datadisk=Disque de données
 dlg.diskprops.bootdisk=Disque d'amorçage (pas de fichiers du DOS, mais il lance le programme ci-dessus)
 dlg.diskprops.model=Prévu pour :
 dlg.diskprops.modelvalue=Modèle {0}
-dlg.diskprops.modelguessed=Modèle {0}\s\s(supposé d'après la densité ; rien d'autre sur le disque ne le dit)
+dlg.diskprops.modelguessed=Modèle {0}\s\s(une supposition ; rien sur le disque ne le confirme)
+dlg.diskprops.bootsectors=Secteurs d'amorçage :
+dlg.diskprops.bootsectors.m1=Modèle I : {0}
+dlg.diskprops.bootsectors.m3=Modèle III : {0}
+dlg.diskprops.bootsectors.loader=un chargeur
+dlg.diskprops.bootsectors.message=pas de chargeur (un message ou d'autres octets)
+dlg.diskprops.bootsectors.fill=remplissage du formatage
 dlg.diskprops.cylinders=Cylindres :
 dlg.diskprops.sides=Faces :
 dlg.diskprops.sidesvalue={0}\s\s({1} utilisée(s) par le DOS)
@@ -276,7 +282,7 @@ btn.remove=Supprimer
 btn.browse=Parcourir...
 btn.convert=Convertir
 btn.assemble=Assembler
-filter.convertin=Fichiers TRS-80 (*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.imd;*.scp)|*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.imd;*.scp|Tous les fichiers (*.*)|*.*
+filter.convertin=Fichiers TRS-80 (*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp)|*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp|Tous les fichiers (*.*)|*.*
 filter.convertout=BASIC tokenisé (*.bas)|*.bas|BASIC texte (*.asc)|*.asc|Programme CMD (*.cmd)|*.cmd|Programme système cassette (*.3bn)|*.3bn|Image cassette (*.cas)|*.cas|Audio cassette (*.wav)|*.wav|Image de disquette DMK (*.dmk)|*.dmk|Image de disquette JV3 (*.jv3)|*.jv3|Image de disquette JV1 (*.jv1)|*.jv1|Image de disquette HFE (*.hfe)|*.hfe|Image de disquette IMD (*.imd)|*.imd|Tous les fichiers (*.*)|*.*
 filter.asmsource=Source assembleur (*.asm;*.z80;*.src;*.txt)|*.asm;*.z80;*.src;*.txt|Tous les fichiers (*.*)|*.*
 filter.asmoutput=Programme CMD (*.cmd)|*.cmd|Programme système cassette (*.3bn)|*.3bn|Image cassette (*.cas)|*.cas|Audio cassette (*.wav)|*.wav
@@ -361,7 +367,7 @@ dlg.boot.printer=Fichier de sortie imprimante (--printer, facultatif) :
 dlg.boot.pickmount=Image à monter
 dlg.boot.pickprinter=Fichier de sortie imprimante
 btn.boot=Démarrer
-filter.mountimages=Images de disque et de cassette (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.imd;*.scp;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.imd;*.scp;*.cas;*.wav|Tous les fichiers (*.*)|*.*
+filter.mountimages=Images de disque et de cassette (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav|Tous les fichiers (*.*)|*.*
 # --- File > New floppy image, and Disk > Format (CreateFloppyForm) --------
 # Left in the code on purpose: the image format names (JV1, JV3, DMK), the
 # model designations (I, III, 4), the numbers 1, 2, 35, 40 and 80, the default
@@ -862,6 +868,7 @@ disk.readonly.cassette=Les images de cassette sont en lecture seule dans ce prog
 disk.readonly.nodescribe=trs80-tool n'a pas pu décrire cette image.
 disk.readonly.cantwrite=trs80-tool ne peut pas écrire sur ce disque.
 disk.readonly.nopartitions=Cette image de disque dur n'a pas encore de partition. Affichage → Partition → Ajouter une partition en crée une.
+disk.readonly.rawharddisk=trs80-tool lit les disques durs Xenix et TRSDOS-II mais ne les modifie pas.
 # The title bar: program, file, then the DOS, the volume name and the
 # partition inside one bracket.
 win.main.open={0} - {1} - ({2})
@@ -886,7 +893,7 @@ status.readingpartition=Lecture de la partition {0}...
 # {0} is the gzipped-image pattern list, which appears twice. The patterns and
 # the | that separate them are the dialog's own structure: a translation
 # changes the descriptions and leaves the rest alone.
-filter.openimages=Images disque (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.imd;*.scp;*.hdv;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;{0}|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Disques durs HDV (*.hdv)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz|Images compressées gzip (*.gz)|{0};*.cas.gz;*.wav.gz|Tous les fichiers (*.*)|*.*
+filter.openimages=Images disque (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;{0}|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Disques durs (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Images compressées gzip (*.gz)|{0};*.cas.gz;*.wav.gz|Tous les fichiers (*.*)|*.*
 filter.allfilessuffix=|Tous les fichiers (*.*)|*.*
 # What the file list shows beside a file. "FULL" and the other protection level
 # names come from trs80-tool and stay in the code.

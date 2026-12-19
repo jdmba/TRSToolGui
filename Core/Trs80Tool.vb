@@ -199,7 +199,7 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 12, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 13, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -1081,6 +1081,20 @@ Public Class Trs80Tool
         Public Property Hidden As Boolean
     End Class
 
+    ''' <summary>A file of a Xenix file system (trs80-tool 5.13.0): its permission bits, owner and links.</summary>
+    Public Class XenixFileJson
+        Public Property OsFile As Boolean
+        Public Property Hidden As Boolean
+        ''' <summary>The permission bits in octal, four digits, such as "0755".</summary>
+        Public Property Mode As String
+        Public Property Uid As Integer
+        Public Property Gid As Integer
+        Public Property Inode As Integer
+        Public Property LinkCount As Integer
+        ''' <summary>The path the file was listed under first, when this is another name for it; else Nothing.</summary>
+        Public Property LinkName As String
+    End Class
+
     Public Class FileJson
         Public Property Name As String
         Public Property Size As Long
@@ -1099,6 +1113,8 @@ Public Class Trs80Tool
         Public Property ModelIITrsdos As GenericContainerJson
         Public Property TrsdosII As GenericContainerJson
         Public Property XenixTar As GenericContainerJson
+        ''' <summary>The file came from a Xenix file system, on a floppy or a hard disk (trs80-tool 5.13.0).</summary>
+        Public Property Xenix As XenixFileJson
         ''' <summary>The file came from an MNFS floppy (trs80-tool 5.10.0).</summary>
         Public Property Mnfs As MnfsFileJson
         ''' <summary>Only with "--deleted", and only on a deleted file (issue #63). Nothing on a live one.</summary>
@@ -1279,11 +1295,37 @@ Public Class Trs80Tool
         Public Property Guessed As Boolean
     End Class
 
+    ''' <summary>One model's boot sector in "info --json" floppy.bootPaths (trs80-tool 5.13.0).</summary>
+    Public Class BootPathInfoJson
+        ''' <summary>The sector number on cylinder 0, side 0.</summary>
+        Public Property Sector As Integer
+        ''' <summary>"single" or "double".</summary>
+        Public Property Density As String
+        ''' <summary>"loader", "message" (anything that isn't a loader) or "fill" (FORMAT's filler).</summary>
+        Public Property Kind As String
+    End Class
+
+    ''' <summary>
+    ''' "info --json" floppy.bootPaths (trs80-tool 5.13.0): the boot sector each model's ROM finds. The Model I
+    ''' reads cylinder 0 sector 0 in single density, the Model III cylinder 0 sector 1 in double density. A model
+    ''' is Nothing when the disk has no such sector. Models lists those whose boot sector is a loader.
+    ''' </summary>
+    Public Class BootPathsInfoJson
+        Public Property Models As List(Of Integer)
+        Public Property ModelI As BootPathInfoJson
+        Public Property ModelIII As BootPathInfoJson
+    End Class
+
     Public Class FloppyInfoJson
         Public Property Format As String
         Public Property Os As OsInfoJson
-        ''' <summary>Nothing from a trs80-tool older than 5.8.0, and for a disk that is neither TRSDOS-family nor Percom.</summary>
+        ''' <summary>
+        ''' Nothing from a trs80-tool older than 5.8.0, and for a disk "boot" can't run. From 5.13.0 a disk
+        ''' with no DOS has one too.
+        ''' </summary>
         Public Property Model As BootModelJson
+        ''' <summary>Nothing from a trs80-tool older than 5.13.0.</summary>
+        Public Property BootPaths As BootPathsInfoJson
         Public Property Geometry As GeometryInfoJson
     End Class
 
@@ -1300,6 +1342,16 @@ Public Class Trs80Tool
         Public Property CylinderCount As Integer
         Public Property HeadCount As Integer
         Public Property Partitions As List(Of PartitionInfoJson)
+        ''' <summary>
+        ''' The format of the image file (trs80-tool 5.13.0): "HDV", or for a Xenix or TRSDOS-II hard disk
+        ''' "RAW" (a dump of the sectors), "F48" (the 8-inch FreHD's) or "EMU" (the MFM emulator's). Nothing
+        ''' from an older trs80-tool, which reads HDV only.
+        ''' </summary>
+        Public Property Format As String
+        ''' <summary>Xenix and TRSDOS-II hard disks only: how a track's sectors are interleaved, 1 for not at all.</summary>
+        Public Property Interleave As Integer?
+        ''' <summary>Xenix and TRSDOS-II hard disks only: the file system that fills the disk, or Nothing when none was found.</summary>
+        Public Property Os As OsInfoJson
     End Class
 
     Public Class CassetteInfoJson
@@ -1933,6 +1985,7 @@ Public Class Trs80Tool
     ''' "disk --json list NAME" through the server.
     ''' </summary>
     Public Async Function ReadFileBytesAsync(imagePath As String, partition As String, trsName As String) As Task(Of Byte())
+        If IsTopLevelOnly(imagePath) Then Return Await ReadFileBytesTopLevelAsync(imagePath, trsName)
         If ServerWanted() Then
             Dim jr As ToolResult = Await DiskRunAsync(imagePath, partition, One("list", trsName), False)
             If jr.Disk IsNot Nothing Then
@@ -2372,6 +2425,7 @@ Public Class Trs80Tool
 
     ''' <summary>disk IMAGE extract NAME... --out-dir DIR [--lowercase] [--mark-damaged] → "Wrote ..." lines.</summary>
     Public Async Function DiskExtractAsync(imagePath As String, partition As String, trsNames As IEnumerable(Of String), outDir As String, lowercase As Boolean, Optional markDamaged As Boolean = False, Optional textConversion As TextConversionOut = TextConversionOut.None) As Task(Of ToolResult)
+        If IsTopLevelOnly(imagePath) Then Return Await ExtractTopLevelAsync(imagePath, trsNames, outDir, lowercase, markDamaged, False, False, textConversion)
         Dim words As New List(Of String) From {"extract"}
         words.AddRange(trsNames)
         words.Add("--out-dir")
@@ -2436,6 +2490,48 @@ Public Class Trs80Tool
         Return If(entry.Files, New List(Of FileJson))
     End Function
 
+    ' ---- images the "disk" command doesn't open ----
+    ' trs80-tool 5.13.0 reads Xenix and TRSDOS-II hard disks with its top-level "info", "dir" and "extract",
+    ' and its "disk" command refuses them ("can be read, but not opened as a disk to change"). The image
+    ' loader records such an image here, and the three file readers above go to "extract" for it.
+    Private Shared ReadOnly TopLevelOnlyImages As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+    ''' <summary>Record whether an image is one that only the top-level commands read.</summary>
+    Public Shared Sub SetTopLevelOnly(imagePath As String, topLevelOnly As Boolean)
+        If String.IsNullOrEmpty(imagePath) Then Return
+        Dim full As String = Path.GetFullPath(imagePath)
+        SyncLock TopLevelOnlyImages
+            If topLevelOnly Then TopLevelOnlyImages.Add(full) Else TopLevelOnlyImages.Remove(full)
+        End SyncLock
+    End Sub
+
+    ''' <summary>True for an image recorded by SetTopLevelOnly.</summary>
+    Public Shared Function IsTopLevelOnly(imagePath As String) As Boolean
+        If String.IsNullOrEmpty(imagePath) Then Return False
+        Dim full As String = Path.GetFullPath(imagePath)
+        SyncLock TopLevelOnlyImages
+            Return TopLevelOnlyImages.Contains(full)
+        End SyncLock
+    End Function
+
+    ''' <summary>
+    ''' The bytes of one file through "extract --json --system IMAGE NAME", which writes nothing to the host
+    ''' and gives the contents in base64. Throws when the tool reports an error or gives no contents.
+    ''' </summary>
+    Public Async Function ReadFileBytesTopLevelAsync(imagePath As String, fullName As String) As Task(Of Byte())
+        ThrowIfNoTool()
+        Dim args As New List(Of String) From {"extract", "--json", "--system", Path.GetFullPath(imagePath), fullName}
+        Dim r As ToolResult = Await RunAsync(args)
+        Dim parsed As InfilesJson(Of FilesInfileJson) = ParseJson(Of InfilesJson(Of FilesInfileJson))(r)
+        If parsed Is Nothing OrElse parsed.Infiles Is Nothing OrElse parsed.Infiles.Count = 0 Then Throw New ToolException(r)
+        Dim entry As FilesInfileJson = parsed.Infiles(0)
+        If entry.Error IsNot Nothing Then Throw New ToolException(entry.Error)
+        If entry.Files Is Nothing OrElse entry.Files.Count <> 1 OrElse entry.Files(0).Contents Is Nothing Then
+            Throw New ToolException("trs80-tool gave no contents for " & fullName & ".")
+        End If
+        Return Convert.FromBase64String(entry.Files(0).Contents)
+    End Function
+
     ''' <summary>The bytes of one deleted file, through ExtractDeletedJsonAsync. Throws when it has none.</summary>
     Public Async Function ReadDeletedFileBytesAsync(imagePath As String, selector As String, includePartial As Boolean) As Task(Of Byte())
         Dim files As List(Of FileJson) = Await ExtractDeletedJsonAsync(imagePath, New String() {selector}, False, includePartial)
@@ -2472,6 +2568,10 @@ Public Class Trs80Tool
 
     ''' <summary>disk IMAGE extract NAME --as HOSTPATH (exactly one file).</summary>
     Public Async Function DiskExtractAsAsync(imagePath As String, partition As String, trsName As String, hostPath As String) As Task(Of ToolResult)
+        If IsTopLevelOnly(imagePath) Then
+            File.WriteAllBytes(hostPath, Await ReadFileBytesTopLevelAsync(imagePath, trsName))
+            Return New ToolResult With {.ExitCode = 0}
+        End If
         Return Await DiskChainAsync(imagePath, partition, One("extract", trsName, "--as", hostPath))
     End Function
 

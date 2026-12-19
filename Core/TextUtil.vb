@@ -73,6 +73,29 @@ Public Module TextUtil
         Return If(ex.Length = 0, nm, nm & "." & ex)
     End Function
 
+    ''' <summary>
+    ''' Percom MicroDOS name rule (the same as trs80-tool's): 1 to 10 printable characters, upper case, no comma
+    ''' or quote, no space at either end. MicroDOS names have no extension part.
+    ''' </summary>
+    Public Function IsValidMicroDosName(name As String) As Boolean
+        If String.IsNullOrEmpty(name) OrElse name.Length > 10 Then Return False
+        If name <> name.Trim() Then Return False
+        Return Regex.IsMatch(name, "^[\x20-\x7E]+$") AndAlso Not Regex.IsMatch(name, "[,""a-z]")
+    End Function
+
+    ''' <summary>
+    ''' The MicroDOS name trs80-tool would make from a host file name: the part before the extension, in upper
+    ''' case, without the characters a MicroDOS name can't have, cut to ten. Returns "" if no name can be made.
+    ''' </summary>
+    Public Function MicroDosNameFromHost(hostFileName As String) As String
+        Dim base As String = Path.GetFileName(hostFileName)
+        Dim dot As Integer = base.LastIndexOf("."c)
+        Dim stem As String = If(dot > 0, base.Substring(0, dot), base)
+        Dim nm As String = Regex.Replace(stem.ToUpperInvariant(), "[^\x21-\x7E]|[,""]", "")
+        If nm.Length > 10 Then nm = nm.Substring(0, 10)
+        Return If(IsValidMicroDosName(nm), nm, "")
+    End Function
+
     ''' <summary>Host file name for a TRS-80 NAME.EXT (what trs80-tool's extract writes).</summary>
     Public Function HostNameFromTrs(trsName As String, lowercase As Boolean) As String
         Dim n As String = trsName.Replace("/"c, "."c)

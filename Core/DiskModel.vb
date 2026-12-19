@@ -29,6 +29,15 @@ Public Class DiskFile
     ''' level, such as DOCS/Letter.txt, in the file's own letter case, and that is what every command is given.
     ''' </summary>
     Public Property IsPathName As Boolean
+    ''' <summary>
+    ''' The name is one word with no extension part, kept exactly as the DOS has it (Percom MicroDOS: up to ten
+    ''' characters of almost anything, a dot or a slash included). Nothing in it is split or rewritten.
+    ''' </summary>
+    Public Property IsWholeName As Boolean
+    ''' <summary>Xenix: the permission bits in octal ("0755"), the owner as "uid/gid", and the first name of a hard link; "" elsewhere.</summary>
+    Public Property UnixMode As String = ""
+    Public Property UnixOwner As String = ""
+    Public Property UnixLinkName As String = ""
     ''' <summary>NAME.EXT without the partition directory.</summary>
     Public Property TrsName As String = ""
     Public Property BaseName As String = ""
@@ -249,7 +258,7 @@ Public Class DiskFile
     ''' <summary>The TRS-80 name in NAME/EXT form, as DOS commands show it.</summary>
     Public ReadOnly Property SlashName As String
         Get
-            If IsPathName Then Return TrsName
+            If IsPathName OrElse IsWholeName Then Return TrsName
             If Extension.Length = 0 Then Return BaseName
             Return BaseName & "/" & Extension
         End Get
@@ -258,8 +267,15 @@ Public Class DiskFile
     Public Shared Function FromJson(j As Trs80Tool.FileJson) As DiskFile
         Dim f As New DiskFile With {.FullName = If(j.Name, ""), .Size = j.Size, .ContentType = If(j.ContentType, ""), .Description = If(j.Description, ""), .DecodeError = If(j.Error, ""), .Sha256 = If(j.Sha256, "")}
         Dim slash As Integer = f.FullName.LastIndexOf("/"c)
-        If j.Mnfs IsNot Nothing Then
-            ' An MNFS floppy has folders and the path is the name. BaseName keeps the folders, so the Name column shows them.
+        If j.MicroDos IsNot Nothing Then
+            ' A MicroDOS name is one word of up to ten characters; a dot or slash in it is part of the name.
+            f.IsWholeName = True
+            f.TrsName = f.FullName
+            f.BaseName = f.FullName
+            f.Extension = ""
+            slash = -2
+        ElseIf j.Mnfs IsNot Nothing OrElse j.Xenix IsNot Nothing Then
+            ' An MNFS floppy and a Xenix file system have folders, and the path is the name. BaseName keeps the folders, so the Name column shows them.
             f.IsPathName = True
             f.TrsName = f.FullName
             Dim pathDot As Integer = f.FullName.LastIndexOf("."c)
@@ -270,8 +286,18 @@ Public Class DiskFile
                 f.BaseName = f.FullName
                 f.Extension = ""
             End If
-            f.Hidden = j.Mnfs.Hidden
-            f.IsSystem = j.Mnfs.OsFile
+            If j.Mnfs IsNot Nothing Then
+                f.Hidden = j.Mnfs.Hidden
+                f.IsSystem = j.Mnfs.OsFile
+            Else
+                f.Hidden = j.Xenix.Hidden
+                f.IsSystem = j.Xenix.OsFile
+                f.UnixMode = If(j.Xenix.Mode, "")
+                f.UnixOwner = j.Xenix.Uid.ToString(CultureInfo.InvariantCulture) & "/" & j.Xenix.Gid.ToString(CultureInfo.InvariantCulture)
+                f.UnixLinkName = If(j.Xenix.LinkName, "")
+                ' The Attributes column shows a file's protection; on Xenix that is its permission bits.
+                f.Protection = f.UnixMode
+            End If
             slash = -2
         ElseIf slash >= 0 Then
             f.PartitionDir = f.FullName.Substring(0, slash)
@@ -386,6 +412,13 @@ Public Class DiskImage
     Public Property BootModel As Integer
     ''' <summary>True when only the disk's density chose BootModel.</summary>
     Public Property BootModelGuessed As Boolean
+    ''' <summary>The boot sector each model's ROM finds, as trs80-tool 5.13.0 reports it; Nothing when it doesn't say.</summary>
+    Public Property BootPaths As Trs80Tool.BootPathsInfoJson = Nothing
+    ''' <summary>
+    ''' A Xenix or TRSDOS-II hard disk (trs80-tool 5.13.0): one file system fills it, there are no partitions,
+    ''' and trs80-tool reads it without changing it.
+    ''' </summary>
+    Public Property IsRawHardDisk As Boolean
     Public Property VolumeName As String = ""
     Public Property VolumeDate As String = ""
     Public Property AutoCommand As String = ""
@@ -489,6 +522,36 @@ Public Class DiskImage
         End Get
     End Property
 
+    ''' <summary>A Percom MicroDOS disk for the Model I, whose names are one word of up to ten characters (trs80-tool 5.13.0 writes them).</summary>
+    Public ReadOnly Property IsMicroDos As Boolean
+        Get
+            Return Not IsHardDisk AndAlso DosName.IndexOf("MicroDOS", StringComparison.OrdinalIgnoreCase) >= 0
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' The Boot sectors line of Disk properties: what each model's ROM finds on cylinder 0, such as
+    ''' "Model I: a loader; Model III: no loader". "" when trs80-tool doesn't say.
+    ''' </summary>
+    Public ReadOnly Property BootSectorsText As String
+        Get
+            If BootPaths Is Nothing Then Return ""
+            Dim parts As New List(Of String)
+            If BootPaths.ModelI IsNot Nothing Then parts.Add(UiText.T("dlg.diskprops.bootsectors.m1", BootKindText(BootPaths.ModelI.Kind)))
+            If BootPaths.ModelIII IsNot Nothing Then parts.Add(UiText.T("dlg.diskprops.bootsectors.m3", BootKindText(BootPaths.ModelIII.Kind)))
+            Return String.Join("; ", parts)
+        End Get
+    End Property
+
+    Private Shared Function BootKindText(kind As String) As String
+        Select Case If(kind, "").ToLowerInvariant()
+            Case "loader" : Return UiText.T("dlg.diskprops.bootsectors.loader")
+            Case "message" : Return UiText.T("dlg.diskprops.bootsectors.message")
+            Case "fill" : Return UiText.T("dlg.diskprops.bootsectors.fill")
+        End Select
+        Return If(kind, "")
+    End Function
+
     Public ReadOnly Property IsCpm As Boolean
         Get
             Return DosName.IndexOf("CP/M", StringComparison.OrdinalIgnoreCase) >= 0
@@ -573,7 +636,7 @@ Public Class DiskImage
     End Function
 
     Public Function FindFile(trsName As String) As DiskFile
-        Dim wanted As String = If(IsMnfs, trsName, trsName.Replace("/"c, "."c))
+        Dim wanted As String = If(IsMnfs OrElse IsMicroDos OrElse IsRawHardDisk, trsName, trsName.Replace("/"c, "."c))
         For Each f In AllFiles
             If IsHardDisk AndAlso ActivePartition IsNot Nothing AndAlso Not String.Equals(f.PartitionDir, ActivePartition.DirName, StringComparison.OrdinalIgnoreCase) Then Continue For
             If String.Equals(f.TrsName, wanted, StringComparison.OrdinalIgnoreCase) Then Return f
@@ -648,13 +711,21 @@ Public Class DiskImage
                 img.BootModel = info.Floppy.Model.Number
                 img.BootModelGuessed = info.Floppy.Model.Guessed
             End If
+            img.BootPaths = info.Floppy.BootPaths
             If info.Floppy.Os IsNot Nothing Then
                 img.DosName = If(info.Floppy.Os.Name, "")
                 img.ApplyOsInfo(info.Floppy.Os)
             End If
         ElseIf info.HardDisk IsNot Nothing Then
             img.IsHardDisk = True
-            img.ImageFormat = "HDV"
+            img.ImageFormat = If(String.IsNullOrEmpty(info.HardDisk.Format), "HDV", info.HardDisk.Format.ToUpperInvariant())
+            ' A Xenix or TRSDOS-II hard disk: no partitions, its file system is in "os", and only the
+            ' top-level commands read it.
+            img.IsRawHardDisk = img.ImageFormat <> "HDV"
+            If img.IsRawHardDisk AndAlso info.HardDisk.Os IsNot Nothing Then
+                img.DosName = If(info.HardDisk.Os.Name, "")
+                img.ApplyOsInfo(info.HardDisk.Os)
+            End If
             If info.HardDisk.Partitions IsNot Nothing Then
                 For Each p In info.HardDisk.Partitions
                     Dim dp As New DiskPartition With {.Number = p.Number, .CylinderCount = p.CylinderCount, .HeadCount = p.HeadCount, .Info = p.Os}
@@ -671,6 +742,8 @@ Public Class DiskImage
             img.ImageFormat = If(HostFiles.ImageExtension(imagePath) = ".wav", "WAV", "CAS")
             img.ReadOnlyReason = UiText.T("disk.readonly.cassette")
         End If
+
+        Trs80Tool.SetTopLevelOnly(imagePath, img.IsRawHardDisk)
 
         Dim dirJson As Trs80Tool.FilesInfileJson = Await dirTask
         If dirJson.Warnings IsNot Nothing Then
@@ -825,6 +898,12 @@ Public Class DiskImage
     ''' disk is read-only, the partitions, and what "check" finds (damage, signs of copy protection, imaging artifacts).
     ''' </summary>
     Public Async Function RefreshStatusAsync(tool As Trs80Tool) As Task
+        If IsRawHardDisk Then
+            ' "disk" doesn't open these, so there is no status to ask for.
+            WriteProtected = Nothing
+            ReadOnlyReason = UiText.T("disk.readonly.rawharddisk")
+            Return
+        End If
         Dim st As Trs80Tool.DiskStatus = Await tool.DiskStatusAsync(Path, PartitionArg, IsCpm AndAlso Not IsHardDisk)
         FreeText = ""
         FreeBytes = -1

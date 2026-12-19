@@ -1,6 +1,28 @@
 TRSToolGui — Changelog
 ======================
 
+v1.18 — December 18, 2026
+  For trs80-tool 5.13.0.
+  Xenix and TRSDOS-II hard disk images open (Tandy Model II, 12, 16 and 6000): a dump of the
+    sectors, the MFM emulator's .emu, or the 8-inch FreHD's file, usually named hard4-0.
+    trs80-tool knows them by their contents, whatever the file is called. The files are
+    listed with their folders, and they can be viewed and extracted. These disks are read
+    only: nothing on them can be changed.
+  Xenix file-system floppies for the Model 16 and 6000 list their files, folders included.
+    The Attributes column shows each file's permission bits, 0755 for example.
+  HxC MFM floppy images (.mfm) open. They are read only; Save image as writes one out as
+    DMK, JV1, JV3, HFE or IMD.
+  Percom MicroDOS disks for the Model I can be changed: Add, Delete and Rename. A MicroDOS
+    name is one word of up to ten characters with no extension, so a file added from the
+    host takes the part of its name before the dot, and Rename takes the name as typed, in
+    upper case. Percom OS/80 III disks list their files and stay read only.
+  Disk properties has a Boot sectors line: what the Model I's ROM and the Model III's ROM
+    each find on cylinder 0, a loader, no loader, or format filler. A disk with a loader
+    for both models is built to boot either machine.
+  Disk properties names the model for a disk with no DOS too, a self-booting game for
+    example. When only a default chose the model, the line says it is a guess.
+  File > Open lists .mfm and .emu, and has one Hard disks entry for .hdv and .emu.
+
 v1.17 — December 15, 2026
   For trs80-tool 5.12.0.
   Tools > Assemble showed nothing but the command line when trs80-tool's error messages quoted

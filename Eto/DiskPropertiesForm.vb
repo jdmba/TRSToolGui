@@ -116,6 +116,9 @@ Public Class DiskPropertiesForm
         If _disk.BootModelName.Length > 0 Then
             v.Add(UiText.T("dlg.diskprops.model")) : v.Add(Ui.Lbl(UiText.T(If(_disk.BootModelGuessed, "dlg.diskprops.modelguessed", "dlg.diskprops.modelvalue"), _disk.BootModelName)))
         End If
+        If _disk.BootSectorsText.Length > 0 Then
+            v.Add(UiText.T("dlg.diskprops.bootsectors")) : v.Add(Ui.Lbl(_disk.BootSectorsText))
+        End If
         If _disk.Geometry IsNot Nothing Then
             v.Add(UiText.T("dlg.diskprops.cylinders")) : v.Add(Ui.Lbl(_disk.Geometry.CylinderCount.ToString(CultureInfo.InvariantCulture)))
             v.Add(UiText.T("dlg.diskprops.sides")) : v.Add(Ui.Lbl(If(_disk.AllocationSides > 0 AndAlso _disk.AllocationSides < _disk.Geometry.SideCount, UiText.T("dlg.diskprops.sidesvalue", _disk.Geometry.SideCount.ToString(CultureInfo.InvariantCulture), _disk.AllocationSides.ToString(CultureInfo.InvariantCulture)), _disk.Geometry.SideCount.ToString(CultureInfo.InvariantCulture))))

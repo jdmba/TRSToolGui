@@ -111,7 +111,7 @@ Public Class ConvertFileForm
                 Case ".3bn", ".cas" : suggest = ".cmd"
                 Case ".wav" : suggest = ".cas"
                 Case ".rom", ".bin", ".hex" : suggest = ".cmd"
-                Case ".jv1", ".jv3", ".dsk", ".hfe", ".imd", ".scp" : suggest = ".dmk"
+                Case ".jv1", ".jv3", ".dsk", ".hfe", ".mfm", ".imd", ".scp" : suggest = ".dmk"
                 Case ".dmk" : suggest = ".jv3"
             End Select
             If suggest IsNot Nothing Then _txtOut.Text = Path.ChangeExtension(first, suggest)

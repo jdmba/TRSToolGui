@@ -143,7 +143,13 @@ dlg.diskprops.datadisk=Data disk
 dlg.diskprops.bootdisk=Boot disk (no DOS files on it, but it boots the program above)
 dlg.diskprops.model=Made for:
 dlg.diskprops.modelvalue=Model {0}
-dlg.diskprops.modelguessed=Model {0}\s\s(a guess from the density; nothing else on the disk says)
+dlg.diskprops.modelguessed=Model {0}\s\s(a guess; nothing on the disk settles it)
+dlg.diskprops.bootsectors=Boot sectors:
+dlg.diskprops.bootsectors.m1=Model I: {0}
+dlg.diskprops.bootsectors.m3=Model III: {0}
+dlg.diskprops.bootsectors.loader=a loader
+dlg.diskprops.bootsectors.message=no loader (a message or other bytes)
+dlg.diskprops.bootsectors.fill=format filler
 dlg.diskprops.cylinders=Cylinders:
 dlg.diskprops.sides=Sides:
 dlg.diskprops.sidesvalue={0}\s\s({1} used by the DOS)
@@ -276,7 +282,7 @@ btn.remove=Remove
 btn.browse=Browse...
 btn.convert=Convert
 btn.assemble=Assemble
-filter.convertin=TRS-80 files (*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.imd;*.scp)|*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.imd;*.scp|All files (*.*)|*.*
+filter.convertin=TRS-80 files (*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp)|*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp|All files (*.*)|*.*
 filter.convertout=BASIC tokenized (*.bas)|*.bas|BASIC text (*.asc)|*.asc|CMD program (*.cmd)|*.cmd|Cassette system program (*.3bn)|*.3bn|Cassette image (*.cas)|*.cas|Cassette audio (*.wav)|*.wav|DMK floppy image (*.dmk)|*.dmk|JV3 floppy image (*.jv3)|*.jv3|JV1 floppy image (*.jv1)|*.jv1|HFE floppy image (*.hfe)|*.hfe|IMD floppy image (*.imd)|*.imd|All files (*.*)|*.*
 filter.asmsource=Assembler source (*.asm;*.z80;*.src;*.txt)|*.asm;*.z80;*.src;*.txt|All files (*.*)|*.*
 filter.asmoutput=CMD program (*.cmd)|*.cmd|Cassette system program (*.3bn)|*.3bn|Cassette image (*.cas)|*.cas|Cassette audio (*.wav)|*.wav
@@ -361,7 +367,7 @@ dlg.boot.printer=Printer output file (--printer, optional):
 dlg.boot.pickmount=Image to mount
 dlg.boot.pickprinter=Printer output file
 btn.boot=Boot
-filter.mountimages=Disk and cassette images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.imd;*.scp;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.imd;*.scp;*.cas;*.wav|All files (*.*)|*.*
+filter.mountimages=Disk and cassette images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav|All files (*.*)|*.*
 # --- File > New floppy image, and Disk > Format (CreateFloppyForm) --------
 # Left in the code on purpose: the image format names (JV1, JV3, DMK), the
 # model designations (I, III, 4), the numbers 1, 2, 35, 40 and 80, the default
@@ -862,6 +868,7 @@ disk.readonly.cassette=Cassette images are read-only in this program.
 disk.readonly.nodescribe=trs80-tool could not describe this image.
 disk.readonly.cantwrite=trs80-tool can't write to this disk.
 disk.readonly.nopartitions=This hard disk image has no partitions yet. View → Partition → Add a partition makes one.
+disk.readonly.rawharddisk=trs80-tool reads Xenix and TRSDOS-II hard disks but doesn't change them.
 # The title bar: program, file, then the DOS, the volume name and the
 # partition inside one bracket.
 win.main.open={0} - {1} - ({2})
@@ -886,7 +893,7 @@ status.readingpartition=Reading partition {0}...
 # {0} is the gzipped-image pattern list, which appears twice. The patterns and
 # the | that separate them are the dialog's own structure: a translation
 # changes the descriptions and leaves the rest alone.
-filter.openimages=Disk images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.imd;*.scp;*.hdv;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;{0}|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|HDV hard disks (*.hdv)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz|Gzipped images (*.gz)|{0};*.cas.gz;*.wav.gz|All files (*.*)|*.*
+filter.openimages=Disk images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;{0}|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Hard disks (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Gzipped images (*.gz)|{0};*.cas.gz;*.wav.gz|All files (*.*)|*.*
 filter.allfilessuffix=|All files (*.*)|*.*
 # What the file list shows beside a file. "FULL" and the other protection level
 # names come from trs80-tool and stay in the code.

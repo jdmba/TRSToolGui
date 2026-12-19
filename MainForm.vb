@@ -982,7 +982,7 @@ Public Class MainForm
         Using dlg As New OpenFileDialog()
             dlg.Title = UiText.T("caption.openvirtualdisk")
             ' trs80-tool 5.2.0 opens gzipped images (game.dmk.gz, big.hdv.gz) like any other.
-            Const gzImages As String = "*.dsk.gz;*.dmk.gz;*.jv1.gz;*.jv3.gz;*.hfe.gz;*.imd.gz;*.scp.gz;*.hdv.gz"
+            Const gzImages As String = "*.dsk.gz;*.dmk.gz;*.jv1.gz;*.jv3.gz;*.hfe.gz;*.mfm.gz;*.imd.gz;*.scp.gz;*.hdv.gz;*.emu.gz"
             dlg.Filter = UiText.T("filter.openimages", gzImages)
             dlg.CheckFileExists = True
             If dlg.ShowDialog(Me) = DialogResult.OK Then Await OpenImageAsync(dlg.FileName)
@@ -998,7 +998,7 @@ Public Class MainForm
         If _busy Then Return
         Using dlg As New OpenFileDialog()
             dlg.Title = UiText.T("caption.openvirtualdisk")
-            Const gzImages As String = "*.dsk.gz;*.dmk.gz;*.jv1.gz;*.jv3.gz;*.hfe.gz;*.imd.gz;*.scp.gz;*.hdv.gz"
+            Const gzImages As String = "*.dsk.gz;*.dmk.gz;*.jv1.gz;*.jv3.gz;*.hfe.gz;*.mfm.gz;*.imd.gz;*.scp.gz;*.hdv.gz;*.emu.gz"
             dlg.Filter = UiText.T("filter.openimages", gzImages)
             dlg.CheckFileExists = True
             If dlg.ShowDialog(Me) <> DialogResult.OK Then Return
@@ -1536,7 +1536,7 @@ Public Class MainForm
     Private Async Function OfferAddToDiskAsync(produced As String) As Task
         If produced Is Nothing OrElse _disk Is Nothing OrElse Not _disk.IsWritable OrElse Not File.Exists(produced) Then Return
         Dim ext As String = Path.GetExtension(produced).ToLowerInvariant()
-        If ext = ".dmk" OrElse ext = ".jv1" OrElse ext = ".jv3" OrElse ext = ".hfe" OrElse ext = ".imd" OrElse ext = ".wav" Then Return
+        If ext = ".dmk" OrElse ext = ".jv1" OrElse ext = ".jv3" OrElse ext = ".hfe" OrElse ext = ".mfm" OrElse ext = ".imd" OrElse ext = ".wav" Then Return
         If MessageBox.Show(Me, UiText.T("msg.offeradd", Path.GetFileName(produced), Path.GetFileName(_disk.Path)), Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes Then
             Await AddHostFilesAsync(New String() {produced})
         End If
@@ -1766,9 +1766,9 @@ Public Class MainForm
         Dim sel As List(Of DiskFile) = SelectedFiles()
         If sel.Count <> 1 Then Return
         Dim f As DiskFile = sel(0)
-        Using dlg As New RenameForm(UiText.T("dlg.renamefile.title"), UiText.T(If(f.IsPathName, "dlg.renamefile.pathprompt", "dlg.renamefile.prompt")), f.SlashName, Nothing, f.IsPathName)
+        Using dlg As New RenameForm(UiText.T("dlg.renamefile.title"), UiText.T(If(f.IsPathName, "dlg.renamefile.pathprompt", "dlg.renamefile.prompt")), f.SlashName, Nothing, f.IsPathName OrElse f.IsWholeName)
             If dlg.ShowDialog(Me) <> DialogResult.OK Then Return
-            Dim newName As String = If(f.IsPathName, dlg.ResultName, TextUtil.NormalizeTrsName(dlg.ResultName))
+            Dim newName As String = If(f.IsPathName, dlg.ResultName, If(f.IsWholeName, dlg.ResultName.Trim().ToUpperInvariant(), TextUtil.NormalizeTrsName(dlg.ResultName)))
             If newName Is Nothing OrElse String.Equals(newName, f.TrsName, If(f.IsPathName, StringComparison.Ordinal, StringComparison.OrdinalIgnoreCase)) Then Return
             SetBusy(True, UiText.T("status.renaming"))
             Try
@@ -1920,10 +1920,22 @@ Public Class MainForm
                 trsName = sourceName
                 needsRename = False
             End If
+            ' A MicroDOS disk (written by trs80-tool 5.13.0) has names of one word, up to ten characters, with no extension.
+            Dim microDos As Boolean = _disk.IsMicroDos
+            If microDos Then
+                trsName = TextUtil.MicroDosNameFromHost(sourceName)
+                needsRename = trsName.Length = 0
+                mnfs = True     ' from here on: show and compare the name as it is, with no "/" for "."
+            End If
             If needsRename Then
-                Using dlg As New RenameForm(UiText.T("dlg.renamefile.title"), UiText.T("dlg.renamefile.newprompt"), If(trsName.Length = 0, "", If(mnfs, trsName, trsName.Replace(".", "/"))), UiText.TCrLf("msg.add.invalidname", sourceName))
+                Using dlg As New RenameForm(UiText.T("dlg.renamefile.title"), UiText.T("dlg.renamefile.newprompt"), If(trsName.Length = 0, "", If(mnfs, trsName, trsName.Replace(".", "/"))), UiText.TCrLf("msg.add.invalidname", sourceName), microDos)
                     If dlg.ShowDialog(Me) <> DialogResult.OK Then Continue For
-                    trsName = TextUtil.NormalizeTrsName(dlg.ResultName)
+                    If microDos Then
+                        Dim typed As String = dlg.ResultName.Trim().ToUpperInvariant()
+                        trsName = If(TextUtil.IsValidMicroDosName(typed), typed, Nothing)
+                    Else
+                        trsName = TextUtil.NormalizeTrsName(dlg.ResultName)
+                    End If
                     If trsName Is Nothing Then
                         MessageBox.Show(Me, UiText.T("msg.add.badnameskip", dlg.ResultName, fi.Name), Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning)
                         Continue For
@@ -1967,7 +1979,7 @@ Public Class MainForm
                 End If
             End If
             ' trs80-tool derives the name from the host name; force ours whenever it differs (or we renamed a temp copy).
-            If needsRename OrElse Not String.Equals(item.HostPath, fi.FullName, StringComparison.Ordinal) OrElse Not String.Equals(TextUtil.TrsNameFromHost(Path.GetFileName(item.HostPath)), trsName, StringComparison.Ordinal) Then
+            If microDos OrElse needsRename OrElse Not String.Equals(item.HostPath, fi.FullName, StringComparison.Ordinal) OrElse Not String.Equals(TextUtil.TrsNameFromHost(Path.GetFileName(item.HostPath)), trsName, StringComparison.Ordinal) Then
                 item.AsName = trsName
             End If
             If s.UseHostDateOnAdd AndAlso _disk.IsTrsdosFamily Then item.DateYmd = fi.LastWriteTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)

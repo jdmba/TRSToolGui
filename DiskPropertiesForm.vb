@@ -141,6 +141,9 @@ Public Class DiskPropertiesForm
         If _disk.BootModelName.Length > 0 Then
             AddStatic(grp1, gy, UiText.T("dlg.diskprops.model"), UiText.T(If(_disk.BootModelGuessed, "dlg.diskprops.modelguessed", "dlg.diskprops.modelvalue"), _disk.BootModelName)) : gy += 22
         End If
+        If _disk.BootSectorsText.Length > 0 Then
+            AddStatic(grp1, gy, UiText.T("dlg.diskprops.bootsectors"), _disk.BootSectorsText) : gy += 22
+        End If
         If _disk.Geometry IsNot Nothing Then
             AddStatic(grp1, gy, UiText.T("dlg.diskprops.cylinders"), _disk.Geometry.CylinderCount.ToString(CultureInfo.InvariantCulture)) : gy += 22
             AddStatic(grp1, gy, UiText.T("dlg.diskprops.sides"), If(_disk.AllocationSides > 0 AndAlso _disk.AllocationSides < _disk.Geometry.SideCount, UiText.T("dlg.diskprops.sidesvalue", _disk.Geometry.SideCount.ToString(CultureInfo.InvariantCulture), _disk.AllocationSides.ToString(CultureInfo.InvariantCulture)), _disk.Geometry.SideCount.ToString(CultureInfo.InvariantCulture))) : gy += 22
