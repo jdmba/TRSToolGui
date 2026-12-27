@@ -199,7 +199,7 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 13, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 14, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -2066,6 +2066,18 @@ Public Class Trs80Tool
         Dim args As New List(Of String) From {"convert"}
         If optionWords IsNot Nothing Then args.AddRange(optionWords)
         args.AddRange(inFiles)
+        args.Add(outFile)
+        Return Await RunAsync(args)
+    End Function
+
+    ''' <summary>
+    ''' text IN OUT with an option word (--cr, --crlf or --lf; none = this computer's line ends): copies a text file
+    ''' with its line ends converted (trs80-tool 5.14.0). OUT may be IN. Not thrown; check Succeeded.
+    ''' </summary>
+    Public Async Function TextFileAsync(inFile As String, outFile As String, optionWords As IEnumerable(Of String)) As Task(Of ToolResult)
+        Dim args As New List(Of String) From {"text"}
+        If optionWords IsNot Nothing Then args.AddRange(optionWords)
+        args.Add(inFile)
         args.Add(outFile)
         Return Await RunAsync(args)
     End Function

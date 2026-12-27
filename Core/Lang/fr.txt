@@ -244,7 +244,7 @@ dlg.multiprops.differhint=Les fichiers diffèrent là où une case est grisée. 
 # so they stay in the code. Only item 0, which is never sent, is text.
 dlg.convert.title=Convertir des fichiers (trs80-tool convert)
 dlg.convert.inputs=Fichiers d'entrée — plusieurs entrées sont réunies en une seule sortie CAS/WAV :
-dlg.convert.output=Fichier de sortie (l'extension détermine la conversion : .bas .asc .cmd .3bn .cas .wav .dmk .jv1 .jv3 .hfe .imd) :
+dlg.convert.output=Fichier de sortie (l'extension détermine la conversion : .bas .asc .txt .cmd .3bn .cas .wav .dmk .jv1 .jv3 .hfe .imd) :
 dlg.convert.baud=Débit cassette (--baud, CAS/WAV) :
 dlg.convert.bauddefault=par défaut
 dlg.convert.start=Adresse de départ (--start, hexadécimal ou auto ; ROM/BIN → CMD/3BN) :
@@ -282,10 +282,26 @@ btn.remove=Supprimer
 btn.browse=Parcourir...
 btn.convert=Convertir
 btn.assemble=Assembler
-filter.convertin=Fichiers TRS-80 (*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp)|*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp|Tous les fichiers (*.*)|*.*
-filter.convertout=BASIC tokenisé (*.bas)|*.bas|BASIC texte (*.asc)|*.asc|Programme CMD (*.cmd)|*.cmd|Programme système cassette (*.3bn)|*.3bn|Image cassette (*.cas)|*.cas|Audio cassette (*.wav)|*.wav|Image de disquette DMK (*.dmk)|*.dmk|Image de disquette JV3 (*.jv3)|*.jv3|Image de disquette JV1 (*.jv1)|*.jv1|Image de disquette HFE (*.hfe)|*.hfe|Image de disquette IMD (*.imd)|*.imd|Tous les fichiers (*.*)|*.*
+filter.convertin=Fichiers TRS-80 (*.bas;*.asc;*.txt;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp)|*.bas;*.asc;*.txt;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp|Tous les fichiers (*.*)|*.*
+filter.convertout=BASIC tokenisé (*.bas)|*.bas|BASIC texte (*.asc)|*.asc|Texte BASIC ou source (*.txt)|*.txt|Programme CMD (*.cmd)|*.cmd|Programme système cassette (*.3bn)|*.3bn|Image cassette (*.cas)|*.cas|Audio cassette (*.wav)|*.wav|Image de disquette DMK (*.dmk)|*.dmk|Image de disquette JV3 (*.jv3)|*.jv3|Image de disquette JV1 (*.jv1)|*.jv1|Image de disquette HFE (*.hfe)|*.hfe|Image de disquette IMD (*.imd)|*.imd|Tous les fichiers (*.*)|*.*
 filter.asmsource=Source assembleur (*.asm;*.z80;*.src;*.txt)|*.asm;*.z80;*.src;*.txt|Tous les fichiers (*.*)|*.*
 filter.asmoutput=Programme CMD (*.cmd)|*.cmd|Programme système cassette (*.3bn)|*.3bn|Image cassette (*.cas)|*.cas|Audio cassette (*.wav)|*.wav
+# --- Tools > Convert line ends of a text file (HostToolForms) ---------------
+# CR, CR/LF and LF are the names of the line ends themselves and stay as they are.
+dlg.ends.title=Convertir les fins de ligne d'un fichier texte (trs80-tool text)
+dlg.ends.input=Fichier texte, quelles que soient ses fins de ligne :
+dlg.ends.output=Fichier de sortie (ce peut être le même fichier) :
+dlg.ends.ends=Fins de ligne à écrire :
+dlg.ends.host=Celles de cet ordinateur (CR/LF sous Windows, LF ailleurs)
+dlg.ends.cr=CR, comme sur le TRS-80 (--cr)
+dlg.ends.crlf=CR/LF (--crlf)
+dlg.ends.lf=LF (--lf)
+dlg.ends.pickinput=Fichier texte à convertir
+dlg.ends.pickoutput=Fichier de sortie
+dlg.ends.noinput=Choisissez un fichier texte existant.
+dlg.ends.nooutput=Indiquez un fichier de sortie.
+dlg.ends.replace={0} existe déjà. Le remplacer ?
+filter.endsinput=Fichiers texte (*.txt;*.asc;*.asm;*.src;*.bas)|*.txt;*.asc;*.asm;*.src;*.bas|Tous les fichiers (*.*)|*.*
 # --- The text report window (TextReportForm: granule map, sectors, hexdump) ---
 btn.copyclipboard=Copier dans le presse-papiers
 btn.saveas=Enregistrer sous...
@@ -780,6 +796,7 @@ msg.place.confirm=Écrire {0} sur les secteurs de {1}, à partir de {2} ?\n\nCel
 msg.place.force=trs80-tool a refusé :\n\n{0}\n\nÉcrire quand même (--force) ?
 menu.tools=&Outils
 menu.tools.convert=&Convertir des fichiers...
+menu.tools.lineends=&Fins de ligne d'un fichier texte...
 menu.tools.assemble=&Assembler...
 menu.tools.hexdump=&Vidage hexadécimal d'un fichier...
 menu.tools.disasm=&Désassembler un fichier...

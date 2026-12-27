@@ -38,7 +38,7 @@ Public Class MainForm
     ''' <summary>View > Show deleted files and Edit > Unkill: shown only when trs80-tool has "--deleted" (issue #63).</summary>
     Private _miDeleted As CheckMenuItem
     Private _miUnkill As ButtonMenuItem
-    Private _miSectorMap, _miGranuleMap, _miCheckRepair, _miFormat, _miTrim, _miBoot, _miShell, _miDmkInfo, _miRunEmpty, _miCpmFormat As ButtonMenuItem
+    Private _miSectorMap, _miGranuleMap, _miCheckRepair, _miFormat, _miTrim, _miBoot, _miShell, _miDmkInfo, _miRunEmpty, _miCpmFormat, _miLineEnds As ButtonMenuItem
     Private _miTrackHex As ButtonMenuItem
     Private _miImport, _miNewFolder, _miRemoveFolder, _miPlace As ButtonMenuItem
     Private _cxPreview, _cxExtract, _cxDelete, _cxRename, _cxProps, _cxConvert, _cxUnkill As ButtonMenuItem
@@ -168,6 +168,9 @@ Public Class MainForm
 
         Dim mTools As New ButtonMenuItem With {.Text = UiText.T("menu.tools")}
         mTools.Items.Add(MakeItem(UiText.T("menu.tools.convert"), Keys.None, Sub() OnConvertFiles(Nothing)))
+        ' "text" is trs80-tool 5.14.0's.
+        _miLineEnds = MakeItem(UiText.T("menu.tools.lineends"), Keys.None, AddressOf OnLineEnds)
+        mTools.Items.Add(_miLineEnds)
         mTools.Items.Add(MakeItem(UiText.T("menu.tools.assemble"), Keys.None, AddressOf OnAssemble))
         mTools.Items.Add(New SeparatorMenuItem())
         mTools.Items.Add(MakeItem(UiText.T("menu.tools.hexdump"), Keys.None, AddressOf OnHexdumpFile))
@@ -687,6 +690,7 @@ Public Class MainForm
         _miBoot.Enabled = floppy AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
         _miShell.Enabled = isOpen AndAlso Not _disk.IsCassette AndAlso Not ConsoleRunning()
         _miRunEmpty.Enabled = Not ConsoleRunning() AndAlso EngineHasTop("run")
+        _miLineEnds.Enabled = EngineHasTop("text")
         If _cmdCopy IsNot Nothing Then
             _cmdCopy.Enabled = _miCopy.Enabled
             _cmdPaste.Enabled = _miPaste.Enabled
@@ -1567,6 +1571,14 @@ Public Class MainForm
     Private Async Sub OnConvertFiles(initialInputs As IEnumerable(Of String))
         If _busy Then Return
         Dim dlg As New ConvertFileForm(initialInputs)
+        dlg.ShowModal(Me)
+        Await OfferAddToDiskAsync(dlg.OutputPath)
+    End Sub
+
+    ''' <summary>Tools → Convert line ends: trs80-tool text on a host file; afterwards offer to add the result to the open disk.</summary>
+    Private Async Sub OnLineEnds()
+        If _busy Then Return
+        Dim dlg As New LineEndsForm()
         dlg.ShowModal(Me)
         Await OfferAddToDiskAsync(dlg.OutputPath)
     End Sub

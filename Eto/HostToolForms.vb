@@ -4,8 +4,8 @@
 '  SPDX-License-Identifier: MIT   (full text: Help\License.txt)
 '
 '  HostToolForms.vb — dialogs of the Eto.Forms program for trs80-tool's
-'  commands on host files: ConvertFileForm ("trs80-tool convert") and
-'  AssembleForm ("trs80-tool asm"). Each shows the tool's own output and
+'  commands on host files: ConvertFileForm ("trs80-tool convert"),
+'  LineEndsForm ("trs80-tool text") and AssembleForm ("trs80-tool asm"). Each shows the tool's own output and
 '  remembers the file it produced, so the main window can offer to add it to
 '  the open disk.
 ' ============================================================================
@@ -155,6 +155,111 @@ Public Class ConvertFileForm
         _btnRun.Enabled = False
         Try
             Dim r As ToolResult = Await Program.Tool.ConvertFilesAsync(inputs, outFile, OptionWords())
+            _txtResult.Text = Ui.Lf(r.CommandLine & vbLf & vbLf & If(r.Succeeded, r.StdOut, r.ErrorText))
+            If r.Succeeded AndAlso File.Exists(outFile) Then _outputPath = outFile
+        Catch ex As Exception
+            _txtResult.Text = ex.Message
+        Finally
+            _btnRun.Enabled = True
+        End Try
+    End Function
+End Class
+
+''' <summary>
+''' Tools → Convert line ends: trs80-tool text IN OUT [--cr | --crlf | --lf] (trs80-tool 5.14.0). The input may
+''' have any line ends, and the output may be the input file.
+''' </summary>
+Public Class LineEndsForm
+    Inherits Dialog
+
+    Private ReadOnly _txtIn As New TextBox With {.Width = 560}
+    Private ReadOnly _txtOut As New TextBox With {.Width = 560}
+    Private ReadOnly _cmbEnds As New DropDown With {.Width = 420}
+    Private ReadOnly _txtResult As TextArea
+    Private ReadOnly _btnRun As New Button With {.Text = UiText.T("btn.convert")}
+    Private ReadOnly _btnClose As New Button With {.Text = UiText.T("btn.close")}
+    Private _outputPath As String = Nothing
+    ''' <summary>An output path already agreed to: the save dialog asked about replacing it, or this window did.</summary>
+    Private _agreedOut As String = ""
+
+    Public Sub New()
+        Title = UiText.T("dlg.ends.title")
+        Resizable = True
+        ClientSize = New Size(720, 400)
+        MinimumSize = New Size(600, 340)
+        Padding = New Padding(Ui.Margin)
+        ' The order is OptionWords': no flag, --cr, --crlf, --lf.
+        For Each item In New String() {UiText.T("dlg.ends.host"), UiText.T("dlg.ends.cr"), UiText.T("dlg.ends.crlf"), UiText.T("dlg.ends.lf")}
+            _cmbEnds.Items.Add(item)
+        Next
+        _cmbEnds.SelectedIndex = 0
+        _txtResult = Ui.ReportBox("", 9.0F)
+        AddHandler _btnRun.Click, Async Sub() Await RunAsync()
+        AddHandler _btnClose.Click, Sub() Close()
+        Dim inRow As New TableLayout With {.Spacing = New Size(Ui.Gap, Ui.Gap)}
+        inRow.Rows.Add(New TableRow(New TableCell(_txtIn, True), New TableCell(Ui.Btn(UiText.T("btn.browse"), AddressOf BrowseInput))))
+        Dim outRow As New TableLayout With {.Spacing = New Size(Ui.Gap, Ui.Gap)}
+        outRow.Rows.Add(New TableRow(New TableCell(_txtOut, True), New TableCell(Ui.Btn(UiText.T("btn.browse"), AddressOf BrowseOutput))))
+        Content = Ui.Down(_txtResult,
+                          Ui.Lbl(UiText.T("dlg.ends.input")), inRow,
+                          Ui.Lbl(UiText.T("dlg.ends.output")), outRow,
+                          Ui.Fields(UiText.T("dlg.ends.ends"), Ui.Across(_cmbEnds)),
+                          Ui.Lbl(UiText.T("msg.engineoutput")),
+                          _txtResult,
+                          Ui.Across(Nothing, _btnRun, _btnClose))
+        AbortButton = _btnClose
+    End Sub
+
+    ''' <summary>The last output written successfully, or Nothing.</summary>
+    Public ReadOnly Property OutputPath As String
+        Get
+            Return _outputPath
+        End Get
+    End Property
+
+    Private Sub BrowseInput()
+        Dim chosen As String = Ui.PickFile(Me, UiText.T("dlg.ends.pickinput"), UiText.T("filter.endsinput"))
+        If chosen Is Nothing Then Return
+        _txtIn.Text = chosen
+        If _txtOut.Text.Trim().Length = 0 Then _txtOut.Text = HostFiles.WithSuffix(chosen, "-converted")
+    End Sub
+
+    Private Sub BrowseOutput()
+        Dim chosen As String = Ui.PickSave(Me, UiText.T("dlg.ends.pickoutput"), UiText.T("filter.endsinput"),
+                                           If(_txtOut.Text.Trim().Length > 0, _txtOut.Text.Trim(), Nothing))
+        If chosen Is Nothing Then Return
+        _txtOut.Text = chosen
+        _agreedOut = chosen
+    End Sub
+
+    Public Function OptionWords() As List(Of String)
+        Dim w As New List(Of String)
+        Select Case _cmbEnds.SelectedIndex
+            Case 1 : w.Add("--cr")
+            Case 2 : w.Add("--crlf")
+            Case 3 : w.Add("--lf")
+        End Select
+        Return w
+    End Function
+
+    Private Async Function RunAsync() As Task
+        Dim inFile As String = _txtIn.Text.Trim()
+        Dim outFile As String = _txtOut.Text.Trim()
+        If inFile.Length = 0 OrElse Not File.Exists(inFile) Then
+            Ui.Warn(Me, UiText.T("dlg.ends.noinput"), UiText.T("btn.convert"))
+            Return
+        End If
+        If outFile.Length = 0 Then
+            Ui.Warn(Me, UiText.T("dlg.ends.nooutput"), UiText.T("btn.convert"))
+            Return
+        End If
+        If File.Exists(outFile) AndAlso Not String.Equals(outFile, _agreedOut, StringComparison.Ordinal) Then
+            If Not Ui.Ask(Me, UiText.T("dlg.ends.replace", outFile), UiText.T("btn.convert")) Then Return
+        End If
+        _agreedOut = outFile
+        _btnRun.Enabled = False
+        Try
+            Dim r As ToolResult = Await Program.Tool.TextFileAsync(inFile, outFile, OptionWords())
             _txtResult.Text = Ui.Lf(r.CommandLine & vbLf & vbLf & If(r.Succeeded, r.StdOut, r.ErrorText))
             If r.Succeeded AndAlso File.Exists(outFile) Then _outputPath = outFile
         Catch ex As Exception

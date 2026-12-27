@@ -37,7 +37,7 @@ Public Class MainForm
     Private _miClose, _miDiskProps, _miCopy, _miPaste, _miAdd, _miExtract, _miSelectAll, _miInvert As ToolStripMenuItem
     Private _miInvisible, _miSystem, _miPartition, _miRefresh As ToolStripMenuItem
     Private _miRecent, _miSaveAs, _miNewHardDisk As ToolStripMenuItem
-    Private _miSectorMap, _miGranuleMap, _miCheckRepair, _miFormat, _miTrim, _miBoot, _miShell, _miDmkInfo, _miRunEmpty, _miCpmFormat As ToolStripMenuItem
+    Private _miSectorMap, _miGranuleMap, _miCheckRepair, _miFormat, _miTrim, _miBoot, _miShell, _miDmkInfo, _miRunEmpty, _miCpmFormat, _miLineEnds As ToolStripMenuItem
     Private _miTrackHex As ToolStripMenuItem
     Private _miImport, _miNewFolder, _miRemoveFolder, _miPlace As ToolStripMenuItem
     ''' <summary>View > Show deleted files and Edit > Unkill: shown only when trs80-tool has "--deleted" (issue #63).</summary>
@@ -148,6 +148,9 @@ Public Class MainForm
 
         Dim mTools As New ToolStripMenuItem(UiText.T("menu.tools"))
         mTools.DropDownItems.Add(MakeItem(UiText.T("menu.tools.convert"), Keys.None, Sub() OnConvertFiles(Nothing)))
+        ' "text" is trs80-tool 5.14.0's.
+        _miLineEnds = MakeItem(UiText.T("menu.tools.lineends"), Keys.None, AddressOf OnLineEnds)
+        mTools.DropDownItems.Add(_miLineEnds)
         mTools.DropDownItems.Add(MakeItem(UiText.T("menu.tools.assemble"), Keys.None, AddressOf OnAssemble))
         mTools.DropDownItems.Add(New ToolStripSeparator())
         mTools.DropDownItems.Add(MakeItem(UiText.T("menu.tools.hexdump"), Keys.None, AddressOf OnHexdumpFile))
@@ -577,6 +580,7 @@ Public Class MainForm
         _miBoot.Enabled = floppy AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
         _miShell.Enabled = isOpen AndAlso Not _disk.IsCassette AndAlso Not ConsoleRunning()
         _miRunEmpty.Enabled = Not ConsoleRunning() AndAlso EngineHasTop("run")
+        _miLineEnds.Enabled = EngineHasTop("text")
     End Sub
 
     ''' <summary>True unless the engine probe ran and its disk --help lacks the sub-command.</summary>
@@ -1498,6 +1502,17 @@ Public Class MainForm
         If _busy Then Return
         Dim produced As String = Nothing
         Using dlg As New ConvertFileForm(initialInputs)
+            dlg.ShowDialog(Me)
+            produced = dlg.OutputPath
+        End Using
+        Await OfferAddToDiskAsync(produced)
+    End Sub
+
+    ''' <summary>Tools → Convert line ends: trs80-tool text on a host file; afterwards offer to add the result to the open disk.</summary>
+    Private Async Sub OnLineEnds()
+        If _busy Then Return
+        Dim produced As String = Nothing
+        Using dlg As New LineEndsForm()
             dlg.ShowDialog(Me)
             produced = dlg.OutputPath
         End Using

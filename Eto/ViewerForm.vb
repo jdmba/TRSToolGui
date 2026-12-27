@@ -274,7 +274,7 @@ Public Class ViewerForm
                 Case ViewerKind.Edtasm
                     content = Await EdtasmAsync()
                 Case ViewerKind.Zeus
-                    content = TextUtil.ExpandTabs(If(AsmSource.ZeusText(_bytes), ""))
+                    content = Await ZeusAsync()
             End Select
         Catch ex As Exception
             content = "(" & ex.Message & ")"
@@ -408,6 +408,26 @@ Public Class ViewerForm
         Catch ex As ToolException
             ' Fall back to TRSTool's own decoding if the engine balks, using the real end of the file.
             Return FileKinds.DecodeEdtasmLocally(If(_asm Is Nothing, _bytes, AsmSource.ContentBytes(_bytes, _asm)))
+        Finally
+            Try : Directory.Delete(Path.GetDirectoryName(host), True) : Catch : End Try
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' A Zeus source file's lines. They are decoded here, with the same test trs80-tool makes. Should the two ever
+    ''' disagree about a file (trs80-tool names it Zeus's and this program can't read it), trs80-tool's "convert"
+    ''' writes the lines, and if that fails too the bytes are shown: never an empty page.
+    ''' </summary>
+    Private Async Function ZeusAsync() As Task(Of String)
+        Dim local As String = AsmSource.ZeusText(_bytes)
+        If local IsNot Nothing Then Return TextUtil.ExpandTabs(local)
+        Dim host As String = Await StageHostCopyAsync()
+        Try
+            Dim asc As String = Path.ChangeExtension(host, ".asc")
+            Await Program.Tool.ConvertAsync(host, asc, False)
+            Return TextUtil.ExpandTabs(Encoding.Latin1.GetString(File.ReadAllBytes(asc)))
+        Catch ex As ToolException
+            Return ex.Message & vbLf & vbLf & TextUtil.HexDump(_bytes)
         Finally
             Try : Directory.Delete(Path.GetDirectoryName(host), True) : Catch : End Try
         End Try

@@ -1,6 +1,25 @@
 TRSToolGui — Changelog
 ======================
 
+v1.19 — December 26, 2026
+  For trs80-tool 5.14.0.
+  The file viewer shows Zeus source files that end with leftover memory after their last line,
+    as some Zeus versions save them. trs80-tool 5.14.0 recognizes these files; without this
+    release the viewer would have shown them as an empty page. Such a file is no longer taken
+    for text when it is added to a disk, which would have changed its line ends and damaged
+    it, and Tools > Assemble names Zeus as its assembler. (issue #2, reported by Lawrence
+    Kesteloot)
+  If this program ever fails to read a file that trs80-tool calls Zeus source, the viewer has
+    trs80-tool convert it, and shows the bytes in hex if that fails.
+  Tools > Line ends of a text file: converts a text file on this computer to the computer's own
+    line ends, or to CR (the TRS-80's), CR/LF or LF. Needs trs80-tool 5.14.0.
+  Tools > Convert file(s) lists .txt as an output, for BASIC, EDTASM or Zeus source written as
+    plain text. Needs trs80-tool 5.14.0. With that version text comes out with the
+    computer's own line ends, .asc files included.
+  Files on TRSDOS 1.1 and 1.2 disks have their right length with trs80-tool 5.14.0; earlier
+    versions made many of them 256 bytes too long.
+  The file viewer opens a file that is one long line at its beginning, not its end.
+
 v1.18 — December 18, 2026
   For trs80-tool 5.13.0.
   Xenix and TRSDOS-II hard disk images open (Tandy Model II, 12, 16 and 6000): a dump of the

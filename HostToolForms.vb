@@ -4,7 +4,8 @@
 '  SPDX-License-Identifier: MIT   (full text: Help\License.txt)
 '
 '  HostToolForms.vb — Tools menu windows that work on host files through
-'  trs80-tool: Convert file(s) ("convert IN... OUT")
+'  trs80-tool: Convert file(s) ("convert IN... OUT"), Convert line ends of a
+'  text file ("text IN OUT")
 '  and Assemble ("asm SRC OUT"). Each builds the option words, runs the tool,
 '  shows what it printed, and tells MainForm the output path so it can offer
 '  to add the result to the open disk.
@@ -22,7 +23,7 @@ Imports System.Windows.Forms
 ' ---------------------------------------------------------------- Convert file(s)
 
 ''' <summary>
-''' trs80-tool convert: BAS↔ASC, CMD↔3BN, programs → CAS/WAV (--baud), ROM/BIN → CMD/3BN (--start), EDTASM → ASC,
+''' trs80-tool convert: BAS↔ASC/TXT, CMD↔3BN, programs → CAS/WAV (--baud), ROM/BIN → CMD/3BN (--start), EDTASM and Zeus → ASC/TXT,
 ''' several inputs → one CAS/WAV, floppy image → DMK/JV1/JV3/HFE/IMD (--force). The output extension decides.
 ''' </summary>
 Public Class ConvertFileForm
@@ -226,6 +227,167 @@ Public Class ConvertFileForm
         UseWaitCursor = True
         Try
             Dim r As ToolResult = Await Program.Tool.ConvertFilesAsync(inputs, outFile, OptionWords())
+            _txtResult.Text = (r.CommandLine & vbCrLf & vbCrLf & If(r.Succeeded, r.StdOut, r.ErrorText)).Replace(vbCrLf, vbLf).Replace(vbCr, vbLf).Replace(vbLf, vbCrLf)
+            If r.Succeeded AndAlso File.Exists(outFile) Then _outputPath = outFile
+        Catch ex As Exception
+            _txtResult.Text = ex.Message
+        Finally
+            UseWaitCursor = False
+            _btnRun.Enabled = True
+        End Try
+    End Function
+End Class
+
+' ---------------------------------------------------------------- Convert line ends
+
+''' <summary>
+''' trs80-tool text IN OUT [--cr | --crlf | --lf]: copy a text file with its line ends converted (trs80-tool
+''' 5.14.0). The input may have any line ends, and the output may be the input file.
+''' </summary>
+Public Class LineEndsForm
+    Inherits Form
+
+    Private ReadOnly _txtIn As New TextBox()
+    Private ReadOnly _txtOut As New TextBox()
+    Private ReadOnly _cmbEnds As New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 420}
+    Private ReadOnly _txtResult As New TextBox()
+    Private ReadOnly _btnRun As New Button()
+    Private ReadOnly _btnClose As New Button()
+    Private _outputPath As String = Nothing
+    ''' <summary>An output path already agreed to: the save dialog asked about replacing it, or this window did.</summary>
+    Private _agreedOut As String = ""
+
+    Public Sub New()
+        Icon = Program.WindowIcon
+        Text = UiText.T("dlg.ends.title")
+        StartPosition = FormStartPosition.CenterParent
+        Size = New Size(720, 400)
+        MinimumSize = New Size(600, 340)
+        ShowInTaskbar = False
+        Dim y As Integer = 10
+        Controls.Add(New Label() With {.Text = UiText.T("dlg.ends.input"), .AutoSize = True, .Location = New Point(12, y)})
+        y += 20
+        _txtIn.Bounds = New Rectangle(12, y, 560, 23) : _txtIn.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        Controls.Add(_txtIn)
+        Dim btnIn As New Button() With {.Text = UiText.T("btn.browse"), .Bounds = New Rectangle(584, y - 1, 100, 26), .Anchor = AnchorStyles.Top Or AnchorStyles.Right}
+        AddHandler btnIn.Click, Sub() BrowseInput()
+        Controls.Add(btnIn)
+        y += 34
+        Controls.Add(New Label() With {.Text = UiText.T("dlg.ends.output"), .AutoSize = True, .Location = New Point(12, y)})
+        y += 20
+        _txtOut.Bounds = New Rectangle(12, y, 560, 23) : _txtOut.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        Controls.Add(_txtOut)
+        Dim btnOut As New Button() With {.Text = UiText.T("btn.browse"), .Bounds = New Rectangle(584, y - 1, 100, 26), .Anchor = AnchorStyles.Top Or AnchorStyles.Right}
+        AddHandler btnOut.Click, Sub() BrowseOutput()
+        Controls.Add(btnOut)
+        y += 34
+        Dim lblEnds As New Label() With {.Text = UiText.T("dlg.ends.ends"), .AutoSize = True, .Location = New Point(12, y + 3)}
+        Controls.Add(lblEnds)
+        ' The order is OptionWords': no flag, --cr, --crlf, --lf.
+        _cmbEnds.Items.AddRange(New Object() {UiText.T("dlg.ends.host"), UiText.T("dlg.ends.cr"), UiText.T("dlg.ends.crlf"), UiText.T("dlg.ends.lf")})
+        _cmbEnds.SelectedIndex = 0
+        _cmbEnds.Location = New Point(230, y)
+        Controls.Add(_cmbEnds)
+        y += 36
+        Controls.Add(New Label() With {.Text = UiText.T("msg.engineoutput"), .AutoSize = True, .Location = New Point(12, y)})
+        y += 20
+        With _txtResult
+            .Multiline = True
+            .ReadOnly = True
+            .ScrollBars = ScrollBars.Both
+            .WordWrap = False
+            .Font = New Font(HostPlatform.MonospaceFontName, 9.0F)
+            .Bounds = New Rectangle(12, y, 672, 116)
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right Or AnchorStyles.Bottom
+            .BackColor = SystemColors.Window
+        End With
+        Controls.Add(_txtResult)
+        _btnRun.Text = UiText.T("btn.convert")
+        _btnRun.Bounds = New Rectangle(504, 326, 90, 26)
+        _btnRun.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
+        AddHandler _btnRun.Click, Async Sub() Await RunAsync()
+        _btnClose.Text = UiText.T("btn.close")
+        _btnClose.DialogResult = DialogResult.Cancel
+        _btnClose.Bounds = New Rectangle(604, 326, 80, 26)
+        _btnClose.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
+        Controls.Add(_btnRun) : Controls.Add(_btnClose)
+
+        ' Make room for the language in force (UiFit.vb); in English nothing here moves.
+        UiFit.AfterAll(lblEnds, 8, _cmbEnds)
+        UiFit.GrowForm(Me)
+        UiFit.ButtonRow(ClientSize.Width - 12, 10, _btnRun, _btnClose)
+        _txtIn.Width = Math.Max(_txtIn.Width, btnIn.Left - _txtIn.Left - 12)
+        _txtOut.Width = Math.Max(_txtOut.Width, btnOut.Left - _txtOut.Left - 12)
+        _txtResult.Width = Math.Max(_txtResult.Width, ClientSize.Width - 24)
+
+        CancelButton = _btnClose
+    End Sub
+
+    ''' <summary>The last output written successfully, or Nothing.</summary>
+    Public ReadOnly Property OutputPath As String
+        Get
+            Return _outputPath
+        End Get
+    End Property
+
+    Private Sub BrowseInput()
+        Using ofd As New OpenFileDialog()
+            ofd.Title = UiText.T("dlg.ends.pickinput")
+            ofd.Filter = UiText.T("filter.endsinput")
+            If ofd.ShowDialog(Me) <> DialogResult.OK Then Return
+            _txtIn.Text = ofd.FileName
+            If _txtOut.Text.Trim().Length = 0 Then _txtOut.Text = HostFiles.WithSuffix(ofd.FileName, "-converted")
+        End Using
+    End Sub
+
+    Private Sub BrowseOutput()
+        Using sfd As New SaveFileDialog()
+            sfd.Title = UiText.T("dlg.ends.pickoutput")
+            sfd.Filter = UiText.T("filter.endsinput")
+            sfd.OverwritePrompt = True
+            If _txtOut.Text.Trim().Length > 0 Then
+                Try
+                    sfd.InitialDirectory = Path.GetDirectoryName(_txtOut.Text.Trim())
+                    sfd.FileName = Path.GetFileName(_txtOut.Text.Trim())
+                Catch
+                End Try
+            End If
+            If sfd.ShowDialog(Me) = DialogResult.OK Then
+                _txtOut.Text = sfd.FileName
+                _agreedOut = sfd.FileName
+            End If
+        End Using
+    End Sub
+
+    Public Function OptionWords() As List(Of String)
+        Dim w As New List(Of String)
+        Select Case _cmbEnds.SelectedIndex
+            Case 1 : w.Add("--cr")
+            Case 2 : w.Add("--crlf")
+            Case 3 : w.Add("--lf")
+        End Select
+        Return w
+    End Function
+
+    Private Async Function RunAsync() As Task
+        Dim inFile As String = _txtIn.Text.Trim()
+        Dim outFile As String = _txtOut.Text.Trim()
+        If inFile.Length = 0 OrElse Not File.Exists(inFile) Then
+            MessageBox.Show(Me, UiText.T("dlg.ends.noinput"), UiText.T("btn.convert"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+        If outFile.Length = 0 Then
+            MessageBox.Show(Me, UiText.T("dlg.ends.nooutput"), UiText.T("btn.convert"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+        If File.Exists(outFile) AndAlso Not String.Equals(outFile, _agreedOut, StringComparison.Ordinal) Then
+            If MessageBox.Show(Me, UiText.T("dlg.ends.replace", outFile), UiText.T("btn.convert"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        End If
+        _agreedOut = outFile
+        _btnRun.Enabled = False
+        UseWaitCursor = True
+        Try
+            Dim r As ToolResult = Await Program.Tool.TextFileAsync(inFile, outFile, OptionWords())
             _txtResult.Text = (r.CommandLine & vbCrLf & vbCrLf & If(r.Succeeded, r.StdOut, r.ErrorText)).Replace(vbCrLf, vbLf).Replace(vbCr, vbLf).Replace(vbLf, vbCrLf)
             If r.Succeeded AndAlso File.Exists(outFile) Then _outputPath = outFile
         Catch ex As Exception

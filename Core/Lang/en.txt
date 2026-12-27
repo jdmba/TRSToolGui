@@ -244,7 +244,7 @@ dlg.multiprops.differhint=The files differ where a box is greyed. Leave it greye
 # so they stay in the code. Only item 0, which is never sent, is text.
 dlg.convert.title=Convert file(s) (trs80-tool convert)
 dlg.convert.inputs=Input file(s) — several inputs are combined into one CAS/WAV output:
-dlg.convert.output=Output file (the extension picks the conversion: .bas .asc .cmd .3bn .cas .wav .dmk .jv1 .jv3 .hfe .imd):
+dlg.convert.output=Output file (the extension picks the conversion: .bas .asc .txt .cmd .3bn .cas .wav .dmk .jv1 .jv3 .hfe .imd):
 dlg.convert.baud=Cassette baud (--baud, CAS/WAV):
 dlg.convert.bauddefault=default
 dlg.convert.start=Start address (--start, hex or auto; ROM/BIN → CMD/3BN):
@@ -282,10 +282,26 @@ btn.remove=Remove
 btn.browse=Browse...
 btn.convert=Convert
 btn.assemble=Assemble
-filter.convertin=TRS-80 files (*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp)|*.bas;*.asc;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp|All files (*.*)|*.*
-filter.convertout=BASIC tokenized (*.bas)|*.bas|BASIC text (*.asc)|*.asc|CMD program (*.cmd)|*.cmd|Cassette system program (*.3bn)|*.3bn|Cassette image (*.cas)|*.cas|Cassette audio (*.wav)|*.wav|DMK floppy image (*.dmk)|*.dmk|JV3 floppy image (*.jv3)|*.jv3|JV1 floppy image (*.jv1)|*.jv1|HFE floppy image (*.hfe)|*.hfe|IMD floppy image (*.imd)|*.imd|All files (*.*)|*.*
+filter.convertin=TRS-80 files (*.bas;*.asc;*.txt;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp)|*.bas;*.asc;*.txt;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp|All files (*.*)|*.*
+filter.convertout=BASIC tokenized (*.bas)|*.bas|BASIC text (*.asc)|*.asc|BASIC or source text (*.txt)|*.txt|CMD program (*.cmd)|*.cmd|Cassette system program (*.3bn)|*.3bn|Cassette image (*.cas)|*.cas|Cassette audio (*.wav)|*.wav|DMK floppy image (*.dmk)|*.dmk|JV3 floppy image (*.jv3)|*.jv3|JV1 floppy image (*.jv1)|*.jv1|HFE floppy image (*.hfe)|*.hfe|IMD floppy image (*.imd)|*.imd|All files (*.*)|*.*
 filter.asmsource=Assembler source (*.asm;*.z80;*.src;*.txt)|*.asm;*.z80;*.src;*.txt|All files (*.*)|*.*
 filter.asmoutput=CMD program (*.cmd)|*.cmd|Cassette system program (*.3bn)|*.3bn|Cassette image (*.cas)|*.cas|Cassette audio (*.wav)|*.wav
+# --- Tools > Convert line ends of a text file (HostToolForms) ---------------
+# CR, CR/LF and LF are the names of the line ends themselves and stay as they are.
+dlg.ends.title=Convert line ends of a text file (trs80-tool text)
+dlg.ends.input=Text file, with any line ends:
+dlg.ends.output=Output file (it can be the same file):
+dlg.ends.ends=Line ends to write:
+dlg.ends.host=This computer's (CR/LF on Windows, LF elsewhere)
+dlg.ends.cr=CR, as on the TRS-80 (--cr)
+dlg.ends.crlf=CR/LF (--crlf)
+dlg.ends.lf=LF (--lf)
+dlg.ends.pickinput=Text file to convert
+dlg.ends.pickoutput=Output file
+dlg.ends.noinput=Choose an existing text file.
+dlg.ends.nooutput=Give an output file.
+dlg.ends.replace={0} already exists. Replace it?
+filter.endsinput=Text files (*.txt;*.asc;*.asm;*.src;*.bas)|*.txt;*.asc;*.asm;*.src;*.bas|All files (*.*)|*.*
 # --- The text report window (TextReportForm: granule map, sectors, hexdump) ---
 btn.copyclipboard=Copy to clipboard
 btn.saveas=Save as...
@@ -780,6 +796,7 @@ msg.place.confirm=Write {0} to the sectors of {1}, starting at {2}?\n\nThis writ
 msg.place.force=trs80-tool refused:\n\n{0}\n\nWrite anyway (--force)?
 menu.tools=&Tools
 menu.tools.convert=&Convert file(s)...
+menu.tools.lineends=&Line ends of a text file...
 menu.tools.assemble=&Assemble...
 menu.tools.hexdump=&Hex dump of a file...
 menu.tools.disasm=&Disassemble a file...

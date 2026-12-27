@@ -457,7 +457,7 @@ Public Class ViewerForm
                 Case ViewerKind.Edtasm
                     content = Await EdtasmAsync()
                 Case ViewerKind.Zeus
-                    content = TextUtil.ExpandTabs(If(AsmSource.ZeusText(_bytes), ""))
+                    content = Await ZeusAsync()
             End Select
         Catch ex As Exception
             content = "(" & ex.Message & ")"
@@ -488,7 +488,7 @@ Public Class ViewerForm
         _richShown = True
         _text.SelectionStart = 0
         _text.SelectionLength = 0
-        _text.ScrollToCaret()
+        ScrollToTopLeft()
         _text.ResumeLayout()
     End Sub
 
@@ -509,8 +509,26 @@ Public Class ViewerForm
         End If
         _text.SelectionStart = 0
         _text.SelectionLength = 0
-        _text.ScrollToCaret()
+        ScrollToTopLeft()
         _text.ResumeLayout()
+    End Sub
+
+    <System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint:="SendMessageW")>
+    Private Shared Function SendMessage(hWnd As IntPtr, msg As Integer, wParam As IntPtr, lParam As IntPtr) As IntPtr
+    End Function
+
+    ''' <summary>
+    ''' Show the text from its first character. Not ScrollToCaret: on a RichTextBox that first brings the END of
+    ''' the text into view and then only scrolls back up, so a file that is one long line was left showing its
+    ''' far right-hand end. WM_VSCROLL / WM_HSCROLL with SB_TOP / SB_LEFT put both scroll bars at their start.
+    ''' </summary>
+    Private Sub ScrollToTopLeft()
+        If Not _text.IsHandleCreated Then Return
+        Const WM_HSCROLL As Integer = &H114
+        Const WM_VSCROLL As Integer = &H115
+        Const SB_TOP_OR_LEFT As Integer = 6
+        SendMessage(_text.Handle, WM_VSCROLL, New IntPtr(SB_TOP_OR_LEFT), IntPtr.Zero)
+        SendMessage(_text.Handle, WM_HSCROLL, New IntPtr(SB_TOP_OR_LEFT), IntPtr.Zero)
     End Sub
 
     Private Sub ApplyFont()
@@ -594,6 +612,26 @@ Public Class ViewerForm
             Return TextUtil.ExpandTabs(textOut)
         Catch ex As ToolException
             Return DecodeEdtasmLocally(If(_asm Is Nothing, _bytes, AsmSource.ContentBytes(_bytes, _asm)))
+        Finally
+            Try : Directory.Delete(Path.GetDirectoryName(host), True) : Catch : End Try
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' A Zeus source file's lines. They are decoded here, with the same test trs80-tool makes. Should the two ever
+    ''' disagree about a file (trs80-tool names it Zeus's and this program can't read it), trs80-tool's "convert"
+    ''' writes the lines, and if that fails too the bytes are shown: never an empty page.
+    ''' </summary>
+    Private Async Function ZeusAsync() As Task(Of String)
+        Dim local As String = AsmSource.ZeusText(_bytes)
+        If local IsNot Nothing Then Return TextUtil.ExpandTabs(local)
+        Dim host As String = Await StageHostCopyAsync()
+        Try
+            Dim asc As String = Path.ChangeExtension(host, ".asc")
+            Await Program.Tool.ConvertAsync(host, asc, False)
+            Return TextUtil.ExpandTabs(Encoding.Latin1.GetString(File.ReadAllBytes(asc)))
+        Catch ex As ToolException
+            Return ex.Message & vbCrLf & vbCrLf & TextUtil.HexDump(_bytes)
         Finally
             Try : Directory.Delete(Path.GetDirectoryName(host), True) : Catch : End Try
         End Try

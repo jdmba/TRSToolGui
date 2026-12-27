@@ -420,51 +420,64 @@ Public Module AsmSource
 
     ''' <summary>
     ''' The lines of a source file in Zeus's own stored form, keywords spelled out, or Nothing when the file is
-    ''' not one. The test is trs80-tool's own (trs80-base ZeusFile.ts, 5.12.0), so the two always agree on which
-    ''' files are Zeus's: every record is a length byte that counts itself, a header byte whose low three bits
-    ''' count the object bytes after it (0 to 4), the line's text and a closing 0Dh; the text holds only tabs,
-    ''' printable characters and one-byte codes of 80h and up, the first code of a line from the mnemonic table
-    ''' and the rest from the operand table; the records run to the end of the file or to 00h padding; and the
-    ''' file has at least one code.
+    ''' not one. The test is trs80-tool's own (trs80-base ZeusFile.ts, as of 5.14.0), so the two agree on which
+    ''' files are Zeus's. Records are read until one isn't valid (ZeusLineAt has what makes one valid), and at
+    ''' least one of them must hold a keyword code. What follows the last record, if anything, must be 00h
+    ''' padding of any length, or, in a file of whole 256-byte sectors, anything at all in the rest of the last
+    ''' sector: some Zeus versions save whatever was in memory there, such as part of the symbol table.
     ''' </summary>
     Public Function ZeusLines(data As Byte()) As List(Of String)
         If data Is Nothing OrElse data.Length = 0 Then Return Nothing
         Dim lines As New List(Of String)
         Dim sawKeyword As Boolean = False
         Dim pos As Integer = 0
-        Dim sb As New StringBuilder()
         While pos < data.Length
-            Dim length As Integer = data(pos)
-            If length = 0 Then
-                For i As Integer = pos To data.Length - 1
-                    If data(i) <> 0 Then Return Nothing
-                Next
-                Exit While
-            End If
-            Dim recEnd As Integer = pos + length
-            If length < 3 OrElse recEnd > data.Length OrElse data(recEnd - 1) <> &HD Then Return Nothing
-            Dim objectLength As Integer = data(pos + 1) And 7
-            Dim textBegin As Integer = pos + 2 + objectLength
-            If objectLength > 4 OrElse textBegin > recEnd - 1 Then Return Nothing
-            Dim firstKeyword As Boolean = True
-            sb.Clear()
-            For i As Integer = textBegin To recEnd - 2
-                Dim b As Integer = data(i)
-                If b = 9 OrElse (b >= &H20 AndAlso b < &H7F) Then
-                    sb.Append(ChrW(b))
-                Else
-                    Dim table As String() = If(firstKeyword, ZeusMnemonics, ZeusOperands)
-                    If b < &H80 OrElse b >= &H80 + table.Length Then Return Nothing
-                    sb.Append(table(b - &H80))
-                    firstKeyword = False
-                    sawKeyword = True
-                End If
-            Next
-            lines.Add(sb.ToString())
-            pos = recEnd
+            Dim hasKeyword As Boolean = False
+            Dim line As String = ZeusLineAt(data, pos, hasKeyword)
+            If line Is Nothing Then Exit While
+            lines.Add(line)
+            If hasKeyword Then sawKeyword = True
+            pos += data(pos)
         End While
-        If lines.Count = 0 OrElse Not sawKeyword Then Return Nothing
+        If Not sawKeyword OrElse Not IsZeusTail(data, pos) Then Return Nothing
         Return lines
+    End Function
+
+    ''' <summary>
+    ''' The text of the Zeus record at a position, or Nothing when there is no valid one there. A record is a
+    ''' length byte that counts itself, a header byte whose low three bits count the object bytes after it
+    ''' (0 to 4), the line's text and a closing 0Dh. The text holds only tabs, printable characters and one-byte
+    ''' codes of 80h and up, the first code of a line from the mnemonic table and the rest from the operand table.
+    ''' </summary>
+    Private Function ZeusLineAt(data As Byte(), pos As Integer, ByRef hasKeyword As Boolean) As String
+        Dim length As Integer = data(pos)
+        Dim recEnd As Integer = pos + length
+        If length < 3 OrElse recEnd > data.Length OrElse data(recEnd - 1) <> &HD Then Return Nothing
+        Dim objectLength As Integer = data(pos + 1) And 7
+        Dim textBegin As Integer = pos + 2 + objectLength
+        If objectLength > 4 OrElse textBegin > recEnd - 1 Then Return Nothing
+        Dim sb As New StringBuilder()
+        For i As Integer = textBegin To recEnd - 2
+            Dim b As Integer = data(i)
+            If b = 9 OrElse (b >= &H20 AndAlso b < &H7F) Then
+                sb.Append(ChrW(b))
+            Else
+                Dim table As String() = If(hasKeyword, ZeusOperands, ZeusMnemonics)
+                If b < &H80 OrElse b >= &H80 + table.Length Then Return Nothing
+                sb.Append(table(b - &H80))
+                hasKeyword = True
+            End If
+        Next
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>Whether what follows a Zeus file's last record can be there: nothing, 00h padding, or the rest of the last sector.</summary>
+    Private Function IsZeusTail(data As Byte(), pos As Integer) As Boolean
+        If data.Length Mod 256 = 0 AndAlso data.Length - pos < 256 Then Return True
+        For i As Integer = pos To data.Length - 1
+            If data(i) <> 0 Then Return False
+        Next
+        Return True
     End Function
 
     ''' <summary>

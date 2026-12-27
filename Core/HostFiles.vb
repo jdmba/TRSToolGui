@@ -75,4 +75,9 @@ Public Module HostFiles
         Return target
     End Function
 
+    ''' <summary>The path with a suffix before its extension: NOTES.TXT and "-converted" give NOTES-converted.TXT.</summary>
+    Public Function WithSuffix(filePath As String, suffix As String) As String
+        Return Path.Combine(Path.GetDirectoryName(filePath), Path.GetFileNameWithoutExtension(filePath) & suffix & Path.GetExtension(filePath))
+    End Function
+
 End Module
