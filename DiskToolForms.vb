@@ -649,7 +649,7 @@ Public Class ImportForm
         SetBusy(True)
         Try
             Dim r As ToolResult = Await Program.Tool.DiskImportAsync(_disk.Path, _disk.PartitionArg, req, dryRun)
-            Dim header As String = "disk " & If(dryRun, "--dry-run ", "") & String.Join(" ", req.ToWords())
+            Dim header As String = "disk " & If(dryRun, "--dry-run ", "") & String.Join(" ", req.ToWords(Program.Tool.RawSwitch))
             Append(header, If(r.Succeeded, r.StdOut, r.ErrorText))
             If Not dryRun AndAlso r.Succeeded Then
                 If r.Disk IsNot Nothing AndAlso r.Disk.Saved IsNot Nothing Then _changed = True

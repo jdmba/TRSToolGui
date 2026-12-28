@@ -135,8 +135,11 @@ Public Class FilePropertiesForm
         Dim dateEditable As Boolean = editable AndAlso _disk.CanSetFileDate
         _txtDate.Enabled = dateEditable
         _chkNoDate.Enabled = dateEditable
-        rows.Add(UiText.T("dlg.fileprops.date")) : rows.Add(Ui.Across(_txtDate, _chkNoDate))
-        rows.Add("") : rows.Add(Ui.Lbl(DateHint(editable), True))
+        ' A program on a cassette has no date and no DOS to keep one, so a tape gets no Date row at all.
+        If Not _disk.IsCassette Then
+            rows.Add(UiText.T("dlg.fileprops.date")) : rows.Add(Ui.Across(_txtDate, _chkNoDate))
+            rows.Add("") : rows.Add(Ui.Lbl(DateHint(editable), True))
+        End If
         rows.Add(UiText.T("dlg.fileprops.size")) : rows.Add(Ui.Lbl(UiText.T("dlg.fileprops.sizevalue", TextUtil.FormatBytes(_file.Size))))
         rows.Add(UiText.T("dlg.fileprops.kind")) : rows.Add(Ui.Lbl(If(_file.ContentType.Length > 0, UiText.T("dlg.fileprops.kindvalue", _file.Description, _file.ContentType), _file.Description)))
         If _file.Damage.Length > 0 Then rows.Add(UiText.T("dlg.fileprops.damage")) : rows.Add(Ui.Lbl(_file.Damage))
@@ -190,6 +193,8 @@ Public Class FilePropertiesForm
             Dim attrs As String = _file.AttributeLetters
             If _file.CpmUser.HasValue Then attrs = UiText.T("dlg.fileprops.cpmuserin", attrs, _file.CpmUser.Value.ToString(CultureInfo.InvariantCulture))
             If _file.CpmAttributes.Length > 0 Then attrs &= "  " & _file.CpmAttributes
+            ' A program on a cassette has no attributes; as in the file list, the row shows its speed, and on a WAV its track and copy.
+            If _file.CassetteText.Length > 0 Then attrs = _file.CassetteText
             ' CP/M 3's date stamps, on a disk that keeps them.
             Dim stamped As Boolean = _file.CpmCreated.Length > 0 OrElse _file.CpmUpdated.Length > 0 OrElse _file.CpmAccessed.Length > 0
             If _file.CpmCreated.Length > 0 Then rows.Add(UiText.T("dlg.fileprops.cpmcreated")) : rows.Add(Ui.Lbl(_file.CpmCreated.Replace("T"c, " "c)))
@@ -203,7 +208,8 @@ Public Class FilePropertiesForm
                 If Not stamped Then rows.Add("") : rows.Add(Ui.Lbl(UiText.T("dlg.fileprops.cpmnone"), True))
             Else
                 rows.Add(UiText.T("dlg.fileprops.attributes")) : rows.Add(Ui.Lbl(If(attrs.Trim().Length > 0, attrs, UiText.T("dlg.fileprops.attrsnone"))))
-                rows.Add("") : rows.Add(Ui.Lbl(If(_disk.IsCpm, UiText.T("dlg.fileprops.cpmneeds520"), UiText.T("dlg.fileprops.nochange")), True))
+                ' A tape is not a disk: it gets the sentence the status bar and Disk properties use for a cassette.
+                rows.Add("") : rows.Add(Ui.Lbl(If(_disk.IsCassette, UiText.T("disk.readonly.cassette"), If(_disk.IsCpm, UiText.T("dlg.fileprops.cpmneeds520"), UiText.T("dlg.fileprops.nochange"))), True))
             End If
         End If
 

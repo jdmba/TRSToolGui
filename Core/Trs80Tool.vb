@@ -199,7 +199,14 @@ Public Class Trs80Tool
 
     ' ---- version policy (update when a new trs80-tool is tested) ----
     Public Shared ReadOnly MinimumVersion As New Version(5, 1, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 14, 0)
+    ''' <summary>
+    ''' Older versions still work with this program but have faults that damage files, so the user is told to
+    ''' update (Ira, 27 December 2026). 5.15.0 fixed: "disk add" destroying a neighbouring sector on a DMK whose
+    ''' sectors run into each other while saying "Saved" (lkesteloot/trs80#248), "disk import --binary" cutting
+    ''' CP/M text at the Ctrl-Z (#249), and programs of a multi-program CAS coming out 256 bytes too long (#246).
+    ''' </summary>
+    Public Shared ReadOnly RecommendedVersion As New Version(5, 15, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 15, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -278,6 +285,30 @@ Public Class Trs80Tool
     Public ReadOnly Property CanKeepGoing As Boolean
         Get
             Return Capabilities IsNot Nothing AndAlso Capabilities.HasDiskOption("add", "--keep-going")
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' The switch that makes "disk add" and "disk import" copy a file with no conversion of any kind. trs80-tool
+    ''' 5.15.0 calls it "--raw"; before that it was "--binary", which 5.15.0 still takes but may drop or give
+    ''' another meaning (Lawrence, issue #250). "help --json" lists only the current name, on both commands from
+    ''' the same release, so the probe decides. A tool that hasn't been probed gets the old name.
+    ''' </summary>
+    Public ReadOnly Property RawSwitch As String
+        Get
+            Return If(Capabilities IsNot Nothing AndAlso Capabilities.HasDiskOption("add", "--raw"), "--raw", "--binary")
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' True when "dir --json" itself gives a tape program's name and a SYSTEM program's checksum counts
+    ''' (cassette.name, blocks, badChecksums; lkesteloot/trs80#247 and #251), so the programs' bytes need not be
+    ''' read to work them out. trs80-tool 5.15.0, the release that also brought "--raw": JSON fields are not in
+    ''' "help --json", so that switch is the probe.
+    ''' </summary>
+    Public ReadOnly Property ReportsTapeDetails As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.HasDiskOption("add", "--raw")
         End Get
     End Property
 
@@ -1000,6 +1031,9 @@ Public Class Trs80Tool
             If caps.DiskCommands.Count > 0 AndAlso Not caps.HasDisk(c) Then caps.Problems.Add("disk command missing: " & c)
         Next
         If caps.DiskGlobalOptions.Count > 0 AndAlso Not caps.DiskGlobalOptions.Contains("--json") Then caps.Problems.Add("""disk"" has no --json option; this program needs it.")
+        If caps.Version IsNot Nothing AndAlso caps.Version >= MinimumVersion AndAlso caps.Version < RecommendedVersion Then
+            caps.Problems.Add("trs80-tool " & caps.Version.ToString() & " has faults that can damage files, fixed in " & RecommendedVersion.ToString() & ". TRS-80 files imported or exported with an earlier version under the default rules could also have been modified. Download the current trs80-tool from https://www.my-trs-80.com/tool/.")
+        End If
         If caps.Version IsNot Nothing AndAlso caps.Version > MaxTestedVersion Then
             caps.Problems.Add("trs80-tool " & caps.Version.ToString() & " is newer than the last version this program was tested with (" & MaxTestedVersion.ToString() & "). It will probably work; check Help → Engine capabilities if something misbehaves.")
         End If
@@ -1102,6 +1136,8 @@ Public Class Trs80Tool
         Public Property ContentType As String
         Public Property Description As String
         Public Property [Error] As String
+        ''' <summary>trs80-tool 5.15.0: what may be wrong with contents that did decode (bad checksums in a SYSTEM program, bits a WAV didn't give).</summary>
+        Public Property Warning As String
         Public Property [Date] As String
         Public Property Damage As DamageJson
         Public Property Contents As String
@@ -1121,6 +1157,28 @@ Public Class Trs80Tool
         Public Property Deleted As DeletedFileJson
         ''' <summary>Only with "extract --json --text", and only on a file that looks like text: its converted contents.</summary>
         Public Property Text As TextJson
+        ''' <summary>The file came from a CAS or WAV file: its speed, and on a WAV its track and copy.</summary>
+        Public Property Cassette As CassetteFileJson
+    End Class
+
+    ''' <summary>What "dir --json" says of a program on a cassette.</summary>
+    Public Class CassetteFileJson
+        ''' <summary>250, 500 or 1500. A CAS file can't tell 250 from 500 and says 500.</summary>
+        Public Property Baud As Integer?
+        ''' <summary>WAV only: the group of copies of one program, from 1.</summary>
+        Public Property Track As Integer?
+        ''' <summary>WAV only: which copy within the track, from 1.</summary>
+        Public Property Copy As Integer?
+        ''' <summary>trs80-tool 5.15.0, WAV only: the audio frame where the program's recording starts, leader included, and where it ends.</summary>
+        Public Property StartFrame As Long?
+        Public Property EndFrame As Long?
+        ''' <summary>trs80-tool 5.15.0, WAV only: how many bits couldn't be read.</summary>
+        Public Property BadBits As Integer?
+        ''' <summary>trs80-tool 5.15.0: the program's name on the tape, one character for BASIC, up to six for SYSTEM and EDTASM; missing when it has none.</summary>
+        Public Property Name As String
+        ''' <summary>trs80-tool 5.15.0, SYSTEM programs: the load blocks and how many of them fail their checksum.</summary>
+        Public Property Blocks As Integer?
+        Public Property BadChecksums As Integer?
     End Class
 
     ''' <summary>The text version of a file, as "extract --json --text" gives it beside the raw contents.</summary>
@@ -1356,6 +1414,10 @@ Public Class Trs80Tool
 
     Public Class CassetteInfoJson
         Public Property FileCount As Integer
+        ''' <summary>trs80-tool 5.15.0, WAV only: audio frames per second, for the files' StartFrame and EndFrame.</summary>
+        Public Property SampleRate As Integer?
+        ''' <summary>WAV only, with "--verbose": the tags in the file's INFO chunk, by name.</summary>
+        Public Property Metadata As Dictionary(Of String, String)
     End Class
 
     Public Class InfoJson
@@ -2502,6 +2564,21 @@ Public Class Trs80Tool
         Return If(entry.Files, New List(Of FileJson))
     End Function
 
+    ''' <summary>
+    ''' extract --json IMAGE: every file of a cassette (CAS or WAV) with its bytes in Contents, base64. Used to read
+    ''' what "dir" doesn't say of a tape program before trs80-tool 5.15.0: a BASIC program's name and a SYSTEM
+    ''' program's checksums. Not called when ReportsTapeDetails.
+    ''' </summary>
+    Public Async Function ExtractCassetteJsonAsync(imagePath As String) As Task(Of List(Of FileJson))
+        Dim full As String = Path.GetFullPath(imagePath)
+        Dim r As ToolResult = Await RunAsync(New List(Of String) From {"extract", "--json", full})
+        Dim parsed As InfilesJson(Of FilesInfileJson) = ParseJson(Of InfilesJson(Of FilesInfileJson))(r)
+        If parsed Is Nothing OrElse parsed.Infiles Is Nothing OrElse parsed.Infiles.Count = 0 Then Throw New ToolException(r)
+        Dim entry As FilesInfileJson = parsed.Infiles(0)
+        If entry.Error IsNot Nothing Then Throw New ToolException(entry.Error)
+        Return If(entry.Files, New List(Of FileJson))
+    End Function
+
     ' ---- images the "disk" command doesn't open ----
     ' trs80-tool 5.13.0 reads Xenix and TRSDOS-II hard disks with its top-level "info", "dir" and "extract",
     ' and its "disk" command refuses them ("can be read, but not opened as a disk to change"). The image
@@ -2593,7 +2670,7 @@ Public Class Trs80Tool
         ''' <summary>TRS-80 name to force with --as, or Nothing to let the tool choose.</summary>
         Public Property AsName As String
         Public Property Overwrite As Boolean
-        ''' <summary>True = copy bytes exactly (--binary).</summary>
+        ''' <summary>True = copy bytes exactly (RawSwitch: --raw, or --binary before 5.15.0).</summary>
         Public Property Binary As Boolean
         ''' <summary>True = treat as text whatever the extension: line ends become CR, nothing else (--text). Not with Binary.</summary>
         Public Property Text As Boolean
@@ -2607,7 +2684,8 @@ Public Class Trs80Tool
         ''' </summary>
         Public Property KeepGoing As Boolean
 
-        Public Function ToWords() As List(Of String)
+        ''' <param name="rawSwitch">The tool's name for the no-conversion switch (Trs80Tool.RawSwitch).</param>
+        Public Function ToWords(rawSwitch As String) As List(Of String)
             Dim w As New List(Of String) From {"add", HostPath}
             If Not String.IsNullOrEmpty(AsName) Then
                 w.Add("--as")
@@ -2615,7 +2693,7 @@ Public Class Trs80Tool
             End If
             If Overwrite Then w.Add("--overwrite")
             If Binary Then
-                w.Add("--binary")
+                w.Add(rawSwitch)
             ElseIf Text Then
                 w.Add("--text")
             End If
@@ -2640,7 +2718,7 @@ Public Class Trs80Tool
         Dim groupKey As String = Nothing
         Dim groupHosts As Integer = 0
         For Each it In items
-            Dim words As List(Of String) = it.ToWords()
+            Dim words As List(Of String) = it.ToWords(RawSwitch)
             If Not String.IsNullOrEmpty(it.AsName) Then
                 group = Nothing
                 cmds.Add(words)
@@ -2727,7 +2805,7 @@ Public Class Trs80Tool
         ''' <summary>TRS-80 (or CP/M) name to force with --as. The tool refuses it for more than one file.</summary>
         Public Property AsName As String
         Public Property Overwrite As Boolean
-        ''' <summary>True = copy every file byte for byte, BASIC included (--binary).</summary>
+        ''' <summary>True = copy every file byte for byte, BASIC included (RawSwitch: --raw, or --binary before 5.15.0).</summary>
         Public Property Binary As Boolean
         Public Property System As Boolean
         Public Property Invisible As Boolean
@@ -2736,14 +2814,15 @@ Public Class Trs80Tool
         ''' <summary>True = skip a file that can't be copied and copy the rest (--keep-going).</summary>
         Public Property KeepGoing As Boolean
 
-        Public Function ToWords() As List(Of String)
+        ''' <param name="rawSwitch">The tool's name for the no-conversion switch (Trs80Tool.RawSwitch).</param>
+        Public Function ToWords(rawSwitch As String) As List(Of String)
             Dim w As New List(Of String) From {"import", SourceImage}
             If Names IsNot Nothing Then w.AddRange(Names)
             If Not String.IsNullOrEmpty(AsName) Then
                 w.Add("--as")
                 w.Add(AsName)
             End If
-            If Binary Then w.Add("--binary")
+            If Binary Then w.Add(rawSwitch)
             If Overwrite Then w.Add("--overwrite")
             If System Then w.Add("--system")
             If Invisible Then w.Add("--invisible")
@@ -2763,7 +2842,7 @@ Public Class Trs80Tool
     ''' </summary>
     Public Async Function DiskImportAsync(imagePath As String, partition As String, request As ImportRequest,
                                           Optional dryRun As Boolean = False) As Task(Of ToolResult)
-        Return Await DiskChainAsync(imagePath, partition, One(request.ToWords().ToArray()), dryRun)
+        Return Await DiskChainAsync(imagePath, partition, One(request.ToWords(RawSwitch).ToArray()), dryRun)
     End Function
 
 End Class

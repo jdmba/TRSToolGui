@@ -40,7 +40,7 @@ Public Class MainForm
     Private _miUnkill As ButtonMenuItem
     Private _miSectorMap, _miGranuleMap, _miCheckRepair, _miFormat, _miTrim, _miBoot, _miShell, _miDmkInfo, _miRunEmpty, _miCpmFormat, _miLineEnds As ButtonMenuItem
     Private _miTrackHex As ButtonMenuItem
-    Private _miImport, _miNewFolder, _miRemoveFolder, _miPlace As ButtonMenuItem
+    Private _miImport, _miTapeToDisk, _miNewFolder, _miRemoveFolder, _miPlace As ButtonMenuItem
     Private _cxPreview, _cxExtract, _cxDelete, _cxRename, _cxProps, _cxConvert, _cxUnkill As ButtonMenuItem
     Private _tbProps, _tbCopy, _tbPaste, _tbAdd, _tbExtract, _tbView, _tbSectors As ButtonToolItem
     ' Mac only: the system's own Edit > Copy, Paste and Delete act on the file list through these.
@@ -159,12 +159,13 @@ Public Class MainForm
         _miBoot = MakeItem(UiText.T("menu.disk.boot"), Keys.None, AddressOf OnBoot)
         _miShell = MakeItem(UiText.T("menu.disk.shell"), Keys.None, AddressOf OnShell)
         _miImport = MakeItem(UiText.T("menu.disk.import"), Keys.None, AddressOf OnImport)
+        _miTapeToDisk = MakeItem(UiText.T("menu.disk.tapetodisk"), Keys.None, AddressOf OnTapeToDisk)
         ' Folders are MNFS disks' (trs80-tool 5.10.0); the two items show only while one is open.
         _miNewFolder = MakeItem(UiText.T("menu.disk.newfolder"), Keys.None, AddressOf OnNewFolder)
         _miRemoveFolder = MakeItem(UiText.T("menu.disk.removefolder"), Keys.None, AddressOf OnRemoveFolder)
         ' "disk place" is trs80-tool 5.11.0's: a host file's bytes to raw sectors, such as a boot loader.
         _miPlace = MakeItem(UiText.T("menu.disk.place"), Keys.None, AddressOf OnPlace)
-        mDisk.Items.AddRange(New MenuItem() {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, New SeparatorMenuItem(), _miImport, _miNewFolder, _miRemoveFolder, _miFormat, _miTrim, _miPlace, New SeparatorMenuItem(), _miBoot, _miShell})
+        mDisk.Items.AddRange(New MenuItem() {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, New SeparatorMenuItem(), _miImport, _miTapeToDisk, _miNewFolder, _miRemoveFolder, _miFormat, _miTrim, _miPlace, New SeparatorMenuItem(), _miBoot, _miShell})
 
         Dim mTools As New ButtonMenuItem With {.Text = UiText.T("menu.tools")}
         mTools.Items.Add(MakeItem(UiText.T("menu.tools.convert"), Keys.None, Sub() OnConvertFiles(Nothing)))
@@ -552,6 +553,12 @@ Public Class MainForm
             Ui.Fail(Me, UiText.T("msg.enginetooold", caps.Version.ToString(), Trs80Tool.MinimumVersion.ToString(), AppInfo.ToolUrl, tool.ToolPath), Program.AppName)
             Return False
         End If
+        ' An older trs80-tool that still works: say once for each version that it should be replaced.
+        If caps.Version < Trs80Tool.RecommendedVersion AndAlso Program.Settings.LastNotedVersion <> caps.Version.ToString() Then
+            Program.Settings.LastNotedVersion = caps.Version.ToString()
+            Program.Settings.Save()
+            Ui.Info(Me, UiText.T("msg.engineold", caps.Version.ToString(), Trs80Tool.RecommendedVersion.ToString(), AppInfo.ToolUrl, tool.ToolPath), Program.AppName)
+        End If
         If caps.Version > Trs80Tool.MaxTestedVersion AndAlso Program.Settings.LastNotedVersion <> caps.Version.ToString() Then
             Program.Settings.LastNotedVersion = caps.Version.ToString()
             Program.Settings.Save()
@@ -667,7 +674,8 @@ Public Class MainForm
         _miUnkill.ToolTip = If(refusal Is Nothing, "", UiText.T("tip.deleted.unkillrefusal", refusal.Deleted.UnkillRefusal))
         _cxUnkill.ToolTip = _miUnkill.ToolTip
         _cxExtract.Enabled = isOpen AndAlso _rows.Count > 0
-        _miSaveAs.Enabled = floppy AndAlso EngineHasTop("convert")
+        Dim cassette As Boolean = isOpen AndAlso _disk.IsCassette
+        _miSaveAs.Enabled = (floppy OrElse cassette) AndAlso EngineHasTop("convert")
         _miSectorMap.Enabled = floppy AndAlso EngineHasTop("sectors") : _tbSectors.Enabled = _miSectorMap.Enabled
         _miDmkInfo.Enabled = floppy
         ' The listing is read out of the DMK itself (DmkHexDump.vb), so it needs no engine command.
@@ -687,7 +695,8 @@ Public Class MainForm
         _miNewFolder.Enabled = folders AndAlso writable AndAlso Not ConsoleRunning()
         _miRemoveFolder.Enabled = _miNewFolder.Enabled
         _miPlace.Enabled = floppy AndAlso writable AndAlso Program.Tool.CanPlace
-        _miBoot.Enabled = floppy AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
+        _miBoot.Enabled = (floppy OrElse cassette) AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
+        _miTapeToDisk.Enabled = cassette AndAlso Not ConsoleRunning() AndAlso Program.Tool.CanImport
         _miShell.Enabled = isOpen AndAlso Not _disk.IsCassette AndAlso Not ConsoleRunning()
         _miRunEmpty.Enabled = Not ConsoleRunning() AndAlso EngineHasTop("run")
         _miLineEnds.Enabled = EngineHasTop("text")
@@ -933,6 +942,8 @@ Public Class MainForm
         Dim attrs As String = f.AttributeLetters
         If f.Protection.Length > 0 AndAlso Not String.Equals(f.Protection, "FULL", StringComparison.OrdinalIgnoreCase) Then attrs &= If(attrs.Length > 0, " ", "") & f.Protection
         If f.CpmUser.HasValue AndAlso f.CpmUser.Value <> 0 Then attrs &= UiText.T("file.user", f.CpmUser.Value.ToString(CultureInfo.InvariantCulture))
+        ' A program on a cassette has no attributes; the column shows its speed, and on a WAV its track and copy.
+        If f.CassetteText.Length > 0 Then attrs = f.CassetteText
         Return attrs
     End Function
 
@@ -1225,6 +1236,11 @@ Public Class MainForm
 
     ''' <summary>File → Save image as: trs80-tool "convert IMG OUT" to DMK/JV1/JV3/HFE/IMD, then open the copy.</summary>
     Private Async Sub OnSaveImageAs()
+        ' A cassette is saved through the Convert dialog, which has the speed choice: the tape is its one input.
+        If Not _busy AndAlso _disk IsNot Nothing AndAlso _disk.IsCassette Then
+            OnConvertFiles(New String() {_disk.Path})
+            Return
+        End If
         If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse _disk.IsCassette Then Return
         Dim startName As String = Path.Combine(Path.GetDirectoryName(_disk.Path), Path.GetFileNameWithoutExtension(HostFiles.WithoutGzipSuffix(_disk.Path)))
         Dim target As String = Ui.PickSave(Me, UiText.T("caption.saveimageastitle"), UiText.T("filter.saveimageas"), startName)
@@ -1373,6 +1389,44 @@ Public Class MainForm
                              UiText.T("msg.import.nothing"))
     End Sub
 
+    ''' <summary>Disk -> Copy programs to a disk image: "disk TARGET import TAPE [NAME...]" with the open cassette as the source. The selected programs, or all of them.</summary>
+    Private Async Sub OnTapeToDisk()
+        If _busy OrElse _disk Is Nothing OrElse Not _disk.IsCassette OrElse ConsoleRunning() Then Return
+        Dim target As String = Ui.PickFile(Me, UiText.T("dlg.tapetodisk.pick"), UiText.T("filter.tapetodisk"))
+        If target Is Nothing Then Return
+        Dim names As New List(Of String)
+        For Each f In SelectedFiles()
+            names.Add(f.FullName)
+        Next
+        Try
+            If Not Await ImportFromTapeAsync(target, Nothing, _disk.Path, names) Then Return
+            If Ui.Ask(Me, UiText.T("msg.tapetodisk.done", target), UiText.T("caption.cassette")) Then Await OpenImageAsync(target)
+        Catch ex As Exception
+            Ui.Fail(Me, ex.Message, Program.AppName)
+        End Try
+    End Sub
+
+    ''' <summary>Copy programs from a CAS or WAV file onto a disk image with trs80-tool's "disk import". True when it went through.</summary>
+    Private Async Function ImportFromTapeAsync(targetImage As String, partition As String, tapePath As String, names As IEnumerable(Of String)) As Task(Of Boolean)
+        Dim request As New Trs80Tool.ImportRequest With {.SourceImage = tapePath}
+        If names IsNot Nothing Then request.Names.AddRange(names)
+        SetBusy(True, UiText.T("status.updatingdisk"))
+        Dim r As ToolResult = Nothing
+        Dim failure As String = Nothing
+        Try
+            r = Await Program.Tool.DiskImportAsync(targetImage, partition, request)
+        Catch ex As Exception
+            failure = ex.Message
+        End Try
+        SetBusy(False, Nothing)
+        If failure Is Nothing AndAlso Not r.Succeeded Then failure = r.ErrorText
+        If failure IsNot Nothing Then
+            Ui.Warn(Me, failure, UiText.T("caption.cassette"))
+            Return False
+        End If
+        Return True
+    End Function
+
     Private Sub OnNewFolder()
         FolderCommand(True)
     End Sub
@@ -1471,6 +1525,13 @@ Public Class MainForm
     End Sub
 
     Private Sub OnBoot()
+        ' A cassette: pick the machine, then run the one program of a CAS file or put the tape in the player.
+        If Not _busy AndAlso _disk IsNot Nothing AndAlso _disk.IsCassette AndAlso Not ConsoleRunning() Then
+            Dim machine As New RunModelForm()
+            If Not machine.ShowOk(Me) Then Return
+            StartConsole(CassetteTools.RunWords(machine.Model, _disk.Path, CassetteTools.RunsAsProgram(_disk)), UiText.T("console.emulator"))
+            Return
+        End If
         If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse ConsoleRunning() Then Return
         Dim dlg As New BootForm(_disk)
         If Not dlg.ShowOk(Me) Then Return
@@ -1896,7 +1957,8 @@ Public Class MainForm
     End Sub
 
     Private Sub OnDragOverList(sender As Object, e As DragEventArgs)
-        If _busy OrElse _disk Is Nothing OrElse Not _disk.IsWritable OrElse Not e.Data.ContainsUris Then
+        ' With nothing open, or an image that can't be written, a dropped image is opened (OnDragDropList).
+        If _busy OrElse Not e.Data.ContainsUris Then
             e.Effects = DragEffects.None
         Else
             e.Effects = DragEffects.Copy
@@ -1904,7 +1966,7 @@ Public Class MainForm
     End Sub
 
     Private Async Sub OnDragDropList(sender As Object, e As DragEventArgs)
-        If _busy OrElse _disk Is Nothing OrElse Not _disk.IsWritable Then Return
+        If _busy Then Return
         If Not e.Data.ContainsUris Then Return
         Dim paths As New List(Of String)
         For Each u In e.Data.Uris
@@ -1919,6 +1981,25 @@ Public Class MainForm
         Next
         If paths.Count = 0 Then Return
         Try
+            ' One dropped image: opened when there is no disk to add it to. A cassette dropped on a writable disk is
+            ' never stored there as one file without asking (a WAV would go on the disk as audio).
+            If paths.Count = 1 AndAlso CassetteTools.IsImageFile(paths(0)) Then
+                If _disk Is Nothing OrElse Not _disk.IsWritable Then
+                    Await OpenImageAsync(paths(0))
+                    Return
+                End If
+                If CassetteTools.IsTapeFile(paths(0)) AndAlso Program.Tool.CanImport Then
+                    Dim answer As DialogResult = Ui.AskCancel(Me, UiText.T("msg.drop.tape", Path.GetFileName(paths(0)), Path.GetFileName(_disk.Path)), UiText.T("caption.cassette"), MessageBoxType.Question)
+                    If answer = DialogResult.Cancel Then Return
+                    If answer = DialogResult.No Then
+                        Await OpenImageAsync(paths(0))
+                        Return
+                    End If
+                    If Await ImportFromTapeAsync(_disk.Path, _disk.PartitionArg, paths(0), Nothing) Then Await RefreshAsync()
+                    Return
+                End If
+            End If
+            If _disk Is Nothing OrElse Not _disk.IsWritable Then Return
             Await AddHostFilesAsync(paths)
         Catch ex As Exception
             Ui.Fail(Me, ex.Message, Program.AppName)
@@ -2411,7 +2492,8 @@ Public Class MainForm
         Dim failure As String = Nothing
         Try
             If options.NeedsTopLevelExtract Then
-                ' --cpm-records / --ucsd-pascal-raw exist only on the top-level extract command.
+                ' --cpm-records / --ucsd-pascal-raw are the top-level extract command's on every trs80-tool; "disk extract"
+                ' has only --raw (both at once), and only from 5.15.0, so the separate choices go this way.
                 Await Program.Tool.ExtractTopLevelAsync(_disk.Path, names, folder, lowercase, options.MarkDamaged, options.CpmRecords, options.UcsdRaw, conversion)
             Else
                 Await Program.Tool.DiskExtractAsync(_disk.Path, _disk.PartitionArg, names, folder, lowercase, options.MarkDamaged, conversion)

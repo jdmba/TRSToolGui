@@ -59,6 +59,36 @@ Public Class DiskFile
     Public Property DecodeError As String = ""
     Public Property Damage As String = ""
     Public Property Sha256 As String = ""
+    ''' <summary>A program on a cassette: 250, 500 or 1500; Nothing for a file of a disk.</summary>
+    Public Property CassetteBaud As Integer? = Nothing
+    ''' <summary>WAV only: the track (a group of copies of one program) and the copy within it, from 1.</summary>
+    Public Property CassetteTrack As Integer? = Nothing
+    Public Property CassetteCopy As Integer? = Nothing
+    ''' <summary>The name the program has on the tape: six characters for SYSTEM, one for BASIC; "" when it has none or it wasn't read.</summary>
+    Public Property TapeName As String = ""
+    ''' <summary>SYSTEM programs: how many load blocks the tape has and how many of them fail their checksum.</summary>
+    Public Property ChecksumBlocks As Integer = 0
+    Public Property BadChecksums As Integer = 0
+    ''' <summary>WAV, trs80-tool 5.15.0: how far into the recording the program starts, in seconds; Nothing when not known.</summary>
+    Public Property CassetteStartSeconds As Double? = Nothing
+    ''' <summary>WAV, trs80-tool 5.15.0: the audio frames the program runs from and to, and the bits that couldn't be read.</summary>
+    Public Property CassetteStartFrame As Long? = Nothing
+    Public Property CassetteEndFrame As Long? = Nothing
+    Public Property CassetteBadBits As Integer? = Nothing
+
+    ''' <summary>What the Attributes column shows for a tape program: "500 baud", and on a WAV "500 baud, track 1 copy 2, at 0:12". "" for a disk's file.</summary>
+    Public ReadOnly Property CassetteText As String
+        Get
+            If Not CassetteBaud.HasValue Then Return ""
+            Dim s As String = UiText.T("cassette.baud", CassetteBaud.Value.ToString(CultureInfo.InvariantCulture))
+            If CassetteTrack.HasValue AndAlso CassetteCopy.HasValue Then s &= UiText.T("cassette.trackcopy", CassetteTrack.Value.ToString(CultureInfo.InvariantCulture), CassetteCopy.Value.ToString(CultureInfo.InvariantCulture))
+            If CassetteStartSeconds.HasValue Then
+                Dim whole As Integer = CInt(Math.Floor(CassetteStartSeconds.Value))
+                s &= UiText.T("cassette.at", (whole \ 60).ToString(CultureInfo.InvariantCulture) & ":" & (whole Mod 60).ToString("00", CultureInfo.InvariantCulture))
+            End If
+            Return s
+        End Get
+    End Property
     ''' <summary>True for a file of a TRSDOS-family disk (the properties below apply only then).</summary>
     Public Property IsTrsdosEntry As Boolean
     ''' <summary>"" = no update password, "PASSWORD", or Nothing when it is some other password (or not known).</summary>
@@ -266,6 +296,18 @@ Public Class DiskFile
 
     Public Shared Function FromJson(j As Trs80Tool.FileJson) As DiskFile
         Dim f As New DiskFile With {.FullName = If(j.Name, ""), .Size = j.Size, .ContentType = If(j.ContentType, ""), .Description = If(j.Description, ""), .DecodeError = If(j.Error, ""), .Sha256 = If(j.Sha256, "")}
+        If j.Cassette IsNot Nothing Then
+            f.CassetteBaud = j.Cassette.Baud
+            f.CassetteTrack = j.Cassette.Track
+            f.CassetteCopy = j.Cassette.Copy
+            f.CassetteStartFrame = j.Cassette.StartFrame
+            f.CassetteEndFrame = j.Cassette.EndFrame
+            f.CassetteBadBits = j.Cassette.BadBits
+            ' trs80-tool 5.15.0 reports the tape name and the checksum counts itself.
+            CassetteTools.ApplyReported(f, j.Cassette.Name, j.Cassette.Blocks, j.Cassette.BadChecksums)
+        End If
+        ' A warning is about contents that did decode; it shows where a decoding error would.
+        If f.DecodeError.Length = 0 AndAlso Not String.IsNullOrEmpty(j.Warning) Then f.DecodeError = j.Warning
         Dim slash As Integer = f.FullName.LastIndexOf("/"c)
         If j.MicroDos IsNot Nothing Then
             ' A MicroDOS name is one word of up to ten characters; a dot or slash in it is part of the name.
@@ -402,6 +444,10 @@ Public Class DiskImage
     Public Property ImageFormat As String = ""        ' JV1 JV3 DMK HFE IMD SCP HDV CAS WAV
     Public Property IsHardDisk As Boolean
     Public Property IsCassette As Boolean
+    ''' <summary>A WAV's INFO tags (title, artist and the like) as trs80-tool names them; empty for anything else.</summary>
+    Public ReadOnly Property CassetteMetadata As New List(Of KeyValuePair(Of String, String))
+    ''' <summary>A WAV file's audio frames per second (trs80-tool 5.15.0); Nothing for a CAS or an older tool.</summary>
+    Public Property CassetteSampleRate As Integer? = Nothing
     Public Property Description As String = ""        ' tool's one-line description
     Public Property DosName As String = ""            ' e.g. "LDOS 5.3.1"
     ''' <summary>True for a system disk, False for a data disk, Nothing when trs80-tool doesn't say (before 5.8.0, or not a TRSDOS-family disk).</summary>
@@ -741,9 +787,16 @@ Public Class DiskImage
             img.IsCassette = True
             img.ImageFormat = If(HostFiles.ImageExtension(imagePath) = ".wav", "WAV", "CAS")
             img.ReadOnlyReason = UiText.T("disk.readonly.cassette")
+            img.CassetteSampleRate = info.Cassette.SampleRate
+            If info.Cassette.Metadata IsNot Nothing Then
+                For Each kv In info.Cassette.Metadata
+                    img.CassetteMetadata.Add(New KeyValuePair(Of String, String)(kv.Key, If(kv.Value, "")))
+                Next
+            End If
         End If
 
-        Trs80Tool.SetTopLevelOnly(imagePath, img.IsRawHardDisk)
+        ' A cassette, like a Xenix hard disk, is read by the top-level commands only: "disk" refuses it.
+        Trs80Tool.SetTopLevelOnly(imagePath, img.IsRawHardDisk OrElse img.IsCassette)
 
         Dim dirJson As Trs80Tool.FilesInfileJson = Await dirTask
         If dirJson.Warnings IsNot Nothing Then
@@ -782,6 +835,27 @@ Public Class DiskImage
                 img.DosName = img.ActivePartition.Dos
                 If img.ActivePartition.Info IsNot Nothing Then img.ApplyOsInfo(img.ActivePartition.Info)
             End If
+        End If
+
+        If img.IsCassette AndAlso img.CassetteSampleRate.HasValue AndAlso img.CassetteSampleRate.Value > 0 Then
+            For Each f In img.AllFiles
+                If f.CassetteStartFrame.HasValue Then f.CassetteStartSeconds = f.CassetteStartFrame.Value / CDbl(img.CassetteSampleRate.Value)
+            Next
+        End If
+
+        If img.IsCassette AndAlso img.AllFiles.Count > 0 AndAlso Not tool.ReportsTapeDetails Then
+            ' Before trs80-tool 5.15.0 "dir" gives neither a BASIC program's tape name nor a verdict on a SYSTEM
+            ' program's checksums, so read the programs' bytes once and work both out here. A tape that can't be
+            ' extracted keeps its list.
+            Try
+                Dim contents As List(Of Trs80Tool.FileJson) = Await tool.ExtractCassetteJsonAsync(imagePath)
+                For Each fj In contents
+                    If fj.Contents Is Nothing Then Continue For
+                    Dim df As DiskFile = img.AllFiles.Find(Function(x) String.Equals(x.FullName, fj.Name, StringComparison.Ordinal))
+                    If df IsNot Nothing Then CassetteTools.Examine(df, Convert.FromBase64String(fj.Contents))
+                Next
+            Catch ex As Exception
+            End Try
         End If
 
         If Not img.IsCassette Then Await img.RefreshStatusAsync(tool)

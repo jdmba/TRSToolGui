@@ -146,19 +146,22 @@ Public Class FilePropertiesForm
         _txtName.Enabled = editable OrElse _cpmEditable
         Controls.Add(_txtName)
         y += 30
-        _rows.Add(New KeyValuePair(Of Control, Control)(AddLabel(12, y + 3, UiText.T("dlg.fileprops.date")), _txtDate))
-        _txtDate.Bounds = New Rectangle(110, y, 160, 23)
         _txtDate.Text = _file.DateText
         ' trs80-tool says which disks keep a file date it can change, and which years fit.
         Dim dateEditable As Boolean = editable AndAlso _disk.CanSetFileDate
         _txtDate.Enabled = dateEditable
-        Controls.Add(_txtDate)
         _chkNoDate.Text = UiText.T("dlg.fileprops.nodate") : _chkNoDate.AutoSize = True
-        _chkNoDate.Location = New Point(280, y + 2)
         _chkNoDate.Enabled = dateEditable
-        Controls.Add(_chkNoDate)
-        AddLabel(110, y + 26, DateHint(editable))
-        y += 48
+        ' A program on a cassette has no date and no DOS to keep one, so a tape gets no Date row at all.
+        If Not _disk.IsCassette Then
+            _rows.Add(New KeyValuePair(Of Control, Control)(AddLabel(12, y + 3, UiText.T("dlg.fileprops.date")), _txtDate))
+            _txtDate.Bounds = New Rectangle(110, y, 160, 23)
+            Controls.Add(_txtDate)
+            _chkNoDate.Location = New Point(280, y + 2)
+            Controls.Add(_chkNoDate)
+            AddLabel(110, y + 26, DateHint(editable))
+            y += 48
+        End If
         AddStatic(y, UiText.T("dlg.fileprops.size"), UiText.T("dlg.fileprops.sizevalue", TextUtil.FormatBytes(_file.Size))) : y += 24
         AddStatic(y, UiText.T("dlg.fileprops.kind"), If(_file.ContentType.Length > 0, UiText.T("dlg.fileprops.kindvalue", _file.Description, _file.ContentType), _file.Description)) : y += 24
         If _file.Damage.Length > 0 Then AddStatic(y, UiText.T("dlg.fileprops.damage"), _file.Damage) : y += 24
@@ -228,6 +231,8 @@ Public Class FilePropertiesForm
             Dim attrs As String = _file.AttributeLetters
             If _file.CpmUser.HasValue Then attrs = UiText.T("dlg.fileprops.cpmuserin", attrs, _file.CpmUser.Value.ToString(CultureInfo.InvariantCulture))
             If _file.CpmAttributes.Length > 0 Then attrs &= "  " & _file.CpmAttributes
+            ' A program on a cassette has no attributes; as in the file list, the row shows its speed, and on a WAV its track and copy.
+            If _file.CassetteText.Length > 0 Then attrs = _file.CassetteText
             ' CP/M 3's date stamps, on a disk that keeps them.
             Dim stamped As Boolean = _file.CpmCreated.Length > 0 OrElse _file.CpmUpdated.Length > 0 OrElse _file.CpmAccessed.Length > 0
             If _file.CpmCreated.Length > 0 Then AddStatic(y, UiText.T("dlg.fileprops.cpmcreated"), _file.CpmCreated.Replace("T"c, " "c)) : y += 24
@@ -245,7 +250,8 @@ Public Class FilePropertiesForm
                 If Not stamped Then AddLabel(12, y, UiText.T("dlg.fileprops.cpmnone")) : y += 24
             Else
                 AddStatic(y, UiText.T("dlg.fileprops.attributes"), If(attrs.Trim().Length > 0, attrs, UiText.T("dlg.fileprops.attrsnone"))) : y += 24
-                AddLabel(12, y, If(_disk.IsCpm, UiText.T("dlg.fileprops.cpmneeds520"), UiText.T("dlg.fileprops.nochange"))) : y += 24
+                ' A tape is not a disk: it gets the sentence the status bar and Disk properties use for a cassette.
+                AddLabel(12, y, If(_disk.IsCassette, UiText.T("disk.readonly.cassette"), If(_disk.IsCpm, UiText.T("dlg.fileprops.cpmneeds520"), UiText.T("dlg.fileprops.nochange")))) : y += 24
             End If
         End If
 

@@ -1,0 +1,1110 @@
+# ============================================================================
+#  TRSToolGui — Spanish text (español). A copy of en.txt with the text
+#  translated: the keys, their order and the comments are the English file's,
+#  so the two can be compared line by line. A key this file does not define
+#  falls back to the English in en.txt. Do not rename a key: the code looks
+#  text up by it.
+#
+#  Format: key=text, one per line, the first "=" separates them. A line whose
+#  first non-blank character is "#" is a comment. {0} and {1} mark where the
+#  program substitutes a value, and a translation may put them in whatever
+#  order its grammar needs. \n is a newline, \t a tab, \\ a backslash, and \s
+#  a space that has to survive at the start or end of the text. Keys are
+#  grouped by where the text appears, the same grouping as en.txt.
+# ============================================================================
+
+# The language's own name for itself, for the Preferences list. It is here rather than in the
+# code so that the .vb files stay plain ASCII; a table with no lang.name keeps the name UiText
+# declares for it.
+lang.name=Español
+
+# --- Buttons and words that more than one window uses ---------------------
+btn.ok=Aceptar
+btn.cancel=Cancelar
+btn.close=Cerrar
+btn.add=Agregar
+btn.create=Crear...
+
+# --- Words and names that more than one window uses -----------------------
+word.yes=sí
+word.no=no
+word.model1=Modelo I
+word.model3=Modelo III
+word.model4=Modelo 4
+dos.trsdos23.m1=TRSDOS 2.3 (Modelo I)
+dos.trsdos13.m3=TRSDOS 1.3 (Modelo III)
+dos.ldos53.m13=LDOS 5.3 (Modelo I/III)
+dos.trsdos62.m4=TRSDOS 6.2 (Modelo 4)
+dos.lsdos63.m4=LS-DOS 6.3 (Modelo 4)
+dos.cpm.mm22.m4=Montezuma Micro CP/M 2.2 (Modelo 4)
+
+# --- Window titles that more than one window builds --------------------
+# Appended to a window's title when the open image is a hard disk and one of
+# its partitions is in force. Check and repair, the granule map, the sector
+# map and the main window all add it.
+title.partition={0} - partición {1}
+
+# --- Disk > CP/M layout (CpmFormatForm) -----------------------------------
+dlg.cpm.title=Disposición CP/M
+dlg.cpm.intro=Un disco CP/M no indica cómo está organizado, así que trs80-tool lo deduce. Si elige una disposición equivocada para este disco, escriba el nombre de la correcta, tomado de la lista de trs80-tool que aparece abajo.
+dlg.cpm.inforce=\s\sEn uso ahora: {0}.
+dlg.cpm.name=Nombre de la disposición (por ejemplo, mm-ds-data):
+dlg.cpm.use=Usar esta disposición
+dlg.cpm.auto=Dejar que trs80-tool decida
+dlg.cpm.bad=Escriba un nombre de disposición de la lista, como mm-data.
+
+# --- File > New hard disk image (CreateHardDiskForm) ----------------------
+dlg.newhd.title=Crear una imagen de disco duro
+dlg.newhd.shape=Geometría (los valores predeterminados son los que crea FreHD)
+dlg.newhd.cylinders=Cilindros (1-1023):
+dlg.newhd.heads=Cabezas (1-8):
+dlg.newhd.contents=Contenido
+dlg.newhd.lsdos=Particiones LS-DOS 6.3 (Modelo 4)
+dlg.newhd.ldos=Particiones LDOS 5.3
+dlg.newhd.blank=En blanco: sin particiones (agréguelas después con Ver → Partición → Agregar una partición)
+dlg.newhd.parts=Número de particiones iguales:
+dlg.newhd.partshint=(si no, las mínimas para que cada una tenga 203 cilindros o menos)
+dlg.newhd.model=Sector de arranque LDOS para:
+dlg.newhd.name=Nombre del disco (solo con una partición):
+dlg.newhd.namehint=(en blanco = HARDA, HARDB, ...)
+
+# --- View > Partition > Add a partition (PartitionAddForm) ----------------
+dlg.partadd.title=Agregar una partición
+dlg.partadd.intro=trs80-tool formatea una partición de datos vacía en el espacio libre de la imagen y muestra los\nvalores que hay que dar al controlador de disco duro del DOS para que la encuentre.
+dlg.partadd.ldos=LDOS 5.3
+dlg.partadd.model=Sector de arranque para:
+dlg.partadd.cylinders=Cilindros (35-203):
+dlg.partadd.cylhint=(si no, el resto del bloque libre, 203 como máximo)
+dlg.partadd.name=Nombre del disco:
+dlg.partadd.namehint=(en blanco = HARD y la primera letra libre)
+
+# --- Disk > DMK analysis (DiskInfoForm) -----------------------------------
+# The section names ("Image", "Geometry", "DOS identification", ...) and the
+# findings themselves come from the analysis code and stay English, so they
+# are not in this table. Only the window's own words are.
+dlg.dmk.title=Análisis DMK - {0}
+dlg.dmk.reading=Leyendo {0}...
+dlg.dmk.failed=No se pudo analizar la imagen: {0}
+dlg.dmk.tab.summary=Resumen
+dlg.dmk.tab.tracks=Pistas
+dlg.dmk.tab.report=Informe
+dlg.dmk.facts=Imagen e identificación
+dlg.dmk.level.protection=Protección
+dlg.dmk.level.sign=Indicio
+dlg.dmk.level.damage=Daño
+dlg.dmk.level.artifact=Lectura
+dlg.dmk.level.note=Nota
+dlg.dmk.col.item=Elemento
+dlg.dmk.col.value=Valor
+dlg.dmk.col.cyl=Cil
+dlg.dmk.col.side=Cara
+dlg.dmk.col.ids=ID
+dlg.dmk.col.layout=Estructura (densidad × cantidad × tamaño, numeración, marcas)
+dlg.dmk.col.bad=Defectuosos
+dlg.dmk.col.notes=Notas
+dlg.dmk.note.missing=falta en el archivo
+dlg.dmk.note.badpointers={0} puntero(s) erróneo(s)
+dlg.dmk.note.wrongids={0} ID que indican otro cilindro
+dlg.dmk.note.sizecode=código de tamaño > 3
+dlg.dmk.note.mixed=densidad mixta
+dlg.dmk.note.beyonddos=más allá de los {0} cilindros del DOS
+dlg.dmk.note.directory=directorio
+dlg.dmk.savetitle=Guardar el informe del análisis DMK
+dlg.dmk.savename={0} - Informe DMK.txt
+dlg.dmk.savecaption=Guardar informe
+btn.copyreport=Copiar informe
+btn.savereport=Guardar informe...
+filter.text=Archivos de texto (*.txt)|*.txt|Todos los archivos (*.*)|*.*
+
+# --- Disk properties (DiskPropertiesForm) ---------------------------------
+dlg.diskprops.title=Propiedades del disco virtual
+dlg.diskprops.volume=Información del volumen
+dlg.diskprops.partition=Información de la partición {0} ({1} particiones en total)
+dlg.diskprops.name=Nombre del volumen:
+dlg.diskprops.date=Fecha del volumen:
+dlg.diskprops.datehint=(nueva fecha como AAAA-MM-DD)
+dlg.diskprops.auto=Comando AUTO:
+dlg.diskprops.autoremove=Quitar
+dlg.diskprops.master=Contraseña maestra:
+dlg.diskprops.masterunknown=(desconocida)
+dlg.diskprops.setmaster=Establecer contraseña maestra:
+dlg.diskprops.masterhint=(en blanco = ninguna; trs80-tool: label --password)
+dlg.diskprops.capacity=Capacidad (aprox.):
+dlg.diskprops.capacityvalue={0}\s\s({1} bytes, según la geometría)
+dlg.diskprops.free=Espacio libre:
+dlg.diskprops.freeunknown=(no se conoce para este DOS)
+dlg.diskprops.dos=Sistema de archivos:
+dlg.diskprops.dosnone=(ninguno reconocido)
+dlg.diskprops.bootloader=Arranca:
+dlg.diskprops.bootloadervalue={0}\s\s(el sector de arranque inicia este programa, no el DOS)
+dlg.diskprops.disktype=Tipo de disco:
+dlg.diskprops.systemdisk=Disco de sistema (contiene los archivos del propio DOS)
+dlg.diskprops.datadisk=Disco de datos
+dlg.diskprops.bootdisk=Disco de arranque (sin archivos del DOS, pero arranca el programa indicado arriba)
+dlg.diskprops.model=Hecho para:
+dlg.diskprops.modelvalue=Modelo {0}
+dlg.diskprops.modelguessed=Modelo {0}\s\s(una suposición; nada en el disco lo confirma)
+dlg.diskprops.bootsectors=Sectores de arranque:
+dlg.diskprops.bootsectors.m1=Modelo I: {0}
+dlg.diskprops.bootsectors.m3=Modelo III: {0}
+dlg.diskprops.bootsectors.loader=un cargador
+dlg.diskprops.bootsectors.message=sin cargador (un mensaje u otros bytes)
+dlg.diskprops.bootsectors.fill=relleno de formateo
+dlg.diskprops.cylinders=Cilindros:
+dlg.diskprops.sides=Caras:
+dlg.diskprops.sidesvalue={0}\s\s({1} usadas por el DOS)
+dlg.diskprops.density=Densidad:
+dlg.diskprops.heads=Cabezas:
+dlg.diskprops.location=Ubicación:
+dlg.diskprops.damaged=Dañado:
+dlg.diskprops.damagedyes=Sí (Comprobar… enumera los problemas)
+dlg.diskprops.damagedno=No
+dlg.diskprops.protection=Protección contra copia:
+dlg.diskprops.artifacts=Artefactos de lectura:
+dlg.diskprops.artifactsvalue={0} tipo(s) que parecen daños; una nueva lectura del disco original quizá recupere esos sectores
+dlg.diskprops.writable=Admite escritura:
+dlg.diskprops.writableyes=Sí
+dlg.diskprops.writableno=No — {0}
+dlg.diskprops.image=Información del disco
+dlg.diskprops.filename=Nombre de archivo:
+dlg.diskprops.format=Formato:
+dlg.diskprops.formatvalue={0}\s\s({1})
+dlg.diskprops.pdrive=PDRIVE:
+dlg.diskprops.pdrivesource=({0})
+dlg.diskprops.frombytes=Según los bytes:
+dlg.diskprops.notdmk=(imagen {0}: la identificación a nivel de bytes es para imágenes DMK)
+dlg.diskprops.wp=Protegido contra escritura (el indicador de la propia imagen)
+dlg.diskprops.wpna=Protegido contra escritura (el indicador de la propia imagen)\s\s— no disponible para imágenes {0}
+dlg.diskprops.details=Detalles de trs80-tool:
+dlg.diskprops.checkfailed=trs80-tool no puede comprobar este disco: {0}
+# The count decides which of the next two is used, and each clause takes the
+# part before it as {0}, so a translation may put the clauses in any order.
+dlg.diskprops.prot.none=No se encontraron indicios (lo que no demuestra que no haya protección)
+dlg.diskprops.prot.one={0} indicio
+dlg.diskprops.prot.many={0} indicios
+dlg.diskprops.prot.notconclusive={0}, ninguno concluyente
+dlg.diskprops.prot.withschemes={0}: {1}
+btn.check=Comprobar...
+btn.dmkanalysis=Análisis DMK...
+
+# --- File properties (FilePropertiesForm) ---------------------------------
+# The DOS protection level names (FULL, KILL, RENAME, WRITE, READ, EXEC,
+# NO_ACCESS and the TRSDOS 6 set) are trs80-tool's own vocabulary for the
+# disk's DOS and stay in the code untranslated; only the glosses are here.
+dlg.fileprops.title=Propiedades del archivo
+dlg.fileprops.filename=Nombre de archivo:
+dlg.fileprops.date=Fecha:
+dlg.fileprops.nodate=Sin fecha
+dlg.fileprops.datehint=(AAAA-MM-DD; el DOS decide qué años puede guardar)
+dlg.fileprops.datehintyears=(AAAA-MM-DD; este disco admite los años {0} a {1})
+dlg.fileprops.datenochange=(trs80-tool no cambia las fechas de archivo en este DOS)
+dlg.fileprops.size=Tamaño:
+dlg.fileprops.sizevalue={0} bytes
+dlg.fileprops.kind=Clase:
+dlg.fileprops.kindvalue={0}\s\s[{1}]
+dlg.fileprops.damage=Daño:
+dlg.fileprops.sha=SHA-256:
+dlg.fileprops.protection=Protección:
+dlg.fileprops.prot.item={0} - {1}
+dlg.fileprops.prot.full=FULL (sin restricciones)
+dlg.fileprops.prot.unused=(sin uso en este DOS)
+dlg.fileprops.prot.noaccess=NO ACCESS
+dlg.fileprops.attributes=Atributos:
+dlg.fileprops.invisible=Invisible
+dlg.fileprops.system=Sistema
+dlg.fileprops.ldosbits=Creado: {0}\s\s\s\sMOD: {1}
+dlg.fileprops.pwnow=Contraseñas actuales:
+dlg.fileprops.pwnow.update=actualización: {0}
+dlg.fileprops.pwnow.access={0}\s\s\s\sacceso: {1}
+dlg.fileprops.setupdate=Establecer contraseña de actualización:
+dlg.fileprops.setaccess=Establecer contraseña de acceso:
+dlg.fileprops.blankremove=(en blanco = quitar)
+dlg.fileprops.accessistimestamp=(no en este DOS: la entrada guarda ahí una marca de tiempo)
+dlg.fileprops.pwnochange=(trs80-tool no la cambia en este DOS)
+dlg.fileprops.cpmro=Solo lectura (R/O)
+dlg.fileprops.cpmsys=Sistema (SYS: DIR no lo muestra)
+dlg.fileprops.cpmuserarea=Área de usuario:
+dlg.fileprops.cpmcreated=Creado:
+dlg.fileprops.cpmupdated=Actualizado:
+dlg.fileprops.cpmaccessed=Último acceso:
+dlg.fileprops.cpmuserin={0}\s\susuario {1}
+dlg.fileprops.cpmnone=CP/M 2.2 no guarda fechas, contraseñas ni niveles de protección.
+dlg.fileprops.attrsnone=(ninguno)
+dlg.fileprops.cpmneeds520=Para cambiar archivos en discos CP/M hace falta trs80-tool 5.2.0 o posterior y un disco en el que pueda escribir.
+dlg.fileprops.nochange=trs80-tool no cambia archivos en esta clase de disco.
+# Properties with several files selected: the attributes they share, changed on all of them at once.
+dlg.multiprops.title=Propiedades de {0} archivos
+dlg.multiprops.files=Archivos:
+dlg.multiprops.filesvalue={0} seleccionados, {1} bytes en total
+dlg.multiprops.leave=(dejar cada archivo como está)
+dlg.multiprops.differhint=Los archivos difieren donde una casilla aparece atenuada. Déjela atenuada para conservar cada archivo como está.
+
+# --- Tools > Convert file(s) and Tools > Assemble (HostToolForms) ---------
+# The baud list's items 250, 500 and 1500 are the numbers trs80-tool is given,
+# so they stay in the code. Only item 0, which is never sent, is text.
+dlg.convert.title=Convertir archivo(s) (trs80-tool convert)
+dlg.convert.inputs=Archivo(s) de entrada — varias entradas se combinan en una sola salida CAS/WAV:
+dlg.convert.output=Archivo de salida (la extensión determina la conversión: .bas .asc .txt .cmd .3bn .cas .wav .dmk .jv1 .jv3 .hfe .imd):
+dlg.convert.baud=Baudios del casete (--baud, CAS/WAV):
+dlg.convert.bauddefault=predeterminado
+dlg.convert.start=Dirección de inicio (--start, hexadecimal o auto; ROM/BIN → CMD/3BN):
+dlg.convert.system=Incluir los archivos de sistema cuando la entrada es una imagen de disco (--system)
+dlg.convert.cpm=CP/M: conservar registros completos de 128 bytes (--cpm-records)
+dlg.convert.force=Imágenes de disquete: escribir aunque el nuevo formato no pueda contenerlo todo (--force)
+dlg.convert.pickinputs=Archivo(s) de entrada para convertir
+dlg.convert.pickoutput=Archivo de salida
+dlg.convert.noinputs=Agregue al menos un archivo de entrada.
+dlg.convert.nooutput=Indique un archivo de salida con extensión; trs80-tool convierte según la extensión de la salida.
+dlg.asm.title=Ensamblar (trs80-tool asm)
+dlg.asm.source=Archivo fuente Z80 (.asm):
+dlg.asm.output=Archivo de salida (.cmd, .3bn, .cas o .wav):
+dlg.asm.target=Destino (--model; define __MODEL__ para el código fuente)
+dlg.asm.m1=Modelo I
+dlg.asm.m3=Modelo III (predeterminado)
+dlg.asm.m4=Modelo 4
+dlg.asm.baud=Baudios del casete (--baud):
+dlg.asm.bauddefault=predeterminado (500)
+dlg.asm.listing=Escribir un archivo de listado junto a la salida (--listing OUT.lst)
+dlg.asm.picksource=Código fuente Z80
+dlg.asm.pickoutput=Salida ensamblada
+dlg.asm.nosource=Elija un archivo fuente que exista.
+dlg.asm.nooutput=Indique un archivo de salida con extensión (.cmd, .3bn, .cas o .wav).
+dlg.asm.nomessages=Ensamblado sin mensajes.
+dlg.asm.zeustokenized=Este archivo está en el formato propio en que Zeus guarda el código, con cada instrucción almacenada como un código de un byte. trs80-tool lee ese formato a partir de la versión 5.12.0, y la que está en uso es anterior. Actualice trs80-tool, o haga que Zeus escriba el código fuente como texto ASCII y ensamble ese archivo.
+dlg.asm.edtasm=Modo EDTASM, para código fuente de EDTASM, EDAS, MRAS o Zeus (--edtasm)
+dlg.asm.dialectedtasm=El código fuente parece de {0}: el modo EDTASM está marcado.
+dlg.asm.dialectother=El código fuente parece de {0}: el modo EDTASM no está marcado.
+dlg.asm.dialectnone=Ensamblador no identificado: marque el modo EDTASM para código fuente de EDTASM, EDAS, MRAS o Zeus.
+dlg.asm.dialectsaved=EDTASM guardó el archivo con sus números de línea: trs80-tool lo ensambla en modo EDTASM en cualquier caso.
+msg.engineoutput=Salida de trs80-tool:
+btn.addellipsis=Agregar...
+btn.remove=Quitar
+btn.browse=Examinar...
+btn.convert=Convertir
+btn.assemble=Ensamblar
+filter.convertin=Archivos TRS-80 (*.bas;*.asc;*.txt;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp)|*.bas;*.asc;*.txt;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp|Todos los archivos (*.*)|*.*
+filter.convertout=BASIC tokenizado (*.bas)|*.bas|BASIC en texto (*.asc)|*.asc|BASIC o código fuente en texto (*.txt)|*.txt|Programa CMD (*.cmd)|*.cmd|Programa de sistema en casete (*.3bn)|*.3bn|Imagen de casete (*.cas)|*.cas|Audio de casete (*.wav)|*.wav|Imagen de disquete DMK (*.dmk)|*.dmk|Imagen de disquete JV3 (*.jv3)|*.jv3|Imagen de disquete JV1 (*.jv1)|*.jv1|Imagen de disquete HFE (*.hfe)|*.hfe|Imagen de disquete IMD (*.imd)|*.imd|Todos los archivos (*.*)|*.*
+filter.asmsource=Código fuente en ensamblador (*.asm;*.z80;*.src;*.txt)|*.asm;*.z80;*.src;*.txt|Todos los archivos (*.*)|*.*
+filter.asmoutput=Programa CMD (*.cmd)|*.cmd|Programa de sistema en casete (*.3bn)|*.3bn|Imagen de casete (*.cas)|*.cas|Audio de casete (*.wav)|*.wav
+# --- Tools > Convert line ends of a text file (HostToolForms) ---------------
+# CR, CR/LF and LF are the names of the line ends themselves and stay as they are.
+dlg.ends.title=Convertir los finales de línea de un archivo de texto (trs80-tool text)
+dlg.ends.input=Archivo de texto, con cualquier final de línea:
+dlg.ends.output=Archivo de salida (puede ser el mismo archivo):
+dlg.ends.ends=Finales de línea que se escribirán:
+dlg.ends.host=Los de este equipo (CR/LF en Windows, LF en los demás)
+dlg.ends.cr=CR, como en el TRS-80 (--cr)
+dlg.ends.crlf=CR/LF (--crlf)
+dlg.ends.lf=LF (--lf)
+dlg.ends.pickinput=Archivo de texto para convertir
+dlg.ends.pickoutput=Archivo de salida
+dlg.ends.noinput=Elija un archivo de texto que exista.
+dlg.ends.nooutput=Indique un archivo de salida.
+dlg.ends.replace={0} ya existe. ¿Desea reemplazarlo?
+filter.endsinput=Archivos de texto (*.txt;*.asc;*.asm;*.src;*.bas)|*.txt;*.asc;*.asm;*.src;*.bas|Todos los archivos (*.*)|*.*
+# --- The text report window (TextReportForm: granule map, sectors, hexdump) ---
+btn.copyclipboard=Copiar al portapapeles
+btn.saveas=Guardar como...
+btn.run=Ejecutar
+# The same words as dlg.dmk.savecaption, which is DiskInfoForm's own save dialog.
+# Both stay: a key is never renamed once the code looks text up by it.
+caption.savereport=Guardar informe
+filter.textfile=Archivo de texto (*.txt)|*.txt|Todos los archivos (*.*)|*.*
+
+# --- Disk > Check and repair (CheckRepairForm) ----------------------------
+# The command lines the report echoes ("disk check", "disk repair
+# --free-unclaimed", ...) are trs80-tool's own words and stay in the code.
+dlg.checkrepair.title=Comprobar y reparar - {0}
+dlg.checkrepair.free=Liberar también los gránulos que la GAT marca como usados pero que ningún archivo reclama (--free-unclaimed)
+dlg.checkrepair.sizes=Corregir también los tamaños de programa cuyo registro de transferencia queda más allá del tamaño que indica el directorio (--fix-program-sizes)
+dlg.checkrepair.missing=Marcar también como usados los gránulos libres que la imagen no contiene por completo, para que el DOS tampoco los use (--mark-missing-used)
+dlg.checkrepair.wp=El indicador de protección contra escritura de la imagen está activado; desactívelo en Propiedades del disco antes de reparar.
+dlg.checkrepair.confirm=Reparar escribe en la imagen (trs80-tool solo la guarda si todos los pasos salen bien).\n\n¿Continuar?
+caption.repair=Reparar
+btn.recheck=Volver a comprobar
+btn.previewrepair=Vista previa de la reparación (simulación)
+btn.repair=Reparar
+
+# --- Disk > Trim (TrimForm) -----------------------------------------------
+# --cylinders, --side, 0 and --force are the words trs80-tool is given and
+# stay in the code; only the sentences that describe them are here.
+dlg.trim.title=Recortar - {0}
+dlg.trim.intro=Quita la parte de la imagen que el disco no usa. trs80-tool se niega a descartar pistas que contienen datos, salvo que se le fuerce.
+dlg.trim.default=Descartar solo los cilindros que trs80-tool puede demostrar que están más allá del final del disco (predeterminado)
+dlg.trim.cylinders=Conservar los cilindros 0 a N-1, con N =
+dlg.trim.side=Descartar la cara 1 y conservar solo la cara 0 (--side 0)
+# Two clauses, because the Windows window puts them on one line and the Eto one
+# puts the second on a line of its own. Each layer joins them its own way, so
+# the space and the line end are layout and stay in the code.
+dlg.trim.force=Forzar: descartar pistas cuyos datos no se puede demostrar que estén sin usar, o recortar una imagen protegida contra escritura
+dlg.trim.forcenote=(--force; nunca las pistas con indicios de protección contra copia)
+btn.trim=Recortar
+
+# Disk > Import from another image (trs80-tool 5.3.0 "disk import"). The engine does the copying, so each
+# file keeps its own date and its system and hidden flags, and BASIC is converted between Model III and
+# Model 4 when the two disks' BASICs differ. Preview runs the same command with --dry-run.
+dlg.import.title=Importar desde otra imagen - {0}
+dlg.import.intro=Copia a esta imagen archivos de otra imagen de disquete, de disco duro, de casete o WAV.
+dlg.import.keeps=Cada archivo conserva su fecha y sus indicadores de sistema y de oculto, y el BASIC se convierte entre Modelo III y Modelo 4 cuando los dos discos difieren.
+dlg.import.source=Copiar desde:
+dlg.import.nosource=(elija una imagen)
+dlg.import.whichall=Todos los archivos excepto los de sistema
+dlg.import.whichnames=Solo estos nombres o patrones:
+dlg.import.nameshint=Separados por espacios. * y ? son comodines, y un comodín nunca coincide con un archivo de sistema; para copiar uno, escriba su nombre.
+dlg.import.overwrite=Reemplazar un archivo del mismo nombre que ya esté en este disco
+dlg.import.keepgoing=Omitir un archivo que no se pueda copiar y copiar el resto
+dlg.import.binary=Copiar todos los archivos byte a byte, incluido el BASIC
+dlg.import.system=Hacer que las copias sean archivos de sistema
+dlg.import.invisible=Ocultar las copias en los listados del directorio
+dlg.import.usedate=Registrar esta fecha en las copias en lugar de la suya (AAAA-MM-DD):
+btn.previewimport=Vista previa
+btn.import=Importar
+msg.import.nosource=Elija primero la imagen de la que se va a copiar.
+msg.import.samefile=Esa es la imagen que esta ventana tiene abierta. Elija otra.
+msg.import.baddate=Escriba la fecha como AAAA-MM-DD, o vacíe la casilla para conservar la fecha de cada archivo.
+msg.import.nonames=Escriba al menos un nombre o patrón, o elija todos los archivos.
+msg.import.done={0} archivo(s) copiado(s).
+msg.import.nothing=No se copió ningún archivo.
+
+# --- Disk > Boot in the emulator (BootForm) -------------------------------
+# run, --model, 1/3/4, --writable, --printer and --mount are the words
+# trs80-tool is given and stay in the code. So does the "Model 4" that
+# GuessModel matches against the DOS name the analysis reports.
+dlg.boot.title=Arrancar en el emulador - {0}
+# The two programs say this differently: Windows opens a console window and
+# tells the user to refresh, the Eto program opens a terminal and refreshes by
+# itself. Both sentences are here, each used by the one program that shows it.
+dlg.boot.intro.windows=Inicia "trs80-tool run" en una nueva ventana de consola con esta imagen en la unidad 0. Cierre esa ventana (o pulse Ctrl-C) para detener el emulador; después use Ver → Actualizar aquí si el DOS cambió la imagen.
+dlg.boot.intro.unix=Inicia "trs80-tool run" en una ventana de terminal con esta imagen en la unidad 0. Cierre esa ventana (o pulse Ctrl-C) para detener el emulador; la lista de archivos se vuelve a leer aquí cuando termina.
+dlg.boot.model=Modelo de TRS-80 (--model)
+dlg.boot.writable=Permitir que el DOS emulado escriba en la imagen (--writable; si no, todos los disquetes quedan protegidos contra escritura)
+dlg.boot.mount=Montar también en las unidades siguientes (--mount):
+dlg.boot.printer=Archivo de salida de la impresora (--printer, opcional):
+dlg.boot.pickmount=Imagen para montar
+dlg.boot.pickprinter=Archivo de salida de la impresora
+btn.boot=Arrancar
+filter.mountimages=Imágenes de disco y de casete (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav|Todos los archivos (*.*)|*.*
+# --- File > New floppy image, and Disk > Format (CreateFloppyForm) --------
+# Left in the code on purpose: the image format names (JV1, JV3, DMK), the
+# model designations (I, III, 4), the numbers 1, 2, 35, 40 and 80, the default
+# volume name TRS80DSK, and every word trs80-tool is given (--cylinders,
+# --sides, --density, --model, --system, --minimal, --name, --date, and the
+# DOS arguments trsdos-2.3, ldos-5.3, cpm and the rest).
+dlg.newfloppy.title=Crear una imagen de disquete
+dlg.newfloppy.formattitle=Formatear la imagen de disco
+dlg.newfloppy.formatnote=Borra todos los archivos de la imagen abierta y la formatea como un disco de datos vacío (la imagen sigue siendo DMK).
+dlg.newfloppy.imagetype=Tipo de imagen de disco
+dlg.newfloppy.dos=Sistema de archivos (DOS)
+# The Windows window has a label of its own for this; the Eto one puts the
+# words just after the LDOS button, where "LDOS" would read twice.
+dlg.newfloppy.ldosmodel=LDOS para el Modelo:
+dlg.newfloppy.formodel=para el Modelo:
+dlg.newfloppy.system=Disco de sistema (arrancable) con el DOS incluido en trs80-tool
+dlg.newfloppy.minimal=solo los archivos del propio DOS (--minimal)
+dlg.newfloppy.density=Densidad
+dlg.newfloppy.single=Simple
+dlg.newfloppy.double=Doble
+dlg.newfloppy.sides=Caras
+dlg.newfloppy.tracks=Número de pistas (cilindros)
+dlg.newfloppy.other=Otro:
+dlg.newfloppy.volume=Información del volumen
+dlg.newfloppy.name=Nombre (8 caract.):
+dlg.newfloppy.date=Fecha (AAAA-MM-DD):
+caption.newfloppyerror=Error al crear la imagen de disquete
+dlg.newfloppy.needname=¡El nombre y la fecha del volumen son obligatorios!
+dlg.newfloppy.badname=El nombre del volumen debe tener de 1 a 8 letras y dígitos, y empezar por una letra.
+dlg.newfloppy.baddate=La fecha debe ser válida, preferiblemente como AAAA-MM-DD.
+dlg.newfloppy.badtracks=¡El número de pistas no es válido!
+btn.format=Formatear
+filter.dmk=Imagen de disquete DMK (*.dmk)|*.dmk
+filter.jv1=Imagen de disquete JV1 (*.jv1;*.dsk)|*.jv1;*.dsk
+filter.jv3=Imagen de disquete JV3 (*.jv3;*.dsk)|*.jv3;*.dsk
+# --- Disk > Granule map (GranuleMapForm) ----------------------------------
+# The cell kinds the analysis sends (free, file, otherFile, directory, boot,
+# lockedOut, shared, claimedButFree, unclaimed, notOnImage, pastEnd) are
+# trs80-tool's own words and are matched in the code; only the glosses below
+# are shown. The map's own characters (the middle dot, B, D, -, x, !, ?, u, n,
+# p) and the file numbers stay as they are in every language.
+dlg.granule.title=Mapa de gránulos - {0}
+dlg.trackhex.title=Volcado hexadecimal de pistas - {0}
+lbl.trackhex.tracks=Pistas:
+dlg.granule.texttitle=Mapa de gránulos (disk map) - {0}
+dlg.granule.filter=Solo estos archivos (patrones de nombres TRS-80, p. ej. *.BAS SYS?.SYS):
+dlg.granule.reading=Leyendo el mapa de gránulos...
+dlg.granule.failed=trs80-tool no puede dibujar los gránulos de este disco: {0}
+dlg.granule.col.file=Archivo
+dlg.granule.col.granules=Gránulos
+dlg.granule.col.cylinder=Cilindro
+dlg.granule.col.lump=Lump
+btn.show=Mostrar
+btn.refresh=Actualizar
+btn.textmap=Mapa en texto de trs80-tool...
+# The summary line. The numbers arrive already formatted, so {0} to {4} are
+# text and nothing here decides how a number looks.
+dlg.granule.summary={0} de {1} gránulos usados, {2} libres ({3}). Un gránulo tiene {4} bytes.
+dlg.granule.notonimage={0} gránulo(s) libre(s) no están por completo en la imagen.
+dlg.granule.pastend={0} están más allá del final demostrado del disco.
+dlg.granule.lockedout={0} bloqueados.
+dlg.granule.legend=Número = un archivo (listado a la derecha)   · libre   B arranque   D directorio   - otro archivo   x bloqueado   ! compartido entre archivos   ? reclamado pero libre   u usado, sin reclamar   n fuera de la imagen   p más allá del final
+# What one granule is, under the map.
+dlg.granule.cell=Lump {0}, gránulo {1}: {2}
+dlg.granule.kind.free=libre
+dlg.granule.kind.file=un archivo
+dlg.granule.kind.otherfile=otro archivo (no es de los solicitados)
+dlg.granule.kind.directory=el directorio
+dlg.granule.kind.boot=el gránulo del sector de arranque
+dlg.granule.kind.lockedout=bloqueado (la tabla de bloqueo indica que no se puede usar)
+dlg.granule.kind.shared=DAÑO: dos o más archivos lo reclaman
+dlg.granule.kind.claimedbutfree=DAÑO: un archivo lo reclama, pero la tabla de asignación lo da por libre
+dlg.granule.kind.unclaimed=marcado como usado en la tabla de asignación, pero ningún archivo lo reclama
+dlg.granule.kind.notonimage=libre, pero la imagen no lo contiene por completo, así que los archivos nuevos lo omiten
+dlg.granule.kind.pastend=libre, pero más allá del tamaño demostrado del disco, así que los archivos nuevos nunca lo reciben
+dlg.granule.claimedby=Reclamado por: {0}
+# Where a granule's sectors are. The range is two whole alternatives: the last
+# sector alone when it is on the same cylinder and side, all three otherwise.
+dlg.granule.sectors=Sectores: cilindro {0}, cara {1}, sector {2}
+dlg.granule.sectors.to=\sal {0}
+dlg.granule.sectors.tofull=\shasta cilindro {0}, cara {1}, sector {2}
+dlg.granule.sectors.count=\s({0} sectores)
+# --- Disk > Sector map (SectorMapForm) ------------------------------------
+# trs80-tool's own words stay in the code: the verdict values it sends
+# (protected, dosProtected, possible, info), the command names "sectors" and
+# "sectors --bad" that head the text report, the sector header lines and the
+# hex dump. The report's indents (four and eight spaces) are layout and stay
+# in the code too. The legend's letters S D C X ? - are trs80-tool's own and
+# a translation leaves them as they are.
+dlg.sectormap.title=Mapa de sectores - {0}
+caption.sectormap=Mapa de sectores
+dlg.sectormap.reading=Leyendo sectores...
+dlg.sectormap.readingtool=Leyendo sectores con trs80-tool...
+dlg.sectormap.readfailed=trs80-tool no pudo leer los sectores.
+dlg.sectormap.readfailedmsg=trs80-tool no pudo leer los sectores de esta imagen:\n\n{0}
+dlg.sectormap.nosectors=No se informó de ningún sector en esta imagen.
+dlg.sectormap.legend=Leyenda (como la imprime trs80-tool):  S densidad simple   D doble densidad   C error de CRC   X marca de datos borrados   ? no encontrado   - no está en esta pista.  Haga clic en un sector para ver su línea de cabecera y su volcado hexadecimal.
+dlg.sectormap.selheader=Sector seleccionado:
+dlg.sectormap.badheader=Sectores defectuosos (ausentes o con error de CRC) y los archivos que los usan — lo que lista "sectors --bad":
+dlg.sectormap.unknownos=sistema operativo desconocido
+# The same words as dlg.dmk.col.cyl and dlg.dmk.col.side, which are the DMK
+# analysis window's columns. Both stay: a key is never renamed.
+dlg.sectormap.col.cyl=Cil
+dlg.sectormap.col.side=Cara
+dlg.sectormap.col.sector=Sector
+dlg.sectormap.col.problem=Problema
+dlg.sectormap.col.files=Archivo(s) en este sector
+btn.textreport=Informe en texto...
+btn.badtext=Sectores defectuosos (texto)...
+# The doubled && is how both toolkits write one literal ampersand in a button.
+# Step 6, the accelerator keys, is where & is dealt with across the program.
+btn.protection=Protección y artefactos...
+# The summary over the map. The numbers arrive already formatted.
+dlg.sectormap.summary={0}  —  {1} cilindros, {2} cara(s), {3} posiciones de sector, {4}
+dlg.sectormap.nobad=ningún sector defectuoso
+dlg.sectormap.somebad={0} sector(es) defectuoso(s)
+dlg.sectormap.stray={0}, {1} fuera de la numeración habitual
+# A cell's tool tip.
+dlg.sectormap.tipfiles=Archivo(s): {0}
+dlg.sectormap.tipnotontrack=No está en esta pista
+# The bad-sector list's Problem column, built up clause by clause.
+dlg.sectormap.missing=ausente (no se encontró en la pista)
+dlg.sectormap.crcerror=error de CRC
+dlg.sectormap.idcrc=ID {0} != {1}
+dlg.sectormap.datacrc=datos {0} != {1}
+dlg.sectormap.crcdetail={0} ({1})
+dlg.sectormap.artifactsuffix={0} - artefacto de lectura: {1}
+dlg.sectormap.nofileat=(ningún archivo en este sector)
+dlg.sectormap.nobadsectors=No hay sectores defectuosos.
+# The selected sector, under the map. One whole sentence per count, because
+# the three languages do not inflect where English does.
+dlg.sectormap.notontrack=Cilindro {0}, cara {1}, sector {2}: no está en esta pista
+dlg.sectormap.artifact=Artefacto de lectura: {0}.
+dlg.sectormap.fileat=Archivo en este sector: {0}
+dlg.sectormap.filesat=Archivos en este sector: {0}
+dlg.sectormap.nofile=No hay ningún archivo en este sector.
+# View > Sector map > Protection and artifacts, and the saved report.
+dlg.sectormap.prot.title=Indicios de protección contra copia y artefactos de lectura - {0}
+dlg.sectormap.prot.header=Indicios de protección contra copia (trs80-tool sectors --protection)
+dlg.sectormap.prot.notreported=(este trs80-tool no lo informa)
+dlg.sectormap.prot.none=No hay indicios de protección contra copia (lo que no demuestra que no la haya).
+dlg.sectormap.verdict.protected=PROTEGIDO
+dlg.sectormap.verdict.dosprotected=PROTEGIDO POR EL DOS
+dlg.sectormap.verdict.possible=posible
+dlg.sectormap.verdict.info=no es protección
+dlg.sectormap.prot.sign=[{0}] {1}
+dlg.sectormap.prot.scheme=Esquema: {0}
+dlg.sectormap.prot.schemes=Visto con (números de esquema de trs-80.com): {0}
+dlg.sectormap.art.header=Artefactos de lectura (sectores defectuosos o ausentes que probablemente causó la lectura del disco original; una nueva lectura quizá los recupere)
+dlg.sectormap.art.none=Ninguno.
+caption.savesectorreport=Guardar el informe de sectores
+dlg.sectormap.nobadtext=trs80-tool no informa de sectores defectuosos en este disquete ("sectors --bad" no imprime nada si el disco está limpio).
+dlg.sectormap.nobadparen=(ningún sector defectuoso)
+# --- Words and phrases more than one window needs -------------------------
+word.model1.levelii=Modelo I (BASIC Nivel II)
+word.bytes={0} bytes
+word.nodateparen=(sin fecha)
+btn.yes=Sí
+btn.no=No
+
+# --- File > Extract (ExtractForm) -----------------------------------------
+dlg.extract.title=Extraer
+dlg.extract.dir=Directorio de destino:
+dlg.extract.pickfolder=Seleccione la carpeta de destino
+dlg.extract.nodir=Elija un directorio.
+dlg.extract.files=Archivos que se extraerán
+dlg.extract.selected=Archivos seleccionados
+dlg.extract.all=Todos los archivos mostrados
+dlg.extract.lower=Nombres en minúsculas para los archivos del equipo
+dlg.extract.damaged=Marcar los archivos dañados: agregar [DAMAGED] al nombre en el equipo (--mark-damaged)
+dlg.extract.cpm=CP/M: conservar registros completos de 128 bytes en lugar de terminar el texto en Ctrl-Z (--cpm-records)
+dlg.extract.ucsd=UCSD Pascal: conservar los archivos de texto como están en el disco (--ucsd-pascal-raw)
+
+# --- Edit > Preferences (PreferencesForm) ---------------------------------
+# The "..." on the Windows browse button is punctuation and stays in the code.
+dlg.prefs.title=Preferencias
+dlg.prefs.engine=trs80-tool (el motor)
+# The two programs look for the engine differently, so each says its own thing.
+dlg.prefs.toollocation=Ubicación de {0} (en blanco = preguntar al iniciar si no se encuentra):
+dlg.prefs.toollocation.unix=Ubicación de {0} (en blanco = buscar junto a este programa y en el PATH, y después preguntar):
+dlg.prefs.toolnotfound=Actualmente: no encontrado
+dlg.prefs.toolusing=En uso actualmente: {0}
+dlg.prefs.toolversion={0}\s\s(v{1})
+# Windows can also drag files out of the list; the Eto program cannot yet.
+dlg.prefs.fromtrs=Conversión de texto desde TRS-80 (extraer, copiar, arrastrar hacia fuera)
+dlg.prefs.fromtrs.unix=Conversión de texto desde TRS-80 (extraer, copiar)
+dlg.prefs.totrs=Conversión de texto hacia TRS-80 (agregar, pegar, soltar)
+dlg.prefs.noconv=Sin conversión
+dlg.prefs.crtocrlf=Convertir CR en CR/LF
+dlg.prefs.crtolf=Convertir CR en LF
+# The same box, worded for the one system and for the other two.
+dlg.prefs.crlftocr=Convertir CR/LF en CR
+dlg.prefs.lineendstocr=Convertir los finales de línea en CR
+dlg.prefs.textonly=(se aplica a los archivos que parecen texto)
+dlg.prefs.tokenize=Dejar que trs80-tool tokenice el texto BASIC (.bas) y convierta los programas de casete (.cas/.3bn) al agregarlos
+dlg.prefs.hostdate=Registrar la fecha del archivo de Windows en los archivos agregados (donde el DOS guarda fechas)
+dlg.prefs.hostdate.unix=Registrar la fecha del archivo del equipo en los archivos agregados (donde el DOS guarda fechas)
+dlg.prefs.unzipgz=Descomprimir los archivos llamados *.gz al agregarlos y guardar el archivo que contienen (desactivado = guardar el archivo .gz tal cual)
+dlg.prefs.esc=Salir al pulsar ESC
+dlg.prefs.confirmdelete=Confirmar antes de eliminar archivos
+dlg.prefs.server=Mantener trs80-tool en ejecución en segundo plano (más rápido: el programa se inicia una sola vez y no una vez por acción)
+# The list offers only the languages whose table is really in this build, so it can
+# never offer one that would quietly stay English. A change takes effect at the next start.
+dlg.prefs.language=Idioma:
+dlg.prefs.langnote=(se aplica al reiniciar el programa)
+dlg.prefs.logfile=Archivo de registro de trs80-tool (--log-file en cada llamada; en blanco = ninguno):
+dlg.prefs.picklog=Archivo de registro de trs80-tool
+dlg.prefs.disasm=Opciones de desensamblado (palabras después de "disasm"; en blanco = las predeterminadas):
+dlg.prefs.settingsfile=Archivo de configuración: {0}
+dlg.prefs.picktool=Localizar trs80-tool
+dlg.prefs.notexist={0}\n\nno existe. ¿Conservarlo de todos modos?
+# Only the Mac and Linux program has these; the command in the example is not
+# translated, only the words around it.
+dlg.prefs.terminal.mac=Terminal para el intérprete de trs80-tool y el emulador (en blanco = Terminal; el script que se ejecuta se agrega después):
+dlg.prefs.terminalhint.mac=p. ej.  open -a iTerm
+dlg.prefs.terminal.linux=Terminal para el intérprete de trs80-tool y el emulador (en blanco = buscar uno; la línea de comandos se agrega después):
+dlg.prefs.terminalhint.linux=p. ej.  xterm -e
+btn.default=Predeterminado
+filter.log=Archivos de registro (*.log;*.txt)|*.log;*.txt|Todos los archivos (*.*)|*.*
+filter.programs=Programas (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|Todos los archivos (*.*)|*.*
+
+# --- Rename a file (RenameForm) -------------------------------------------
+# The window's title and prompt come from whichever menu item opened it.
+dlg.rename.invalid="{0}" no es un nombre de archivo TRS-80 válido.\n\nUse de 1 a 8 letras o dígitos, empezando por una letra, y después, si lo desea, una / o un . y hasta 3 letras o dígitos.
+
+# --- Confirm File Replace (ReplaceForm) -----------------------------------
+dlg.replace.title=Confirmar reemplazo de archivo
+dlg.replace.contains=Esta imagen de disco ya contiene un archivo llamado '{0}'.
+dlg.replace.would=¿Desea reemplazar el archivo existente
+dlg.replace.withthis=por este?
+dlg.replace.all=Hacer lo mismo con todos los archivos restantes
+
+# --- Confirm File Overwrite, when extracting ------------------------------
+dlg.overwrite.title=Confirmar sobrescritura de archivo
+dlg.overwrite.exists={0} ya existe en {1}.
+dlg.overwrite.question=¿Sobrescribirlo?
+dlg.overwrite.cancelnote=(Cancelar detiene la extracción.)
+
+# --- Tools > Run the emulator without a disk ------------------------------
+dlg.runmodel.title=Ejecutar el emulador
+dlg.runmodel.machine=Máquina que se emulará (sin disco montado):
+
+# --- Help > Engine capabilities (EngineInfoForm) --------------------------
+# The report's labels are padded in the code to a shared width, so the words
+# here carry no spacing. The "---- ... ----" rules, the version numbers, the
+# command names, the option words and the two addresses stay in the code.
+dlg.engine.title=Capacidades del motor trs80-tool
+btn.recheckengine=Volver a comprobar el motor
+dlg.engine.enginepath=Ruta del motor:
+dlg.engine.minversion=Versión mínima:
+dlg.engine.lasttested=Probado con:
+dlg.engine.reportedversion=Versión informada:
+dlg.engine.parsedversion=Versión leída:
+dlg.engine.howcalled=Modo de llamada:
+dlg.engine.notfound=(no encontrado)
+dlg.engine.unparseable=(ilegible)
+dlg.engine.notreported=(no informada)
+dlg.engine.notprobed=No se ha consultado el motor (no se encontró o aún no se ha ejecutado).
+dlg.engine.toplevelused=Comandos principales que usa:
+dlg.engine.diskused=comandos disk que usa:
+dlg.engine.toolhas=este trs80-tool tiene: {0}
+dlg.engine.formatdoses=DOS que puede formatear:
+dlg.engine.writabledoses=DOS que puede modificar:
+dlg.engine.formats=Formatos de imagen: lee {0}; convierte a {1}; modifica {2}; crea {3}
+dlg.engine.noproblems=No se encontraron problemas.
+dlg.engine.problems=Problemas / notas:
+dlg.engine.changelog=Registro de cambios:
+dlg.engine.diskref=referencia de disk:
+dlg.engine.recentcalls=llamadas recientes al motor (la más reciente al final)
+dlg.engine.cmdoptions=opciones de cada comando (según "trs80-tool help --json")
+dlg.engine.diskglobal=disk (global):
+# --- The file viewer (ViewerForm) -----------------------------------------
+# trs80-tool's content types (hiResScreen, edtasm, cmdProgram) and every
+# disasm option word stay in the code, and so does the "  •  " that separates
+# the parts of the information line. KindFileTag in the code keeps the English
+# kind names for the file name the Save dialog suggests, so no accent from a
+# translation lands in a file name.
+dlg.viewer.title=Visor de archivos - {0}
+dlg.viewer.titlekind={0} ({1})
+caption.fileviewer=Visor de archivos
+dlg.viewer.font=Fuente
+dlg.viewer.mono=Monoespaciada
+dlg.viewer.prop=Proporcional
+btn.done=Listo
+btn.options=Opciones...
+dlg.viewer.working=Trabajando...
+dlg.viewer.readfailed=No se pudo leer {0}:\n{1}
+dlg.viewer.picfailed=trs80-tool no pudo convertir este archivo en una imagen: {0}
+dlg.viewer.disasmfailed=(trs80-tool no pudo desensamblar este archivo: {0})
+dlg.viewer.kind.graphics=Gráficos
+dlg.viewer.kind.edtasm=EDTASM
+dlg.viewer.kind.basic=BASIC
+dlg.viewer.kind.disassembly=Desensamblado
+dlg.viewer.kind.text=Texto
+dlg.viewer.kind.hex=Hexadecimal
+dlg.viewer.kind.directory=Directorio
+dlg.viewer.kind.zeus=Código fuente Zeus
+dlg.viewer.basic.m4=Modelo 4 tokenizado
+dlg.viewer.basic.m13=Modelo I/III tokenizado
+dlg.viewer.basic.ascii=ASCII
+caption.saveview=Guardar vista como
+caption.saveviewerr=Guardar vista
+filter.png=Imagen PNG (*.png)|*.png
+
+# --- The viewer's Options...: trs80-tool disasm ---------------------------
+# The hex-format list is read by its position, so its four items are text; the
+# words c, dollar and h that go to --hex-format stay in the code.
+dlg.disasm.title=Opciones de desensamblado (trs80-tool disasm)
+dlg.disasm.listing=Listado: direcciones y bytes junto al código fuente (--listing)
+dlg.disasm.nobinary=Listado sin los bytes (--no-binary)
+dlg.disasm.upper=Salida en mayúsculas (--upper)
+dlg.disasm.nolabels=Sin etiquetas para los destinos de salto (--no-labels)
+dlg.disasm.noknown=Sin etiquetas para las direcciones conocidas de la ROM (--no-known)
+dlg.disasm.full=Tratar todo como instrucciones, sin zonas de datos (--full)
+dlg.disasm.datacomment=Comentar cada instrucción con sus bytes en ASCII (--data-comment)
+dlg.disasm.savedefault=Usar estas como predeterminadas (Preferencias → Opciones de desensamblado)
+dlg.disasm.hexformat=Formato de los números hexadecimales (--hex-format):
+dlg.disasm.hex.default=predeterminado
+dlg.disasm.hex.c=c  (0x12)
+dlg.disasm.hex.dollar=dollar  ($12)
+dlg.disasm.hex.h=h  (12h)
+dlg.disasm.org=Dirección de carga (--org, hexadecimal, en blanco = la del archivo):
+dlg.disasm.entry=Puntos de entrada adicionales (--entry, hexadecimales separados por comas):
+
+# --- The viewer's BASIC listing dialect ----------------------------------
+dlg.basicdialect.title=Dialecto del listado BASIC
+dlg.basicdialect.default=Lo decide el DOS del disco (predeterminado)
+dlg.basicdialect.m13=Tokens del BASIC del Modelo I/III (--basic 3)
+dlg.basicdialect.m4=Tokens del BASIC del Modelo 4 (--basic 4)
+# --- Starting up: trs80-tool was not found (Program) ----------------------
+# The two Terminal command lines of the Mac hint, the download address and the
+# trs80-tool file name stay in the code.
+msg.toolmissing.head=TRSToolGui necesita trs80-tool, y no se encontró.
+msg.toolmissing.download.windows=Si no lo tiene, descargue "trs80-tool for Windows 10+" de https://www.my-trs-80.com/tool/.
+msg.toolmissing.choose=Haga clic en Aceptar y después elija {0}. Su ubicación se guarda en:
+msg.toolsavefailed=No se pudo guardar la ubicación de trs80-tool en\n{0}\n\n{1}
+msg.toolsavefailed.readonly=Puede que la carpeta de este programa sea de solo lectura. La ubicación se usará solo en esta sesión.
+msg.toolsavefailed.session=La ubicación se usará solo en esta sesión.
+msg.helpmissing=({0} no está en esta compilación.)
+filter.allfiles=Todos los archivos|*
+# Only the Mac and Linux program says these; each system gets its own wording.
+msg.tooldownload=Descárguelo de {0} ({1})
+msg.tooldownload.windows="trs80-tool for Windows 10+"
+msg.tooldownload.mac=la descarga para macOS
+msg.tooldownload.linux=la descarga para Linux
+# These two begin with a space: they are added to the end of a sentence.
+msg.toolfound.unix=\sUna copia junto a TRSToolGui, o una en el PATH, se encuentra sin preguntar.
+msg.toolfound.mac=\sUna copia en la carpeta donde está TRSToolGui.app, o una en /usr/local/bin o /opt/homebrew/bin, se encuentra sin preguntar.
+msg.toolfound.translocated=macOS está ejecutando TRSToolGui desde una copia temporal de su carpeta, porque la aplicación no se ha movido desde que se descomprimió. Desde ahí no se puede ver un trs80-tool situado junto a la aplicación. Para que se encuentre: salga, arrastre TRSToolGui.app a otra carpeta en el Finder (Aplicaciones, por ejemplo), ponga trs80-tool a su lado e iníciela de nuevo.
+msg.mactoolhint.intro=En un Mac, un trs80-tool descargado con un navegador tiene que hacerse ejecutable y autorizarse una vez. Abra Terminal, escriba estas dos líneas y después vuelva a iniciar TRSToolGui:
+msg.mactoolhint.note=(Si la segunda línea responde "No such xattr", el archivo ya estaba autorizado.)
+# --- The main window's menu bar (MainForm) --------------------------------
+# Each & marks the letter the menu is reached by. The letters have to change
+# with the words and must not collide inside one menu, which is step 6 of
+# section 14 and a hand pass per menu per language; the words are here so that
+# pass has something to work on. "&&" is one literal ampersand on the screen.
+menu.file=&Archivo
+menu.file.new=&Nuevo...
+menu.file.newhd=Nueva imagen de &disco duro...
+menu.file.open=&Abrir...
+# More than one image can be open at once, each in its own window (v1.8.3).
+menu.file.opennew=Abrir en una &ventana nueva...
+menu.file.recent=Abrir recientes
+menu.file.close=&Cerrar
+# The Mac program says "image" as well, because its File menu is beside the
+# system's own window items.
+menu.file.closeimage=&Cerrar imagen
+menu.file.diskprops=&Propiedades del disco...
+menu.file.saveas=&Guardar imagen como... (convertir formato)
+menu.file.exit=&Salir
+menu.edit=&Edición
+menu.edit.copy=&Copiar
+menu.edit.paste=&Pegar
+menu.edit.add=&Agregar archivos...
+menu.edit.extract=&Extraer...
+menu.edit.selectall=&Seleccionar todo
+menu.edit.invert=&Invertir selección
+menu.edit.prefs=P&referencias...
+menu.view=&Ver
+menu.view.invisible=Archivos &invisibles
+menu.view.system=Archivos de &sistema
+menu.view.partition=&Partición
+menu.view.refresh=&Actualizar
+menu.disk=&Disco
+menu.disk.sectormap=Mapa de &sectores...
+menu.disk.dmk=Análisis D&MK...
+menu.disk.trackhex=Volcado &hexadecimal de pistas...
+menu.disk.cpm=&Disposición CP/M...
+menu.disk.granule=Mapa de &gránulos...
+menu.disk.checkrepair=&Comprobar y reparar...
+menu.disk.format=&Formatear...
+menu.disk.trim=&Recortar...
+menu.disk.boot=&Arrancar en el emulador...
+menu.disk.shell=Abrir aquí el in&térprete de trs80-tool
+menu.disk.import=&Importar desde otra imagen...
+menu.disk.newfolder=&Nueva carpeta...
+menu.disk.removefolder=&Quitar una carpeta vacía...
+dlg.newfolder.title=Nueva carpeta
+dlg.newfolder.prompt=Nombre de la carpeta:
+dlg.newfolder.note=Una ruta como DOCS/LETTERS crea LETTERS dentro de DOCS, que debe existir.
+dlg.removefolder.title=Quitar carpeta
+dlg.removefolder.prompt=Carpeta que se quitará:
+dlg.removefolder.note=Solo se quita una carpeta vacía. Elimine antes sus archivos.
+menu.disk.place=Co&locar un archivo en sectores en bruto...
+dlg.place.title=Colocar un archivo en sectores en bruto
+dlg.place.pickfile=Archivo que se colocará en los sectores del disco
+dlg.place.prompt=Primer sector (cilindro/sector, o cilindro/cara/sector):
+dlg.place.note=En decimal, como los numera el mapa de sectores: 0/0 es el sector de arranque de un disco de Modelo I, 0/1 el de un disco de Modelo III. Con trs80-tool 5.12.0 o posterior, cada archivo se escribe tal cual, incluidos los registros de carga de un archivo .cmd; para código tal como queda en memoria, como un sector de arranque, ensamble un archivo .bin. (La versión 5.11.0 disponía un archivo .cmd o .3bn tal como se carga en memoria.)
+msg.place.confirm=¿Escribir {0} en los sectores de {1}, a partir de {2}?\n\nEsto sobrescribe lo que haya en esos sectores. El directorio y la GAT no se modifican.
+msg.place.force=trs80-tool se negó:\n\n{0}\n\n¿Escribir de todos modos (--force)?
+menu.tools=&Herramientas
+menu.tools.convert=&Convertir archivo(s)...
+menu.tools.lineends=Finales de &línea de un archivo de texto...
+menu.tools.assemble=&Ensamblar...
+menu.tools.hexdump=Volcado &hexadecimal de un archivo...
+menu.tools.disasm=&Desensamblar un archivo...
+menu.tools.runempty=Ejecuta&r el emulador sin disco...
+# The Window menu lists the images that are open and marks the one in front.
+# A Mac has a Window menu of its own: Eto puts Minimize, Zoom and Bring All To
+# Front into the menu whose name matches this one, so the two become one menu.
+menu.window=Ve&ntana
+menu.help=Ay&uda
+menu.help.manual=&Manual...
+menu.help.changelog=&Registro de cambios...
+menu.help.license=&Licencia...
+menu.help.engine=&Capacidades del motor...
+menu.help.toolweb=Manual de trs80-tool (&web)
+menu.help.report=&Informar de un problema (web)
+menu.help.about=&Acerca de {0}...
+# The Mac's own application menu: no & there, and Quit and About live in it.
+menu.mac.about=Acerca de {0}
+menu.mac.prefs=Preferencias...
+menu.mac.quit=Salir de {0}
+# The three Help windows.
+win.manual=Manual de {0}
+win.changelog=Registro de cambios de {0}
+win.license=Licencia de {0}
+
+# --- The main window's toolbar, columns, context menu and status ----------
+tb.new=Nuevo
+tb.open=Abrir
+tb.diskprops=Propiedades del disco
+tb.copy=Copiar
+tb.paste=Pegar
+tb.add=Agregar
+tb.extract=Extraer
+tb.view=Ver
+tb.sectors=Sectores
+tb.about=Acerca de
+col.name=Nombre
+col.type=Tipo
+col.size=Tamaño
+col.date=Fecha
+col.attributes=Atributos
+col.password=Contraseña
+col.kind=Clase
+cx.preview=&Vista previa
+cx.delete=E&liminar
+cx.rename=Cambiar &nombre...
+cx.props=&Propiedades...
+cx.convert=&Convertir a...
+status.ready=Listo
+# --- The main window: the engine check, the status line and the title -----
+# The version numbers, the "disk --json" and "help --json" command words and
+# the "   |   " that joins the status parts stay in the code.
+status.enginenotfound=trs80-tool: no encontrado
+status.engineunusable=trs80-tool: inutilizable
+status.engineversion=trs80-tool {0}
+status.checkingengine=Comprobando trs80-tool...
+tip.enginepath=trs80-tool en uso:\n{0}
+msg.enginemissing.windows=No se encontró trs80-tool en la ubicación configurada.
+msg.enginemissing.mac=No se encontró trs80-tool.
+msg.enginemissing.download.windows=Descárguelo de https://www.my-trs-80.com/tool/ ("trs80-tool for Windows 10+") y después indique a este programa dónde está.
+# The Mac and Linux program ends its own download sentence with this.
+msg.enginemissing.tail=, y después indique a este programa dónde está.
+msg.enginemissing.ask=¿Abrir Preferencias ahora para indicar su ubicación?
+msg.engineunreadable=No se pudo ejecutar trs80-tool o no se pudo leer su versión:\n\n{0}\n\nRuta: {1}
+msg.enginetooold=trs80-tool {0} es demasiado antiguo. Este programa necesita la versión {1} o posterior, que responde a todas las consultas sobre el disco en forma de datos ("disk --json", "help --json").\n\nDescargue la versión actual de {2} y póngala donde estaba la antigua:\n{3}
+msg.engineold=trs80-tool {0} tiene fallos que pueden dañar archivos. En algunas imágenes de disco, añadir un archivo podía destruir otro y aun así decir "Saved", y algunos archivos salían demasiado largos o cortados al copiarlos. trs80-tool {1} los corrige. Además, los archivos TRS-80 importados o exportados con una versión anterior según las reglas predeterminadas pueden haber sido modificados.\n\nDescargue la versión actual de {2} y póngala donde está la antigua:\n{3}\n\nEste programa sigue funcionando con la versión que tiene.
+msg.enginenewer=trs80-tool {0} es más reciente que la versión con la que se probó este programa ({1}).
+msg.enginenewer.ok=Tiene todos los comandos que usa este programa, así que debería funcionar con normalidad.
+msg.enginenewer.missing=Ya no tiene algunos comandos que usa este programa:\n{0}\n\nEsas funciones quedan desactivadas hasta que se actualice este programa.
+msg.enginenewer.details=Detalles: Ayuda → Capacidades del motor.
+status.filesshown={0} archivo(s) mostrado(s) de {1}
+status.writeprotected=PROTEGIDO CONTRA ESCRITURA
+status.damaged=DAÑADO
+status.protectionsigns=indicios de protección contra copia
+status.readonly=solo lectura: {0}
+status.cpmlayout=leído con la disposición CP/M {0}
+status.consoleopen={0} está abierto con esta imagen: los cambios hechos aquí esperan hasta que se cierre
+status.nodirectory=SIN DIRECTORIO
+
+# --- Why a disk cannot be written to (DiskImage.ReadOnlyReason) -----------
+# The status bar puts these after "read-only:" and Disk properties after
+# "Writable: No - ". They come from the model, not from one window, because
+# both show the same sentence. A reason trs80-tool itself gives arrives in
+# English and is passed through as it comes.
+disk.readonly.writeprotected=El indicador de protección contra escritura de la imagen está activado.
+disk.readonly.cassette=Las imágenes de casete son de solo lectura en este programa.
+disk.readonly.nodescribe=trs80-tool no pudo describir esta imagen.
+disk.readonly.cantwrite=trs80-tool no puede escribir en este disco.
+disk.readonly.nopartitions=Esta imagen de disco duro aún no tiene particiones. Ver → Partición → Agregar una partición crea una.
+disk.readonly.rawharddisk=trs80-tool lee los discos duros Xenix y TRSDOS-II, pero no los modifica.
+# The title bar: program, file, then the DOS, the volume name and the
+# partition inside one bracket.
+win.main.open={0} - {1} - ({2})
+win.main.volume={0} - {1}
+# --- The main window: the Recent and Partition menus, opening, the list ---
+menu.file.recent.none=(ninguno)
+menu.file.recent.item=&{0} {1}
+# One line per open window: the number it is reached by, then the image's file
+# name. A window with no image open says so instead.
+menu.window.item=&{0} {1}
+menu.window.empty=(sin imagen)
+menu.view.partadd=&Agregar una partición...
+menu.view.partdelete=&Eliminar esta partición...
+caption.openvirtualdisk=Abrir disco virtual
+caption.openerror=Error al abrir el disco virtual
+msg.filenotfound=Archivo no encontrado:\n{0}
+msg.gzippedneeds520={0} es una imagen comprimida con gzip. Para abrirla hace falta trs80-tool 5.2.0 o posterior; este es {1}.\n\nDescomprima el archivo, u obtenga el trs80-tool actual en {2}.
+caption.nodirectory=No se encontró el directorio
+msg.nodirectory={0} se abrió, pero trs80-tool no pudo leer en él ningún directorio, así que no se muestra ningún archivo.\n\n{1}
+status.reading=Leyendo {0}...
+status.readingpartition=Leyendo la partición {0}...
+# {0} is the gzipped-image pattern list, which appears twice. The patterns and
+# the | that separate them are the dialog's own structure: a translation
+# changes the descriptions and leaves the rest alone.
+filter.openimages=Imágenes de disco (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;{0};*.cas.gz;*.wav.gz|Casetes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Discos duros (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Imágenes comprimidas con gzip (*.gz)|{0};*.cas.gz;*.wav.gz|Todos los archivos (*.*)|*.*
+filter.allfilessuffix=|Todos los archivos (*.*)|*.*
+# What the file list shows beside a file. "FULL" and the other protection level
+# names come from trs80-tool and stay in the code.
+file.user=\susuario {0}
+file.damaged=\s\s[DAÑADO: {0}]
+file.decodeerror=\s\s({0})
+tip.damaged=Dañado: {0}
+
+# --- The main window: making a new image, and partitions ------------------
+caption.savenewhd=Guardar la nueva imagen de disco duro como
+filter.hdv=Imagen de disco duro HDV (*.hdv)|*.hdv
+status.creating=Creando {0}...
+caption.diskcreateerror=Error al crear la imagen de disco
+win.newhd=Nueva imagen de disco duro - {0}
+caption.savenewfloppy=Guardar la nueva imagen de disquete como
+msg.jv1force=trs80-tool indica que el nuevo disco no se ajusta exactamente al formato JV1:\n\n{0}\n\n¿Escribirlo como JV1 de todos modos (--force)?
+caption.addpartition=Agregar una partición
+status.addingpartition=Agregando una partición...
+win.newpartition=Nueva partición - {0}
+# Two whole headings, one with the partition's disk name and one without.
+msg.delpart.head=¿Eliminar la partición {0} de {1}?
+msg.delpart.named=¿Eliminar la partición {0} ({1}) de {2}?
+msg.delpart.nofiles=No tiene archivos.
+msg.delpart.files=Se borrarán los {0} archivo(s) que contiene.
+msg.delpart.renumber=\sLas particiones que la siguen pasan a tener un número menos.
+msg.delpart.undone=Esta acción no se puede deshacer.
+caption.deletepartition=Eliminar partición
+status.deletingpartition=Eliminando la partición...
+# --- The main window: File > Save image as --------------------------------
+caption.saveimageastitle=Guardar imagen como (trs80-tool convert)
+caption.saveimageas=Guardar imagen como
+filter.saveimageas=Imagen de disquete DMK (*.dmk)|*.dmk|Imagen de disquete JV3 (*.jv3)|*.jv3|Imagen de disquete JV1 (*.jv1)|*.jv1|Imagen de disquete HFE (*.hfe)|*.hfe|Imagen de disquete IMD (*.imd)|*.imd
+# The two programs say this differently: a Windows Save dialog adds the
+# extension, the Eto one asks for it in the name.
+msg.saveas.needext=Elija .dmk, .jv3, .jv1, .hfe o .imd — trs80-tool necesita la extensión para saber qué formato escribir (.dsk no lo indica).
+msg.saveas.needext.eto=Termine el nombre en .dmk, .jv3, .jv1, .hfe o .imd. trs80-tool necesita la extensión para saber qué formato escribir (.dsk no lo indica).
+msg.saveas.sameimage=Esa es la propia imagen abierta; elija otro nombre.
+status.convertingto=Convirtiendo a {0}...
+msg.saveas.force=trs80-tool indica que la imagen no se ajusta exactamente a este formato:\n\n{0}\n\n¿Escribirla de todos modos (--force)?
+msg.saveas.written=Escrito: {0}\n\n¿Abrir ahora la nueva imagen?
+
+# --- The main window: the Disk menu's own messages ------------------------
+msg.sectormap.floppyonly=El mapa de sectores de trs80-tool solo funciona con imágenes de disquete.
+caption.dmkanalysis=Análisis DMK
+msg.dmk.floppyonly=El análisis DMK funciona con imágenes de disquete.
+caption.format=Formatear
+msg.format.dmkonly=El formateo de trs80-tool crea una imagen DMK, así que solo formatea imágenes llamadas *.dmk. Use primero Archivo → Guardar imagen como para hacer una copia DMK y después formatee esa copia.
+# One whole sentence per count, and the DOS name or the CP/M name as {2}.
+msg.format.confirm=Formatear borra {0} de {1} y deja un disco de datos {2} vacío.\n\nEsta acción no se puede deshacer. ¿Continuar?
+msg.format.onefile=el único archivo
+msg.format.manyfiles=los {0} archivos
+dos.cpm.montezuma=Montezuma Micro CP/M
+status.formatting=Formateando...
+status.trimming=Recortando...
+# What the status line calls the console window that is open on the image.
+console.emulator=El emulador
+console.shell=El intérprete de trs80-tool
+status.askingcpmlayouts=Pidiendo a trs80-tool sus disposiciones CP/M...
+status.readingas=Leyendo {0} como {1}...
+msg.cpm.cantread=trs80-tool no puede leer este disco como "{0}":\n\n{1}\n\nEl disco se sigue leyendo como antes.
+# --- The main window: the Tools windows and Convert to... -----------------
+status.extractingfile=Extrayendo {0}...
+msg.convert.cantextract=No se pudo extraer {0}: {1}
+caption.convert=Convertir
+msg.offeradd=¿Agregar {0} a {1}?
+caption.hexdumpfile=Volcado hexadecimal de un archivo (trs80-tool hexdump)
+caption.disasmfile=Desensamblar un archivo (trs80-tool disasm)
+filter.trs80programs=Programas TRS-80 (*.cmd;*.sys;*.3bn;*.rom;*.bin;*.cas)|*.cmd;*.sys;*.3bn;*.rom;*.bin;*.cas|Todos los archivos (*.*)|*.*
+filter.anyfile=Todos los archivos (*.*)|*.*
+status.hexdumping=Ejecutando hexdump...
+status.disassembling=Desensamblando...
+win.hexdump=hexdump - {0}
+win.disasm=disasm - {0}
+
+# --- Help > About --------------------------------------------------------
+# The program name, the version numbers, the two addresses and the names in
+# the credits stay in the code or are passed in.
+about.releasedate=Fecha de publicación: {0}
+about.build=Compilación: {0}
+about.build.eto=Compilación: {0} (Eto.Forms, {1})
+about.by=Por {0}
+about.license=Software libre bajo la licencia MIT (Ayuda > Licencia).
+about.download=Descarga: {0}
+about.what=Una interfaz para Windows del trs80-tool de Lawrence Kesteloot, que reproduce la forma de trabajar de TRSTools (1.14), de Matthew Reed.
+about.what.eto=Una interfaz del trs80-tool de Lawrence Kesteloot, que reproduce la forma de trabajar de TRSTools (1.14), de Matthew Reed.
+about.engine=Motor: {0}
+about.enginenotfound=trs80-tool no encontrado
+about.enginepath=Ruta del motor: {0}
+about.toolcredit=trs80-tool: {0}  (licencia MIT, © Lawrence Kesteloot)
+about.trstoolscredit=TRSTools era © 2009-2021 Matthew Reed; TRSToolGui sigue su modelo (Ayuda > Licencia tiene los detalles).
+
+# --- The main window: properties, rename, delete -------------------------
+status.updatingfile=Actualizando {0}...
+status.updatingfiles=Actualizando {0} archivos...
+caption.filepropserror=Error en las propiedades del archivo
+dlg.renamefile.title=Cambiar nombre de archivo
+dlg.renamefile.prompt=Nombre de archivo:
+dlg.renamefile.newprompt=Nuevo nombre de archivo:
+dlg.renamefile.pathprompt=Nuevo nombre (una ruta como DOCS/Letter.txt mueve el archivo a esa carpeta):
+status.renaming=Cambiando el nombre...
+msg.renamefailed=Error al cambiar el nombre del archivo: {0}
+caption.renameerror=Error al cambiar el nombre
+msg.delete.one=¿Seguro que desea eliminar este archivo?\n\n{0}
+msg.delete.many=¿Seguro que desea eliminar estos {0} archivos?
+caption.confirmdelete=Confirmar eliminación de archivo
+status.deleting=Eliminando...
+msg.deletefailed=Error al eliminar el archivo: {0}
+caption.deleteerror=Error al eliminar
+
+# --- The main window: adding files (Add, Paste, drop) --------------------
+# The regular expression that recognises trs80-tool's own date complaint
+# ("year|date") is matched against the tool's English and stays in the code.
+caption.selectfilestoadd=Seleccione los archivos que desea agregar
+msg.write.cannot=No se puede escribir en la imagen de disco.
+caption.filewriteerror=Error de escritura de archivo
+msg.add.toolarge=Se omite {0}: ocupa más de 10 MB.
+msg.add.gzfailed=Se omite {0}: {1}{2}).
+msg.add.gzunzipfailed=no se pudo descomprimir (
+msg.add.gzcopyfailed=no se pudo copiar (
+msg.add.invalidname={0}\nno es un nombre de archivo TRS-80 válido.
+msg.add.badnameskip="{0}" no es un nombre de archivo TRS-80 válido. Se omite {1}.
+msg.add.duplicate=Dos de los archivos se llamarían {0} en el disco. Se omite {1}.
+status.adding=Agregando {0} archivo(s)...
+# TRSTool's own wording for the two cases trs80-tool's exit status names.
+msg.store.error=Error al guardar archivo(s):\s
+msg.store.diskfull.one=No hay espacio libre suficiente para guardar este archivo.
+msg.store.diskfull.many=No hay espacio libre suficiente para guardar estos archivos.
+msg.store.writeprotected=La imagen está protegida contra escritura (el indicador está en Propiedades del disco).
+msg.store.nothingwritten=No se escribió nada en el disco.
+msg.add.partial=Se agregaron {0} de {1} archivo(s). Se omitieron estos:
+caption.storeerror=Error al guardar archivos
+msg.add.nodates=Los archivos se agregaron sin fecha: {0}
+caption.toolnotes=Notas de trs80-tool
+
+# --- The main window: extracting and copying -----------------------------
+caption.extracterror=Error al extraer archivos
+status.extracting=Extrayendo {0} archivo(s)...
+msg.extractfailed=Error al extraer el archivo: {0}
+msg.extractfailedmulti=Error al extraer archivo(s): {0}
+status.extracted={0} archivo(s) extraído(s) en {1}
+status.copied={0} archivo(s) copiado(s) al portapapeles
+# --- The main window: the last few --------------------------------------
+status.updatingdisk=Actualizando el disco...
+caption.diskpropserror=Error en las propiedades del disco
+# The Eto program says this in the status line; the Windows one does not say it.
+status.nopaste=No hay archivos en el portapapeles para pegar.
+# --- Deleted files: View > Show deleted files, Edit > Unkill (trs80-tool issue #63) ---
+# They work with a trs80-tool whose "help --json" has "dir --deleted" (5.5.0 and later); with an older
+# one the View item says which version is needed (msg.deleted.needstool). The two labels are Ira's own
+# wording and go in front of the Kind column. What trs80-tool itself says about a file (its content
+# note, its reasons) stays in English, as all of its reports do.
+menu.view.deleted=Mostrar archivos &eliminados
+menu.edit.unkill=Restaurar archivos eliminados (&unkill)
+file.deleted.recoverable=(ELIMINADO - RECUPERABLE)
+file.deleted.notrecoverable=(ELIMINADO - NO RECUPERABLE)
+deleted.status.recoverable=datos intactos
+deleted.status.doubtful=datos intactos, pero parte de su espacio está marcada como en uso sin dueño
+deleted.status.conflict=otro archivo eliminado reclama el mismo espacio
+deleted.status.partlyOverwritten=sobrescrito en parte
+deleted.status.overwritten=sobrescrito
+deleted.sizeunknown=su entrada de directorio no indica el tamaño, así que no se sabe dónde termina
+deleted.byallocation=juzgado solo por la tabla de asignación
+tip.deleted.slot=Archivo eliminado, posición {0} del directorio.
+tip.deleted.overwrittenby=Su espacio pertenece ahora a: {0}
+tip.deleted.conflicts=También reclamado por archivo(s) eliminado(s): {0}
+tip.deleted.unkillrefusal=Unkill no puede restaurarlo: {0}
+tip.deleted.attributes=Puede que sus atributos no sean los que tenía.
+status.deleted.count={0} eliminados, {1} recuperables
+status.deleted.none=ningún archivo eliminado
+status.deleted.none.note=ningún archivo eliminado ({0})
+status.deleted.unsupported=en este disco no se pueden listar los archivos eliminados
+status.deleted.unsupported.note=en este disco no se pueden listar los archivos eliminados ({0})
+msg.deleted.cannotview={0} no se puede mostrar: es un archivo eliminado cuyos datos no están completos ({1}).
+msg.deleted.partial={0} de los archivos eliminados que eligió solo están en parte. ¿Extraerlos de todos modos? Los sectores perdidos salen como ceros.
+msg.deleted.skipped={0} archivo(s) eliminado(s) no se extrajeron porque sus datos no están completos:\n{1}
+caption.deleted=Archivos eliminados
+status.unkilling=Restaurando archivos eliminados...
+status.unkilled={0} archivo(s) restaurado(s)
+msg.unkill.skipped=Estos no se restauraron:\n{0}
+msg.unkillfailed=Unkill falló: {0}
+caption.unkillerror=Error de Unkill
+dlg.viewer.titledeleted={0} (eliminado)
+msg.deleted.needstool=Los archivos eliminados se pueden listar, ver, extraer y restaurar con trs80-tool 5.5.0 o posterior. El que está en uso es {0}.\n\nDescargue la versión actual de {1} y póngala donde estaba la antigua:\n{2}
+dlg.viewer.disasmempty=(trs80-tool no devolvió ningún desensamblado para este archivo, así que se muestran sus bytes. Un programa reubicable, como ULC en un disco TRSDOS 2.8, lo desensambla trs80-tool 5.6.0 o posterior.)
+
+# --- Cassettes (CAS and WAV) ---------------------------------------------
+cassette.baud={0} baudios
+cassette.trackcopy=, pista {0} copia {1}
+cassette.badchecksums=suma de comprobación errónea en {0} de {1} bloques
+cassette.at=, en {0}
+caption.cassette=Casete
+menu.disk.tapetodisk=Copiar los &programas a una imagen de disco...
+dlg.tapetodisk.pick=Imagen de disco a la que se copiarán los programas
+filter.tapetodisk=Imágenes de disco (*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv)|*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv|Todos los archivos (*.*)|*.*
+msg.tapetodisk.done=Los programas se copiaron a {0}.\n\n¿Abrir ahora esa imagen?
+msg.drop.tape={0} es un casete.\n\nSí: copiar sus programas a {1}.\nNo: abrir el casete.

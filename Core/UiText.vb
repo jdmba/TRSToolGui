@@ -67,7 +67,8 @@ Public NotInheritable Class UiText
         New Language("en", "English"),
         New Language("es", "Espanol"),
         New Language("fr", "Francais"),
-        New Language("it", "Italiano")}
+        New Language("it", "Italiano"),
+        New Language("nl", "Nederlands")}
 
     ''' <summary>The key a table uses to give its language's own name for itself.</summary>
     Private Const NameKey As String = "lang.name"

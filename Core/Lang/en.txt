@@ -862,6 +862,7 @@ msg.enginemissing.tail=, then tell this program where it is.
 msg.enginemissing.ask=Open Preferences now to set its location?
 msg.engineunreadable=trs80-tool could not be run or its version could not be read:\n\n{0}\n\nPath: {1}
 msg.enginetooold=trs80-tool {0} is too old. This program needs version {1} or later, which answers every disk question as data ("disk --json", "help --json").\n\nPlease download the current version from {2} and put it where the old one was:\n{3}
+msg.engineold=trs80-tool {0} has faults that can damage files. On some disk images, adding a file could destroy another file and still say "Saved", and some files came out too long or cut short when they were copied. trs80-tool {1} fixes them. Separately, TRS-80 files that were imported or exported with an earlier version under the default rules could have been modified.\n\nPlease download the current version from {2} and put it where the old one is:\n{3}\n\nThis program goes on working with the version you have.
 msg.enginenewer=trs80-tool {0} is newer than the version this program was tested with ({1}).
 msg.enginenewer.ok=It has every command this program uses, so it should work normally.
 msg.enginenewer.missing=It no longer has some commands this program uses:\n{0}\n\nThose features are disabled until this program is updated.
@@ -910,7 +911,7 @@ status.readingpartition=Reading partition {0}...
 # {0} is the gzipped-image pattern list, which appears twice. The patterns and
 # the | that separate them are the dialog's own structure: a translation
 # changes the descriptions and leaves the rest alone.
-filter.openimages=Disk images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;{0}|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Hard disks (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Gzipped images (*.gz)|{0};*.cas.gz;*.wav.gz|All files (*.*)|*.*
+filter.openimages=Disk images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;{0};*.cas.gz;*.wav.gz|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Hard disks (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Gzipped images (*.gz)|{0};*.cas.gz;*.wav.gz|All files (*.*)|*.*
 filter.allfilessuffix=|All files (*.*)|*.*
 # What the file list shows beside a file. "FULL" and the other protection level
 # names come from trs80-tool and stay in the code.
@@ -1095,3 +1096,15 @@ caption.unkillerror=Unkill Error
 dlg.viewer.titledeleted={0} (deleted)
 msg.deleted.needstool=Deleted files can be listed, viewed, extracted and restored with trs80-tool 5.5.0 or later. The one in use is {0}.\n\nDownload the current version from {1} and put it where the old one was:\n{2}
 dlg.viewer.disasmempty=(trs80-tool returned no disassembly for this file, so its bytes are shown instead. A relocatable program, such as ULC on a TRSDOS 2.8 disk, is disassembled by trs80-tool 5.6.0 or later.)
+
+# --- Cassettes (CAS and WAV) ---------------------------------------------
+cassette.baud={0} baud
+cassette.trackcopy=, track {0} copy {1}
+cassette.badchecksums=checksum wrong in {0} of {1} blocks
+cassette.at=, at {0}
+caption.cassette=Cassette
+menu.disk.tapetodisk=Cop&y programs to a disk image...
+dlg.tapetodisk.pick=Disk image to copy the programs to
+filter.tapetodisk=Disk images (*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv)|*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv|All files (*.*)|*.*
+msg.tapetodisk.done=The programs were copied to {0}.\n\nOpen that image now?
+msg.drop.tape={0} is a cassette.\n\nYes: copy its programs onto {1}.\nNo: open the cassette instead.

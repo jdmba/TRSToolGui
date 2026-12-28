@@ -1,0 +1,1110 @@
+# ============================================================================
+#  TRSToolGui — Dutch text (Nederlands). A copy of en.txt with the text
+#  translated: the keys, their order and the comments are the English file's,
+#  so the two can be compared line by line. A key this file does not define
+#  falls back to the English in en.txt. Do not rename a key: the code looks
+#  text up by it.
+#
+#  Format: key=text, one per line, the first "=" separates them. A line whose
+#  first non-blank character is "#" is a comment. {0} and {1} mark where the
+#  program substitutes a value, and a translation may put them in whatever
+#  order its grammar needs. \n is a newline, \t a tab, \\ a backslash, and \s
+#  a space that has to survive at the start or end of the text. Keys are
+#  grouped by where the text appears, the same grouping as en.txt.
+# ============================================================================
+
+# The language's own name for itself, for the Preferences list. It is here rather than in the
+# code so that the .vb files stay plain ASCII; a table with no lang.name keeps the name UiText
+# declares for it.
+lang.name=Nederlands
+
+# --- Buttons and words that more than one window uses ---------------------
+btn.ok=OK
+btn.cancel=Annuleren
+btn.close=Sluiten
+btn.add=Toevoegen
+btn.create=Maken...
+
+# --- Words and names that more than one window uses -----------------------
+word.yes=ja
+word.no=nee
+word.model1=Model I
+word.model3=Model III
+word.model4=Model 4
+dos.trsdos23.m1=TRSDOS 2.3 (Model I)
+dos.trsdos13.m3=TRSDOS 1.3 (Model III)
+dos.ldos53.m13=LDOS 5.3 (Model I/III)
+dos.trsdos62.m4=TRSDOS 6.2 (Model 4)
+dos.lsdos63.m4=LS-DOS 6.3 (Model 4)
+dos.cpm.mm22.m4=Montezuma Micro CP/M 2.2 (Model 4)
+
+# --- Window titles that more than one window builds --------------------
+# Appended to a window's title when the open image is a hard disk and one of
+# its partitions is in force. Check and repair, the granule map, the sector
+# map and the main window all add it.
+title.partition={0} - partitie {1}
+
+# --- Disk > CP/M layout (CpmFormatForm) -----------------------------------
+dlg.cpm.title=CP/M-indeling
+dlg.cpm.intro=Een CP/M-schijf vermeldt zelf niet hoe ze is ingedeeld, dus trs80-tool leidt dat af. Kiest het voor deze schijf de verkeerde indeling, typ dan de naam van de juiste uit de lijst van trs80-tool hieronder.
+dlg.cpm.inforce=\s\sNu van kracht: {0}.
+dlg.cpm.name=Naam van de indeling (bijvoorbeeld mm-ds-data):
+dlg.cpm.use=Deze indeling gebruiken
+dlg.cpm.auto=trs80-tool laten kiezen
+dlg.cpm.bad=Typ één naam van een indeling uit de lijst, bijvoorbeeld mm-data.
+
+# --- File > New hard disk image (CreateHardDiskForm) ----------------------
+dlg.newhd.title=Nieuw image van harde schijf maken
+dlg.newhd.shape=Vorm (de standaardwaarden zijn die van FreHD)
+dlg.newhd.cylinders=Cilinders (1-1023):
+dlg.newhd.heads=Koppen (1-8):
+dlg.newhd.contents=Inhoud
+dlg.newhd.lsdos=LS-DOS 6.3-partities (Model 4)
+dlg.newhd.ldos=LDOS 5.3-partities
+dlg.newhd.blank=Leeg: geen partities (voeg ze later toe met Beeld → Partitie → Een partitie toevoegen)
+dlg.newhd.parts=Aantal gelijke partities:
+dlg.newhd.partshint=(anders zo weinig mogelijk, met elk hooguit 203 cilinders)
+dlg.newhd.model=LDOS-opstartsector voor:
+dlg.newhd.name=Schijfnaam (alleen bij één partitie):
+dlg.newhd.namehint=(leeg = HARDA, HARDB, ...)
+
+# --- View > Partition > Add a partition (PartitionAddForm) ----------------
+dlg.partadd.title=Een partitie toevoegen
+dlg.partadd.intro=trs80-tool formatteert een lege gegevenspartitie in de vrije ruimte van het image en toont de\ninstellingen die het stuurprogramma voor de harde schijf van het DOS nodig heeft om haar te vinden.
+dlg.partadd.ldos=LDOS 5.3
+dlg.partadd.model=Opstartsector voor:
+dlg.partadd.cylinders=Cilinders (35-203):
+dlg.partadd.cylhint=(anders de rest van het vrije blok, hooguit 203)
+dlg.partadd.name=Schijfnaam:
+dlg.partadd.namehint=(leeg = HARD en de eerste vrije letter)
+
+# --- Disk > DMK analysis (DiskInfoForm) -----------------------------------
+# The section names ("Image", "Geometry", "DOS identification", ...) and the
+# findings themselves come from the analysis code and stay English, so they
+# are not in this table. Only the window's own words are.
+dlg.dmk.title=DMK-analyse - {0}
+dlg.dmk.reading={0} wordt gelezen...
+dlg.dmk.failed=Het image kon niet worden geanalyseerd: {0}
+dlg.dmk.tab.summary=Samenvatting
+dlg.dmk.tab.tracks=Sporen
+dlg.dmk.tab.report=Rapport
+dlg.dmk.facts=Image en herkenning
+dlg.dmk.level.protection=Beveiliging
+dlg.dmk.level.sign=Aanwijzing
+dlg.dmk.level.damage=Beschadiging
+dlg.dmk.level.artifact=Inlezen
+dlg.dmk.level.note=Opmerking
+dlg.dmk.col.item=Onderdeel
+dlg.dmk.col.value=Waarde
+dlg.dmk.col.cyl=Cil
+dlg.dmk.col.side=Zijde
+dlg.dmk.col.ids=ID's
+dlg.dmk.col.layout=Indeling (dichtheid × aantal × grootte, nummering, markeringen)
+dlg.dmk.col.bad=Fout
+dlg.dmk.col.notes=Opmerkingen
+dlg.dmk.note.missing=ontbreekt in het bestand
+dlg.dmk.note.badpointers={0} foute verwijzing(en)
+dlg.dmk.note.wrongids={0} ID('s) noemen een andere cilinder
+dlg.dmk.note.sizecode=groottecode > 3
+dlg.dmk.note.mixed=gemengde dichtheid
+dlg.dmk.note.beyonddos=voorbij de {0} cilinders van het DOS
+dlg.dmk.note.directory=directory
+dlg.dmk.savetitle=Het rapport van de DMK-analyse opslaan
+dlg.dmk.savename={0} - DMK-analyse.txt
+dlg.dmk.savecaption=Rapport opslaan
+btn.copyreport=Rapport kopiëren
+btn.savereport=Rapport opslaan...
+filter.text=Tekstbestanden (*.txt)|*.txt|Alle bestanden (*.*)|*.*
+
+# --- Disk properties (DiskPropertiesForm) ---------------------------------
+dlg.diskprops.title=Eigenschappen van de virtuele schijf
+dlg.diskprops.volume=Volumegegevens
+dlg.diskprops.partition=Gegevens van partitie {0} ({1} partities in totaal)
+dlg.diskprops.name=Volumenaam:
+dlg.diskprops.date=Volumedatum:
+dlg.diskprops.datehint=(nieuwe datum als JJJJ-MM-DD)
+dlg.diskprops.auto=AUTO-opdracht:
+dlg.diskprops.autoremove=Verwijderen
+dlg.diskprops.master=Hoofdwachtwoord:
+dlg.diskprops.masterunknown=(onbekend)
+dlg.diskprops.setmaster=Hoofdwachtwoord instellen:
+dlg.diskprops.masterhint=(leeg = geen; trs80-tool: label --password)
+dlg.diskprops.capacity=Capaciteit (ongeveer):
+dlg.diskprops.capacityvalue={0}\s\s({1} bytes, volgens de geometrie)
+dlg.diskprops.free=Vrije ruimte:
+dlg.diskprops.freeunknown=(niet bekend voor dit DOS)
+dlg.diskprops.dos=Bestandssysteem:
+dlg.diskprops.dosnone=(geen herkend)
+dlg.diskprops.bootloader=Start op:
+dlg.diskprops.bootloadervalue={0}\s\s(de opstartsector start dit programma, niet het DOS)
+dlg.diskprops.disktype=Soort schijf:
+dlg.diskprops.systemdisk=Systeemschijf (de bestanden van het DOS zelf staan erop)
+dlg.diskprops.datadisk=Gegevensschijf
+dlg.diskprops.bootdisk=Opstartschijf (geen DOS-bestanden, maar start het programma hierboven op)
+dlg.diskprops.model=Gemaakt voor:
+dlg.diskprops.modelvalue=Model {0}
+dlg.diskprops.modelguessed=Model {0}\s\s(een gok; niets op de schijf geeft uitsluitsel)
+dlg.diskprops.bootsectors=Opstartsectoren:
+dlg.diskprops.bootsectors.m1=Model I: {0}
+dlg.diskprops.bootsectors.m3=Model III: {0}
+dlg.diskprops.bootsectors.loader=een lader
+dlg.diskprops.bootsectors.message=geen lader (een melding of andere bytes)
+dlg.diskprops.bootsectors.fill=opvulling van het formatteren
+dlg.diskprops.cylinders=Cilinders:
+dlg.diskprops.sides=Zijden:
+dlg.diskprops.sidesvalue={0}\s\s({1} in gebruik bij het DOS)
+dlg.diskprops.density=Dichtheid:
+dlg.diskprops.heads=Koppen:
+dlg.diskprops.location=Locatie:
+dlg.diskprops.damaged=Beschadigd:
+dlg.diskprops.damagedyes=Ja (Controleren… somt de problemen op)
+dlg.diskprops.damagedno=Nee
+dlg.diskprops.protection=Kopieerbeveiliging:
+dlg.diskprops.artifacts=Inleesartefacten:
+dlg.diskprops.artifactsvalue={0} soort(en) die op beschadiging lijken; opnieuw inlezen kan die sectoren mogelijk wel lezen
+dlg.diskprops.writable=Beschrijfbaar:
+dlg.diskprops.writableyes=Ja
+dlg.diskprops.writableno=Nee — {0}
+dlg.diskprops.image=Schijfgegevens
+dlg.diskprops.filename=Bestandsnaam:
+dlg.diskprops.format=Formaat:
+dlg.diskprops.formatvalue={0}\s\s({1})
+dlg.diskprops.pdrive=PDRIVE:
+dlg.diskprops.pdrivesource=({0})
+dlg.diskprops.frombytes=Volgens de bytes:
+dlg.diskprops.notdmk=({0}-image - de herkenning op byteniveau is er voor DMK-images)
+dlg.diskprops.wp=Schrijfbeveiligd (de vlag van het image zelf)
+dlg.diskprops.wpna=Schrijfbeveiligd (de vlag van het image zelf)\s\s— niet beschikbaar voor {0}-images
+dlg.diskprops.details=Details van trs80-tool:
+dlg.diskprops.checkfailed=trs80-tool kan deze schijf niet controleren: {0}
+# The count decides which of the next two is used, and each clause takes the
+# part before it as {0}, so a translation may put the clauses in any order.
+dlg.diskprops.prot.none=Geen aanwijzingen gevonden (wat niet bewijst dat er geen beveiliging is)
+dlg.diskprops.prot.one={0} aanwijzing
+dlg.diskprops.prot.many={0} aanwijzingen
+dlg.diskprops.prot.notconclusive={0}, geen ervan doorslaggevend
+dlg.diskprops.prot.withschemes={0}: {1}
+btn.check=Controleren...
+btn.dmkanalysis=DMK-analyse...
+
+# --- File properties (FilePropertiesForm) ---------------------------------
+# The DOS protection level names (FULL, KILL, RENAME, WRITE, READ, EXEC,
+# NO_ACCESS and the TRSDOS 6 set) are trs80-tool's own vocabulary for the
+# disk's DOS and stay in the code untranslated; only the glosses are here.
+dlg.fileprops.title=Bestandseigenschappen
+dlg.fileprops.filename=Bestandsnaam:
+dlg.fileprops.date=Datum:
+dlg.fileprops.nodate=Geen datum
+dlg.fileprops.datehint=(JJJJ-MM-DD; het DOS bepaalt welke jaren het kan opslaan)
+dlg.fileprops.datehintyears=(JJJJ-MM-DD; deze schijf neemt de jaren {0} tot en met {1} aan)
+dlg.fileprops.datenochange=(trs80-tool wijzigt op dit DOS geen bestandsdatums)
+dlg.fileprops.size=Grootte:
+dlg.fileprops.sizevalue={0} bytes
+dlg.fileprops.kind=Soort:
+dlg.fileprops.kindvalue={0}\s\s[{1}]
+dlg.fileprops.damage=Beschadiging:
+dlg.fileprops.sha=SHA-256:
+dlg.fileprops.protection=Beveiliging:
+dlg.fileprops.prot.item={0} - {1}
+dlg.fileprops.prot.full=FULL (geen beperking)
+dlg.fileprops.prot.unused=(niet gebruikt op dit DOS)
+dlg.fileprops.prot.noaccess=NO ACCESS
+dlg.fileprops.attributes=Kenmerken:
+dlg.fileprops.invisible=Onzichtbaar
+dlg.fileprops.system=Systeem
+dlg.fileprops.ldosbits=Aangemaakt: {0}\s\s\s\sMOD: {1}
+dlg.fileprops.pwnow=Wachtwoorden nu:
+dlg.fileprops.pwnow.update=bijwerken: {0}
+dlg.fileprops.pwnow.access={0}\s\s\s\stoegang: {1}
+dlg.fileprops.setupdate=Wachtwoord voor bijwerken instellen:
+dlg.fileprops.setaccess=Wachtwoord voor toegang instellen:
+dlg.fileprops.blankremove=(leeg = verwijderen)
+dlg.fileprops.accessistimestamp=(niet op dit DOS: daar staat op die plek een tijdstempel)
+dlg.fileprops.pwnochange=(trs80-tool wijzigt het niet op dit DOS)
+dlg.fileprops.cpmro=Alleen-lezen (R/O)
+dlg.fileprops.cpmsys=Systeem (SYS: DIR toont het niet)
+dlg.fileprops.cpmuserarea=Gebruikersgebied:
+dlg.fileprops.cpmcreated=Aangemaakt:
+dlg.fileprops.cpmupdated=Bijgewerkt:
+dlg.fileprops.cpmaccessed=Geopend:
+dlg.fileprops.cpmuserin={0}\s\sgebruiker {1}
+dlg.fileprops.cpmnone=CP/M 2.2 kent geen datums, wachtwoorden of beveiligingsniveaus.
+dlg.fileprops.attrsnone=(geen)
+dlg.fileprops.cpmneeds520=Bestanden op CP/M-schijven wijzigen vereist trs80-tool 5.2.0 of nieuwer, en een schijf waarop het kan schrijven.
+dlg.fileprops.nochange=trs80-tool wijzigt geen bestanden op dit soort schijf.
+# Properties with several files selected: the attributes they share, changed on all of them at once.
+dlg.multiprops.title=Eigenschappen van {0} bestanden
+dlg.multiprops.files=Bestanden:
+dlg.multiprops.filesvalue={0} geselecteerd, samen {1} bytes
+dlg.multiprops.leave=(elk bestand laten zoals het is)
+dlg.multiprops.differhint=Waar een vakje grijs is, verschillen de bestanden. Laat het grijs om elk bestand te laten zoals het is.
+
+# --- Tools > Convert file(s) and Tools > Assemble (HostToolForms) ---------
+# The baud list's items 250, 500 and 1500 are the numbers trs80-tool is given,
+# so they stay in the code. Only item 0, which is never sent, is text.
+dlg.convert.title=Bestand(en) omzetten (trs80-tool convert)
+dlg.convert.inputs=Invoerbestand(en) — meerdere invoerbestanden worden samengevoegd tot één CAS/WAV-uitvoer:
+dlg.convert.output=Uitvoerbestand (de extensie bepaalt de omzetting: .bas .asc .txt .cmd .3bn .cas .wav .dmk .jv1 .jv3 .hfe .imd):
+dlg.convert.baud=Cassette-baud (--baud, CAS/WAV):
+dlg.convert.bauddefault=standaard
+dlg.convert.start=Startadres (--start, hex of auto; ROM/BIN → CMD/3BN):
+dlg.convert.system=Systeembestanden meenemen als de invoer een schijfimage is (--system)
+dlg.convert.cpm=CP/M: hele records van 128 bytes behouden (--cpm-records)
+dlg.convert.force=Diskette-images: ook schrijven als het nieuwe formaat niet alles kan bevatten (--force)
+dlg.convert.pickinputs=Invoerbestand(en) om om te zetten
+dlg.convert.pickoutput=Uitvoerbestand
+dlg.convert.noinputs=Voeg minstens één invoerbestand toe.
+dlg.convert.nooutput=Geef een uitvoerbestand met een extensie op; trs80-tool zet om volgens de extensie van de uitvoer.
+dlg.asm.title=Assembleren (trs80-tool asm)
+dlg.asm.source=Z80-bronbestand (.asm):
+dlg.asm.output=Uitvoerbestand (.cmd, .3bn, .cas of .wav):
+dlg.asm.target=Doel (--model; definieert __MODEL__ voor de broncode)
+dlg.asm.m1=Model I
+dlg.asm.m3=Model III (standaard)
+dlg.asm.m4=Model 4
+dlg.asm.baud=Cassette-baud (--baud):
+dlg.asm.bauddefault=standaard (500)
+dlg.asm.listing=Een listingbestand naast de uitvoer schrijven (--listing OUT.lst)
+dlg.asm.picksource=Z80-broncode
+dlg.asm.pickoutput=Geassembleerde uitvoer
+dlg.asm.nosource=Kies een bestaand bronbestand.
+dlg.asm.nooutput=Geef een uitvoerbestand met een extensie op (.cmd, .3bn, .cas of .wav).
+dlg.asm.nomessages=Geassembleerd zonder meldingen.
+dlg.asm.zeustokenized=Dit bestand staat in het eigen opslagformaat van Zeus, waarin elke instructie als een code van één byte is bewaard. trs80-tool leest die vorm vanaf versie 5.12.0, en de versie die in gebruik is, is ouder. Werk trs80-tool bij, of laat Zeus de broncode als gewone ASCII-tekst wegschrijven en assembleer dat bestand.
+dlg.asm.edtasm=EDTASM-modus, voor broncode uit EDTASM, EDAS, MRAS of Zeus (--edtasm)
+dlg.asm.dialectedtasm=De broncode lijkt op {0}: de EDTASM-modus is aangevinkt.
+dlg.asm.dialectother=De broncode lijkt op {0}: de EDTASM-modus is niet aangevinkt.
+dlg.asm.dialectnone=Assembler niet herkend: vink de EDTASM-modus aan voor broncode uit EDTASM, EDAS, MRAS of Zeus.
+dlg.asm.dialectsaved=Het bestand is door EDTASM opgeslagen met zijn regelnummers: trs80-tool assembleert het hoe dan ook in de EDTASM-modus.
+msg.engineoutput=Uitvoer van trs80-tool:
+btn.addellipsis=Toevoegen...
+btn.remove=Verwijderen
+btn.browse=Bladeren...
+btn.convert=Omzetten
+btn.assemble=Assembleren
+filter.convertin=TRS-80-bestanden (*.bas;*.asc;*.txt;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp)|*.bas;*.asc;*.txt;*.cmd;*.3bn;*.cas;*.wav;*.rom;*.bin;*.hex;*.asm;*.dmk;*.jv1;*.jv3;*.dsk;*.hfe;*.mfm;*.imd;*.scp|Alle bestanden (*.*)|*.*
+filter.convertout=BASIC getokeniseerd (*.bas)|*.bas|BASIC-tekst (*.asc)|*.asc|BASIC- of brontekst (*.txt)|*.txt|CMD-programma (*.cmd)|*.cmd|Systeemprogramma op cassette (*.3bn)|*.3bn|Cassette-image (*.cas)|*.cas|Cassettegeluid (*.wav)|*.wav|DMK-diskette-image (*.dmk)|*.dmk|JV3-diskette-image (*.jv3)|*.jv3|JV1-diskette-image (*.jv1)|*.jv1|HFE-diskette-image (*.hfe)|*.hfe|IMD-diskette-image (*.imd)|*.imd|Alle bestanden (*.*)|*.*
+filter.asmsource=Assemblerbroncode (*.asm;*.z80;*.src;*.txt)|*.asm;*.z80;*.src;*.txt|Alle bestanden (*.*)|*.*
+filter.asmoutput=CMD-programma (*.cmd)|*.cmd|Systeemprogramma op cassette (*.3bn)|*.3bn|Cassette-image (*.cas)|*.cas|Cassettegeluid (*.wav)|*.wav
+# --- Tools > Convert line ends of a text file (HostToolForms) ---------------
+# CR, CR/LF and LF are the names of the line ends themselves and stay as they are.
+dlg.ends.title=Regeleinden van een tekstbestand omzetten (trs80-tool text)
+dlg.ends.input=Tekstbestand, met welke regeleinden dan ook:
+dlg.ends.output=Uitvoerbestand (dat mag hetzelfde bestand zijn):
+dlg.ends.ends=Te schrijven regeleinden:
+dlg.ends.host=Die van deze computer (CR/LF op Windows, LF elders)
+dlg.ends.cr=CR, zoals op de TRS-80 (--cr)
+dlg.ends.crlf=CR/LF (--crlf)
+dlg.ends.lf=LF (--lf)
+dlg.ends.pickinput=Tekstbestand om om te zetten
+dlg.ends.pickoutput=Uitvoerbestand
+dlg.ends.noinput=Kies een bestaand tekstbestand.
+dlg.ends.nooutput=Geef een uitvoerbestand op.
+dlg.ends.replace={0} bestaat al. Vervangen?
+filter.endsinput=Tekstbestanden (*.txt;*.asc;*.asm;*.src;*.bas)|*.txt;*.asc;*.asm;*.src;*.bas|Alle bestanden (*.*)|*.*
+# --- The text report window (TextReportForm: granule map, sectors, hexdump) ---
+btn.copyclipboard=Naar klembord kopiëren
+btn.saveas=Opslaan als...
+btn.run=Uitvoeren
+# The same words as dlg.dmk.savecaption, which is DiskInfoForm's own save dialog.
+# Both stay: a key is never renamed once the code looks text up by it.
+caption.savereport=Rapport opslaan
+filter.textfile=Tekstbestand (*.txt)|*.txt|Alle bestanden (*.*)|*.*
+
+# --- Disk > Check and repair (CheckRepairForm) ----------------------------
+# The command lines the report echoes ("disk check", "disk repair
+# --free-unclaimed", ...) are trs80-tool's own words and stay in the code.
+dlg.checkrepair.title=Controleren en herstellen - {0}
+dlg.checkrepair.free=Ook granules vrijgeven die de GAT als gebruikt markeert maar die geen bestand opeist (--free-unclaimed)
+dlg.checkrepair.sizes=Ook programmagroottes herstellen waarvan het transferrecord voorbij de grootte in de directory ligt (--fix-program-sizes)
+dlg.checkrepair.missing=Ook de vrije granules die het image niet volledig bevat als gebruikt markeren, zodat het DOS ze evenmin gebruikt (--mark-missing-used)
+dlg.checkrepair.wp=De schrijfbeveiligingsvlag van het image staat aan; zet haar uit in Schijfeigenschappen voordat u herstelt.
+dlg.checkrepair.confirm=Herstellen schrijft naar het image (trs80-tool slaat het alleen op als elke stap slaagt).\n\nDoorgaan?
+caption.repair=Herstellen
+btn.recheck=Opnieuw controleren
+btn.previewrepair=Herstel vooraf bekijken (proefrun)
+btn.repair=Herstellen
+
+# --- Disk > Trim (TrimForm) -----------------------------------------------
+# --cylinders, --side, 0 and --force are the words trs80-tool is given and
+# stay in the code; only the sentences that describe them are here.
+dlg.trim.title=Bijsnijden - {0}
+dlg.trim.intro=Verwijder het deel van het image dat de schijf niet gebruikt. trs80-tool weigert sporen met gegevens weg te laten, tenzij het wordt gedwongen.
+dlg.trim.default=Alleen de cilinders weglaten waarvan trs80-tool kan bewijzen dat ze voorbij het einde van de schijf liggen (standaard)
+dlg.trim.cylinders=Cilinders 0 tot en met N-1 behouden, met N =
+dlg.trim.side=Zijde 1 weglaten en alleen zijde 0 behouden (--side 0)
+# Two clauses, because the Windows window puts them on one line and the Eto one
+# puts the second on a line of its own. Each layer joins them its own way, so
+# the space and the line end are layout and stay in the code.
+dlg.trim.force=Forceren: sporen weglaten waarvan niet te bewijzen is dat de gegevens ongebruikt zijn, of een schrijfbeveiligd image bijsnijden
+dlg.trim.forcenote=(--force; nooit sporen met aanwijzingen voor kopieerbeveiliging)
+btn.trim=Bijsnijden
+
+# Disk > Import from another image (trs80-tool 5.3.0 "disk import"). The engine does the copying, so each
+# file keeps its own date and its system and hidden flags, and BASIC is converted between Model III and
+# Model 4 when the two disks' BASICs differ. Preview runs the same command with --dry-run.
+dlg.import.title=Importeren uit een ander image - {0}
+dlg.import.intro=Kopieer bestanden van een ander diskette-, harde-schijf-, cassette- of WAV-image naar dit image.
+dlg.import.keeps=Elk bestand behoudt zijn eigen datum en zijn kenmerken systeem en verborgen, en BASIC wordt omgezet tussen Model III en Model 4 als de twee schijven verschillen.
+dlg.import.source=Kopiëren van:
+dlg.import.nosource=(kies een image)
+dlg.import.whichall=Elk bestand behalve de systeembestanden
+dlg.import.whichnames=Alleen deze namen of patronen:
+dlg.import.nameshint=Gescheiden door spaties. * en ? zijn jokertekens, en een jokerteken komt nooit overeen met een systeembestand; noem een systeembestand dus bij naam om het te kopiëren.
+dlg.import.overwrite=Een bestand met dezelfde naam dat al op deze schijf staat vervangen
+dlg.import.keepgoing=Een bestand dat niet gekopieerd kan worden overslaan en de rest kopiëren
+dlg.import.binary=Elk bestand byte voor byte kopiëren, ook BASIC
+dlg.import.system=Van de kopieën systeembestanden maken
+dlg.import.invisible=De kopieën verbergen in directorylijsten
+dlg.import.usedate=Deze datum op de kopieën zetten in plaats van hun eigen datum (JJJJ-MM-DD):
+btn.previewimport=Vooraf bekijken
+btn.import=Importeren
+msg.import.nosource=Kies eerst het image waarvan gekopieerd moet worden.
+msg.import.samefile=Dat is het image waarop dit venster geopend is. Kies een ander.
+msg.import.baddate=Schrijf de datum als JJJJ-MM-DD, of maak het vak leeg om de eigen datum van elk bestand te behouden.
+msg.import.nonames=Typ minstens één naam of patroon, of kies in plaats daarvan elk bestand.
+msg.import.done={0} bestand(en) gekopieerd.
+msg.import.nothing=Er is geen bestand gekopieerd.
+
+# --- Disk > Boot in the emulator (BootForm) -------------------------------
+# run, --model, 1/3/4, --writable, --printer and --mount are the words
+# trs80-tool is given and stay in the code. So does the "Model 4" that
+# GuessModel matches against the DOS name the analysis reports.
+dlg.boot.title=Opstarten in de emulator - {0}
+# The two programs say this differently: Windows opens a console window and
+# tells the user to refresh, the Eto program opens a terminal and refreshes by
+# itself. Both sentences are here, each used by the one program that shows it.
+dlg.boot.intro.windows=Start "trs80-tool run" in een nieuw consolevenster met dit image in drive 0. Sluit dat venster (of druk op Ctrl-C) om de emulator te stoppen; kies daarna hier Beeld → Vernieuwen als het DOS het image heeft gewijzigd.
+dlg.boot.intro.unix=Start "trs80-tool run" in een terminalvenster met dit image in drive 0. Sluit dat venster (of druk op Ctrl-C) om de emulator te stoppen; de bestandenlijst hier wordt opnieuw gelezen zodra hij stopt.
+dlg.boot.model=TRS-80-model (--model)
+dlg.boot.writable=Het geëmuleerde DOS naar het image laten schrijven (--writable; anders is elke diskette schrijfbeveiligd)
+dlg.boot.mount=Ook in de volgende drives plaatsen (--mount):
+dlg.boot.printer=Uitvoerbestand voor de printer (--printer, optioneel):
+dlg.boot.pickmount=Te plaatsen image
+dlg.boot.pickprinter=Uitvoerbestand voor de printer
+btn.boot=Opstarten
+filter.mountimages=Schijf- en cassette-images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav|Alle bestanden (*.*)|*.*
+# --- File > New floppy image, and Disk > Format (CreateFloppyForm) --------
+# Left in the code on purpose: the image format names (JV1, JV3, DMK), the
+# model designations (I, III, 4), the numbers 1, 2, 35, 40 and 80, the default
+# volume name TRS80DSK, and every word trs80-tool is given (--cylinders,
+# --sides, --density, --model, --system, --minimal, --name, --date, and the
+# DOS arguments trsdos-2.3, ldos-5.3, cpm and the rest).
+dlg.newfloppy.title=Nieuw diskette-image maken
+dlg.newfloppy.formattitle=Schijfimage formatteren
+dlg.newfloppy.formatnote=Wist elk bestand op het geopende image en formatteert het als een lege gegevensschijf (het image blijft een DMK).
+dlg.newfloppy.imagetype=Type schijfimage
+dlg.newfloppy.dos=Bestandssysteem (DOS)
+# The Windows window has a label of its own for this; the Eto one puts the
+# words just after the LDOS button, where "LDOS" would read twice.
+dlg.newfloppy.ldosmodel=LDOS voor Model:
+dlg.newfloppy.formodel=voor Model:
+dlg.newfloppy.system=Systeemschijf (opstartbaar) met het DOS dat bij trs80-tool wordt meegeleverd
+dlg.newfloppy.minimal=alleen de bestanden van het DOS zelf (--minimal)
+dlg.newfloppy.density=Dichtheid
+dlg.newfloppy.single=Enkel
+dlg.newfloppy.double=Dubbel
+dlg.newfloppy.sides=Zijden
+dlg.newfloppy.tracks=Aantal sporen (cilinders)
+dlg.newfloppy.other=Anders:
+dlg.newfloppy.volume=Volumegegevens
+dlg.newfloppy.name=Naam (8 tekens):
+dlg.newfloppy.date=Datum (JJJJ-MM-DD):
+caption.newfloppyerror=Fout bij het maken van het diskette-image
+dlg.newfloppy.needname=Volumenaam en datum zijn verplicht!
+dlg.newfloppy.badname=De volumenaam moet uit 1–8 letters en cijfers bestaan en met een letter beginnen.
+dlg.newfloppy.baddate=De datum moet een geldige datum zijn, bij voorkeur JJJJ-MM-DD.
+dlg.newfloppy.badtracks=Het aantal sporen is niet geldig!
+btn.format=Formatteren
+filter.dmk=DMK-diskette-image (*.dmk)|*.dmk
+filter.jv1=JV1-diskette-image (*.jv1;*.dsk)|*.jv1;*.dsk
+filter.jv3=JV3-diskette-image (*.jv3;*.dsk)|*.jv3;*.dsk
+# --- Disk > Granule map (GranuleMapForm) ----------------------------------
+# The cell kinds the analysis sends (free, file, otherFile, directory, boot,
+# lockedOut, shared, claimedButFree, unclaimed, notOnImage, pastEnd) are
+# trs80-tool's own words and are matched in the code; only the glosses below
+# are shown. The map's own characters (the middle dot, B, D, -, x, !, ?, u, n,
+# p) and the file numbers stay as they are in every language.
+dlg.granule.title=Granulekaart - {0}
+dlg.trackhex.title=Hexdump van sporen - {0}
+lbl.trackhex.tracks=Sporen:
+dlg.granule.texttitle=Granulekaart (schijfkaart) - {0}
+dlg.granule.filter=Alleen deze bestanden (TRS-80-naampatronen, bijv. *.BAS SYS?.SYS):
+dlg.granule.reading=De granulekaart wordt gelezen...
+dlg.granule.failed=trs80-tool kan de granules van deze schijf niet tekenen: {0}
+dlg.granule.col.file=Bestand
+dlg.granule.col.granules=Granules
+dlg.granule.col.cylinder=Cilinder
+dlg.granule.col.lump=Lump
+btn.show=Tonen
+btn.refresh=Vernieuwen
+btn.textmap=Tekstkaart van trs80-tool...
+# The summary line. The numbers arrive already formatted, so {0} to {4} are
+# text and nothing here decides how a number looks.
+dlg.granule.summary={0} van de {1} granules gebruikt, {2} vrij ({3}). Een granule is {4} bytes.
+dlg.granule.notonimage={0} vrije granule(s) staan niet volledig op het image.
+dlg.granule.pastend={0} liggen voorbij het bewezen einde van de schijf.
+dlg.granule.lockedout={0} geblokkeerd.
+dlg.granule.legend=Getal = een bestand (rechts vermeld)   · vrij   B opstart   D directory   - een ander bestand   x geblokkeerd   ! gedeeld door bestanden   ? opgeëist maar vrij   u gebruikt, niet opgeëist   n niet op het image   p voorbij het einde
+# What one granule is, under the map.
+dlg.granule.cell=Lump {0}, granule {1}: {2}
+dlg.granule.kind.free=vrij
+dlg.granule.kind.file=een bestand
+dlg.granule.kind.otherfile=een ander bestand (niet een van de gevraagde)
+dlg.granule.kind.directory=de directory
+dlg.granule.kind.boot=de granule van de opstartsector
+dlg.granule.kind.lockedout=geblokkeerd (volgens de blokkeertabel mag ze niet worden gebruikt)
+dlg.granule.kind.shared=BESCHADIGING: twee of meer bestanden eisen haar op
+dlg.granule.kind.claimedbutfree=BESCHADIGING: een bestand eist haar op, maar volgens de toewijzingstabel is ze vrij
+dlg.granule.kind.unclaimed=als gebruikt gemarkeerd in de toewijzingstabel, maar geen bestand eist haar op
+dlg.granule.kind.notonimage=vrij, maar het image bevat haar niet volledig, dus nieuwe bestanden slaan haar over
+dlg.granule.kind.pastend=vrij, maar voorbij de bewezen grootte van de schijf, dus nieuwe bestanden krijgen haar nooit
+dlg.granule.claimedby=Opgeëist door: {0}
+# Where a granule's sectors are. The range is two whole alternatives: the last
+# sector alone when it is on the same cylinder and side, all three otherwise.
+dlg.granule.sectors=Sectoren: cilinder {0}, zijde {1}, sector {2}
+dlg.granule.sectors.to=\stot en met {0}
+dlg.granule.sectors.tofull=\stot en met cilinder {0}, zijde {1}, sector {2}
+dlg.granule.sectors.count=\s({0} sectoren)
+# --- Disk > Sector map (SectorMapForm) ------------------------------------
+# trs80-tool's own words stay in the code: the verdict values it sends
+# (protected, dosProtected, possible, info), the command names "sectors" and
+# "sectors --bad" that head the text report, the sector header lines and the
+# hex dump. The report's indents (four and eight spaces) are layout and stay
+# in the code too. The legend's letters S D C X ? - are trs80-tool's own and
+# a translation leaves them as they are.
+dlg.sectormap.title=Sectorkaart - {0}
+caption.sectormap=Sectorkaart
+dlg.sectormap.reading=Sectoren worden gelezen...
+dlg.sectormap.readingtool=Sectoren worden gelezen met trs80-tool...
+dlg.sectormap.readfailed=trs80-tool kon de sectoren niet lezen.
+dlg.sectormap.readfailedmsg=trs80-tool kon de sectoren van dit image niet lezen:\n\n{0}
+dlg.sectormap.nosectors=Voor dit image zijn geen sectoren gemeld.
+dlg.sectormap.legend=Legenda (zoals trs80-tool haar afdrukt):  S enkele dichtheid   D dubbele dichtheid   C CRC-fout   X markering voor gewiste gegevens   ? niet gevonden   - niet op dit spoor.  Klik op een sector voor zijn kopregel en hexdump.
+dlg.sectormap.selheader=Geselecteerde sector:
+dlg.sectormap.badheader=Slechte sectoren (ontbrekend of CRC-fout) en de bestanden die ze gebruiken — wat "sectors --bad" opsomt:
+dlg.sectormap.unknownos=onbekend besturingssysteem
+# The same words as dlg.dmk.col.cyl and dlg.dmk.col.side, which are the DMK
+# analysis window's columns. Both stay: a key is never renamed.
+dlg.sectormap.col.cyl=Cil
+dlg.sectormap.col.side=Zijde
+dlg.sectormap.col.sector=Sector
+dlg.sectormap.col.problem=Probleem
+dlg.sectormap.col.files=Bestand(en) op deze sector
+btn.textreport=Tekstrapport...
+btn.badtext=Slechte sectoren (tekst)...
+# The doubled && is how both toolkits write one literal ampersand in a button.
+# Step 6, the accelerator keys, is where & is dealt with across the program.
+btn.protection=Beveiliging en artefacten...
+# The summary over the map. The numbers arrive already formatted.
+dlg.sectormap.summary={0}  —  {1} cilinders, {2} zijde(n), {3} sectorposities, {4}
+dlg.sectormap.nobad=geen slechte sectoren
+dlg.sectormap.somebad={0} slechte sector(en)
+dlg.sectormap.stray={0}, {1} buiten de gebruikelijke nummers
+# A cell's tool tip.
+dlg.sectormap.tipfiles=Bestand(en): {0}
+dlg.sectormap.tipnotontrack=Niet op dit spoor
+# The bad-sector list's Problem column, built up clause by clause.
+dlg.sectormap.missing=ontbreekt (niet gevonden op het spoor)
+dlg.sectormap.crcerror=CRC-fout
+dlg.sectormap.idcrc=ID {0} != {1}
+dlg.sectormap.datacrc=gegevens {0} != {1}
+dlg.sectormap.crcdetail={0} ({1})
+dlg.sectormap.artifactsuffix={0} - inleesartefact: {1}
+dlg.sectormap.nofileat=(geen bestand op deze sector)
+dlg.sectormap.nobadsectors=Geen slechte sectoren.
+# The selected sector, under the map. One whole sentence per count, because
+# the three languages do not inflect where English does.
+dlg.sectormap.notontrack=Cilinder {0}, zijde {1}, sector {2}: niet op dit spoor
+dlg.sectormap.artifact=Inleesartefact: {0}.
+dlg.sectormap.fileat=Bestand op deze sector: {0}
+dlg.sectormap.filesat=Bestanden op deze sector: {0}
+dlg.sectormap.nofile=Er staat geen bestand op deze sector.
+# View > Sector map > Protection and artifacts, and the saved report.
+dlg.sectormap.prot.title=Aanwijzingen voor kopieerbeveiliging en inleesartefacten - {0}
+dlg.sectormap.prot.header=Aanwijzingen voor kopieerbeveiliging (trs80-tool sectors --protection)
+dlg.sectormap.prot.notreported=(niet gemeld door deze trs80-tool)
+dlg.sectormap.prot.none=Geen aanwijzingen voor kopieerbeveiliging (wat niet bewijst dat er geen is).
+dlg.sectormap.verdict.protected=BEVEILIGD
+dlg.sectormap.verdict.dosprotected=DOS-BEVEILIGD
+dlg.sectormap.verdict.possible=mogelijk
+dlg.sectormap.verdict.info=geen beveiliging
+dlg.sectormap.prot.sign=[{0}] {1}
+dlg.sectormap.prot.scheme=Schema: {0}
+dlg.sectormap.prot.schemes=Gezien bij (schemanummers van trs-80.com): {0}
+dlg.sectormap.art.header=Inleesartefacten (slechte of ontbrekende sectoren die waarschijnlijk door het inlezen komen; opnieuw inlezen kan ze mogelijk wel lezen)
+dlg.sectormap.art.none=Geen.
+caption.savesectorreport=Sectorrapport opslaan
+dlg.sectormap.nobadtext=trs80-tool meldt geen slechte sectoren op deze diskette ("sectors --bad" drukt niets af bij een schijf zonder fouten).
+dlg.sectormap.nobadparen=(geen slechte sectoren)
+# --- Words and phrases more than one window needs -------------------------
+word.model1.levelii=Model I (Level II BASIC)
+word.bytes={0} bytes
+word.nodateparen=(geen datum)
+btn.yes=Ja
+btn.no=Nee
+
+# --- File > Extract (ExtractForm) -----------------------------------------
+dlg.extract.title=Uitpakken
+dlg.extract.dir=Map om naar uit te pakken:
+dlg.extract.pickfolder=Selecteer de map om naar uit te pakken
+dlg.extract.nodir=Kies een map.
+dlg.extract.files=Uit te pakken bestanden
+dlg.extract.selected=Geselecteerde bestanden
+dlg.extract.all=Alle getoonde bestanden
+dlg.extract.lower=Bestandsnamen op de computer in kleine letters
+dlg.extract.damaged=Beschadigde bestanden markeren: [DAMAGED] toevoegen aan de naam op de computer (--mark-damaged)
+dlg.extract.cpm=CP/M: hele records van 128 bytes behouden in plaats van tekst bij Ctrl-Z te beëindigen (--cpm-records)
+dlg.extract.ucsd=UCSD Pascal: tekstbestanden behouden zoals ze op de schijf staan (--ucsd-pascal-raw)
+
+# --- Edit > Preferences (PreferencesForm) ---------------------------------
+# The "..." on the Windows browse button is punctuation and stays in the code.
+dlg.prefs.title=Voorkeuren
+dlg.prefs.engine=trs80-tool (de engine)
+# The two programs look for the engine differently, so each says its own thing.
+dlg.prefs.toollocation=Locatie van {0} (leeg = bij het starten vragen als het niet gevonden wordt):
+dlg.prefs.toollocation.unix=Locatie van {0} (leeg = naast dit programma en in het PATH zoeken, daarna vragen):
+dlg.prefs.toolnotfound=Nu: niet gevonden
+dlg.prefs.toolusing=Nu in gebruik: {0}
+dlg.prefs.toolversion={0}\s\s(v{1})
+# Windows can also drag files out of the list; the Eto program cannot yet.
+dlg.prefs.fromtrs=Tekstomzetting vanaf de TRS-80 (uitpakken, kopiëren, uit het venster slepen)
+dlg.prefs.fromtrs.unix=Tekstomzetting vanaf de TRS-80 (uitpakken, kopiëren)
+dlg.prefs.totrs=Tekstomzetting naar de TRS-80 (toevoegen, plakken, neerzetten)
+dlg.prefs.noconv=Geen omzetting
+dlg.prefs.crtocrlf=CR omzetten naar CR/LF
+dlg.prefs.crtolf=CR omzetten naar LF
+# The same box, worded for the one system and for the other two.
+dlg.prefs.crlftocr=CR/LF omzetten naar CR
+dlg.prefs.lineendstocr=Regeleinden omzetten naar CR
+dlg.prefs.textonly=(geldt voor bestanden die op tekst lijken)
+dlg.prefs.tokenize=trs80-tool bij het toevoegen BASIC-tekst (.bas) laten tokeniseren en cassetteprogramma's (.cas/.3bn) laten omzetten
+dlg.prefs.hostdate=De datum van het Windows-bestand op toegevoegde bestanden zetten (waar het DOS datums opslaat)
+dlg.prefs.hostdate.unix=De datum van het bestand op de computer op toegevoegde bestanden zetten (waar het DOS datums opslaat)
+dlg.prefs.unzipgz=Bestanden met de naam *.gz bij het toevoegen uitpakken en het bestand erin opslaan (uit = het .gz-bestand opslaan zoals het is)
+dlg.prefs.esc=Afsluiten met ESC
+dlg.prefs.confirmdelete=Om bevestiging vragen voordat bestanden worden verwijderd
+dlg.prefs.server=trs80-tool op de achtergrond laten draaien (sneller: het programma start één keer in plaats van bij elke handeling)
+# The list offers only the languages whose table is really in this build, so it can
+# never offer one that would quietly stay English. A change takes effect at the next start.
+dlg.prefs.language=Taal:
+dlg.prefs.langnote=(gaat in zodra het programma opnieuw is gestart)
+dlg.prefs.logfile=Logbestand van trs80-tool (--log-file bij elke aanroep; leeg = geen):
+dlg.prefs.picklog=Logbestand van trs80-tool
+dlg.prefs.disasm=Opties voor disassembleren (woorden na "disasm"; leeg = de standaard):
+dlg.prefs.settingsfile=Instellingenbestand: {0}
+dlg.prefs.picktool=trs80-tool aanwijzen
+dlg.prefs.notexist={0}\n\nbestaat niet. Toch behouden?
+# Only the Mac and Linux program has these; the command in the example is not
+# translated, only the words around it.
+dlg.prefs.terminal.mac=Terminal voor de trs80-tool-shell en de emulator (leeg = Terminal; het uit te voeren script komt erachter):
+dlg.prefs.terminalhint.mac=bijv.  open -a iTerm
+dlg.prefs.terminal.linux=Terminal voor de trs80-tool-shell en de emulator (leeg = er een zoeken; de opdrachtregel komt erachter):
+dlg.prefs.terminalhint.linux=bijv.  xterm -e
+btn.default=Standaard
+filter.log=Logbestanden (*.log;*.txt)|*.log;*.txt|Alle bestanden (*.*)|*.*
+filter.programs=Programma's (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|Alle bestanden (*.*)|*.*
+
+# --- Rename a file (RenameForm) -------------------------------------------
+# The window's title and prompt come from whichever menu item opened it.
+dlg.rename.invalid="{0}" is geen geldige TRS-80-bestandsnaam.\n\nGebruik 1–8 letters of cijfers, te beginnen met een letter, dan eventueel een / of . en hooguit 3 letters of cijfers.
+
+# --- Confirm File Replace (ReplaceForm) -----------------------------------
+dlg.replace.title=Bestand vervangen bevestigen
+dlg.replace.contains=Dit schijfimage bevat al een bestand met de naam '{0}'.
+dlg.replace.would=Wilt u het bestaande bestand vervangen
+dlg.replace.withthis=door dit bestand?
+dlg.replace.all=Dit voor alle resterende bestanden doen
+
+# --- Confirm File Overwrite, when extracting ------------------------------
+dlg.overwrite.title=Bestand overschrijven bevestigen
+dlg.overwrite.exists={0} bestaat al in {1}.
+dlg.overwrite.question=Overschrijven?
+dlg.overwrite.cancelnote=(Annuleren stopt het uitpakken.)
+
+# --- Tools > Run the emulator without a disk ------------------------------
+dlg.runmodel.title=De emulator starten
+dlg.runmodel.machine=Te emuleren machine (geen schijf geplaatst):
+
+# --- Help > Engine capabilities (EngineInfoForm) --------------------------
+# The report's labels are padded in the code to a shared width, so the words
+# here carry no spacing. The "---- ... ----" rules, the version numbers, the
+# command names, the option words and the two addresses stay in the code.
+dlg.engine.title=Mogelijkheden van de trs80-tool-engine
+btn.recheckengine=Engine opnieuw controleren
+dlg.engine.enginepath=Pad van de engine:
+dlg.engine.minversion=Minimale versie:
+dlg.engine.lasttested=Getest met:
+dlg.engine.reportedversion=Gemelde versie:
+dlg.engine.parsedversion=Gelezen versie:
+dlg.engine.howcalled=Aanroepwijze:
+dlg.engine.notfound=(niet gevonden)
+dlg.engine.unparseable=(niet te lezen)
+dlg.engine.notreported=(niet gemeld)
+dlg.engine.notprobed=De engine is niet onderzocht (niet gevonden of nog niet uitgevoerd).
+dlg.engine.toplevelused=Gebruikte hoofdopdrachten:
+dlg.engine.diskused=gebruikte disk-opdrachten:
+dlg.engine.toolhas=deze trs80-tool heeft: {0}
+dlg.engine.formatdoses=DOS'en die het kan formatteren:
+dlg.engine.writabledoses=DOS'en die het kan wijzigen:
+dlg.engine.formats=Imageformaten: leest {0}; zet om naar {1}; wijzigt {2}; maakt {3}
+dlg.engine.noproblems=Geen problemen gevonden.
+dlg.engine.problems=Problemen / opmerkingen:
+dlg.engine.changelog=Wijzigingen per versie:
+dlg.engine.diskref=naslag bij disk:
+dlg.engine.recentcalls=recente aanroepen van de engine (nieuwste onderaan)
+dlg.engine.cmdoptions=opties van elke opdracht (uit "trs80-tool help --json")
+dlg.engine.diskglobal=disk (globaal):
+# --- The file viewer (ViewerForm) -----------------------------------------
+# trs80-tool's content types (hiResScreen, edtasm, cmdProgram) and every
+# disasm option word stay in the code, and so does the "  •  " that separates
+# the parts of the information line. KindFileTag in the code keeps the English
+# kind names for the file name the Save dialog suggests, so no accent from a
+# translation lands in a file name.
+dlg.viewer.title=Bestandsweergave - {0}
+dlg.viewer.titlekind={0} ({1})
+caption.fileviewer=Bestandsweergave
+dlg.viewer.font=Lettertype
+dlg.viewer.mono=Vaste breedte
+dlg.viewer.prop=Proportioneel
+btn.done=Gereed
+btn.options=Opties...
+dlg.viewer.working=Bezig...
+dlg.viewer.readfailed={0} kon niet worden gelezen:\n{1}
+dlg.viewer.picfailed=trs80-tool kon van dit bestand geen afbeelding maken: {0}
+dlg.viewer.disasmfailed=(trs80-tool kon dit bestand niet disassembleren: {0})
+dlg.viewer.kind.graphics=Afbeelding
+dlg.viewer.kind.edtasm=EDTASM
+dlg.viewer.kind.basic=BASIC
+dlg.viewer.kind.disassembly=Disassemblage
+dlg.viewer.kind.text=Tekst
+dlg.viewer.kind.hex=Hexadecimaal
+dlg.viewer.kind.directory=Directory
+dlg.viewer.kind.zeus=Zeus-broncode
+dlg.viewer.basic.m4=Model 4, getokeniseerd
+dlg.viewer.basic.m13=Model I/III, getokeniseerd
+dlg.viewer.basic.ascii=ASCII
+caption.saveview=Weergave opslaan als
+caption.saveviewerr=Weergave opslaan
+filter.png=PNG-afbeelding (*.png)|*.png
+
+# --- The viewer's Options...: trs80-tool disasm ---------------------------
+# The hex-format list is read by its position, so its four items are text; the
+# words c, dollar and h that go to --hex-format stay in the code.
+dlg.disasm.title=Opties voor disassembleren (trs80-tool disasm)
+dlg.disasm.listing=Listing: adressen en bytes naast de broncode (--listing)
+dlg.disasm.nobinary=Listing zonder de bytes (--no-binary)
+dlg.disasm.upper=Uitvoer in hoofdletters (--upper)
+dlg.disasm.nolabels=Geen labels voor sprongdoelen (--no-labels)
+dlg.disasm.noknown=Geen labels voor bekende ROM-adressen (--no-known)
+dlg.disasm.full=Alles als instructies behandelen, geen gegevensgebieden (--full)
+dlg.disasm.datacomment=Bij elke instructie de bytes als ASCII in het commentaar zetten (--data-comment)
+dlg.disasm.savedefault=Deze als standaard instellen (Voorkeuren → Opties voor disassembleren)
+dlg.disasm.hexformat=Notatie van hexgetallen (--hex-format):
+dlg.disasm.hex.default=standaard
+dlg.disasm.hex.c=c  (0x12)
+dlg.disasm.hex.dollar=dollar  ($12)
+dlg.disasm.hex.h=h  (12h)
+dlg.disasm.org=Laadadres (--org, hex, leeg = uit het bestand):
+dlg.disasm.entry=Extra startpunten (--entry, hex, gescheiden door komma's):
+
+# --- The viewer's BASIC listing dialect ----------------------------------
+dlg.basicdialect.title=Dialect van de BASIC-listing
+dlg.basicdialect.default=Het DOS van de schijf bepaalt het (standaard)
+dlg.basicdialect.m13=BASIC-tokens van Model I/III (--basic 3)
+dlg.basicdialect.m4=BASIC-tokens van Model 4 (--basic 4)
+# --- Starting up: trs80-tool was not found (Program) ----------------------
+# The two Terminal command lines of the Mac hint, the download address and the
+# trs80-tool file name stay in the code.
+msg.toolmissing.head=TRSToolGui heeft trs80-tool nodig, en dat is niet gevonden.
+msg.toolmissing.download.windows=Hebt u het niet, download dan "trs80-tool for Windows 10+" van https://www.my-trs-80.com/tool/.
+msg.toolmissing.choose=Klik op OK en kies daarna {0}. De locatie wordt opgeslagen in:
+msg.toolsavefailed=De locatie van trs80-tool kon niet worden opgeslagen in\n{0}\n\n{1}
+msg.toolsavefailed.readonly=De map van dit programma is mogelijk alleen-lezen. De locatie wordt alleen voor deze sessie gebruikt.
+msg.toolsavefailed.session=De locatie wordt alleen voor deze sessie gebruikt.
+msg.helpmissing=({0} ontbreekt in deze build.)
+filter.allfiles=Alle bestanden|*
+# Only the Mac and Linux program says these; each system gets its own wording.
+msg.tooldownload=Download het van {0} ({1})
+msg.tooldownload.windows="trs80-tool for Windows 10+"
+msg.tooldownload.mac=de download voor macOS
+msg.tooldownload.linux=de download voor Linux
+# These two begin with a space: they are added to the end of a sentence.
+msg.toolfound.unix=\sEen exemplaar naast TRSToolGui, of een in het PATH, wordt zonder vragen gevonden.
+msg.toolfound.mac=\sEen exemplaar in de map waarin TRSToolGui.app staat, of een in /usr/local/bin of /opt/homebrew/bin, wordt zonder vragen gevonden.
+msg.toolfound.translocated=macOS voert TRSToolGui uit vanaf een tijdelijke kopie van zijn map, omdat de app sinds het uitpakken niet is verplaatst. Een trs80-tool naast de app is van daaruit niet te zien. Om het te laten vinden: sluit af, sleep TRSToolGui.app in Finder naar een andere map (Programma's bijvoorbeeld), zet trs80-tool ernaast en start opnieuw.
+msg.mactoolhint.intro=Op een Mac moet een trs80-tool dat met een browser is gedownload eenmalig uitvoerbaar worden gemaakt en worden toegestaan. Open Terminal en voer deze twee regels in, en start TRSToolGui daarna opnieuw:
+msg.mactoolhint.note=(Antwoordt de tweede regel "No such xattr", dan was het bestand al toegestaan.)
+# --- The main window's menu bar (MainForm) --------------------------------
+# Each & marks the letter the menu is reached by. The letters have to change
+# with the words and must not collide inside one menu, which is step 6 of
+# section 14 and a hand pass per menu per language; the words are here so that
+# pass has something to work on. "&&" is one literal ampersand on the screen.
+menu.file=&Bestand
+menu.file.new=&Nieuw...
+menu.file.newhd=Nieuw image van &harde schijf...
+menu.file.open=&Openen...
+# More than one image can be open at once, each in its own window (v1.8.3).
+menu.file.opennew=Openen in een nieuw &venster...
+menu.file.recent=Onlangs geopend
+menu.file.close=&Sluiten
+# The Mac program says "image" as well, because its File menu is beside the
+# system's own window items.
+menu.file.closeimage=Image &sluiten
+menu.file.diskprops=Schijf&eigenschappen...
+menu.file.saveas=&Image opslaan als... (formaat omzetten)
+menu.file.exit=&Afsluiten
+menu.edit=Be&werken
+menu.edit.copy=&Kopiëren
+menu.edit.paste=&Plakken
+menu.edit.add=Bestanden &toevoegen...
+menu.edit.extract=&Uitpakken...
+menu.edit.selectall=&Alles selecteren
+menu.edit.invert=Selectie &omkeren
+menu.edit.prefs=&Voorkeuren...
+menu.view=Beel&d
+menu.view.invisible=&Onzichtbare bestanden
+menu.view.system=&Systeembestanden
+menu.view.partition=&Partitie
+menu.view.refresh=Ve&rnieuwen
+menu.disk=&Schijf
+menu.disk.sectormap=&Sectorkaart...
+menu.disk.dmk=D&MK-analyse...
+menu.disk.trackhex=&Hexdump van sporen...
+menu.disk.cpm=CP/M-&indeling...
+menu.disk.granule=&Granulekaart...
+menu.disk.checkrepair=&Controleren en herstellen...
+menu.disk.format=&Formatteren...
+menu.disk.trim=&Bijsnijden...
+menu.disk.boot=&Opstarten in de emulator...
+menu.disk.shell=trs80-tool-shell hier op&enen
+menu.disk.import=Importeren uit een &ander image...
+menu.disk.newfolder=&Nieuwe map...
+menu.disk.removefolder=Een lege map &verwijderen...
+dlg.newfolder.title=Nieuwe map
+dlg.newfolder.prompt=Mapnaam:
+dlg.newfolder.note=Een pad als DOCS/LETTERS maakt LETTERS binnen DOCS, dat al moet bestaan.
+dlg.removefolder.title=Map verwijderen
+dlg.removefolder.prompt=Te verwijderen map:
+dlg.removefolder.note=Alleen een lege map wordt verwijderd. Verwijder eerst de bestanden erin.
+menu.disk.place=Een bestand op &ruwe sectoren plaatsen...
+dlg.place.title=Een bestand op ruwe sectoren plaatsen
+dlg.place.pickfile=Bestand om op de sectoren van de schijf te plaatsen
+dlg.place.prompt=Eerste sector (cilinder/sector, of cilinder/zijde/sector):
+dlg.place.note=Decimaal, zoals de sectorkaart ze nummert: 0/0 is de opstartsector van een Model I-schijf, 0/1 die van een Model III-schijf. Met trs80-tool 5.12.0 of nieuwer wordt elk bestand geschreven zoals het is, bij een .cmd-bestand met de laadrecords erbij; assembleer een .bin-bestand voor code zoals die in het geheugen staat, bijvoorbeeld een opstartsector. (5.11.0 schreef een .cmd- of .3bn-bestand zoals het in het geheugen wordt geladen.)
+msg.place.confirm={0} naar de sectoren van {1} schrijven, te beginnen bij {2}?\n\nDit overschrijft wat er in die sectoren staat. De directory en de GAT worden niet gewijzigd.
+msg.place.force=trs80-tool weigerde:\n\n{0}\n\nToch schrijven (--force)?
+menu.tools=E&xtra
+menu.tools.convert=Bestand(en) &omzetten...
+menu.tools.lineends=&Regeleinden van een tekstbestand...
+menu.tools.assemble=&Assembleren...
+menu.tools.hexdump=&Hexdump van een bestand...
+menu.tools.disasm=Een bestand &disassembleren...
+menu.tools.runempty=De &emulator zonder schijf starten...
+# The Window menu lists the images that are open and marks the one in front.
+# A Mac has a Window menu of its own: Eto puts Minimize, Zoom and Bring All To
+# Front into the menu whose name matches this one, so the two become one menu.
+menu.window=&Venster
+menu.help=&Help
+menu.help.manual=&Handleiding...
+menu.help.changelog=&Wijzigingen...
+menu.help.license=&Licentie...
+menu.help.engine=&Mogelijkheden van de engine...
+menu.help.toolweb=Handleiding van trs80-tool (we&b)
+menu.help.report=Een &probleem melden (web)
+menu.help.about=&Over {0}...
+# The Mac's own application menu: no & there, and Quit and About live in it.
+menu.mac.about=Over {0}
+menu.mac.prefs=Voorkeuren...
+menu.mac.quit={0} afsluiten
+# The three Help windows.
+win.manual=Handleiding van {0}
+win.changelog=Wijzigingen in {0}
+win.license=Licentie van {0}
+
+# --- The main window's toolbar, columns, context menu and status ----------
+tb.new=Nieuw
+tb.open=Openen
+tb.diskprops=Schijfeigenschappen
+tb.copy=Kopiëren
+tb.paste=Plakken
+tb.add=Toevoegen
+tb.extract=Uitpakken
+tb.view=Bekijken
+tb.sectors=Sectoren
+tb.about=Over
+col.name=Naam
+col.type=Type
+col.size=Grootte
+col.date=Datum
+col.attributes=Kenmerken
+col.password=Wachtwoord
+col.kind=Soort
+cx.preview=&Voorbeeld
+cx.delete=Ver&wijderen
+cx.rename=&Naam wijzigen...
+cx.props=&Eigenschappen...
+cx.convert=&Omzetten naar...
+status.ready=Gereed
+# --- The main window: the engine check, the status line and the title -----
+# The version numbers, the "disk --json" and "help --json" command words and
+# the "   |   " that joins the status parts stay in the code.
+status.enginenotfound=trs80-tool: niet gevonden
+status.engineunusable=trs80-tool: onbruikbaar
+status.engineversion=trs80-tool {0}
+status.checkingengine=trs80-tool wordt gecontroleerd...
+tip.enginepath=trs80-tool in gebruik:\n{0}
+msg.enginemissing.windows=trs80-tool is niet gevonden op de ingestelde locatie.
+msg.enginemissing.mac=trs80-tool is niet gevonden.
+msg.enginemissing.download.windows=Download het van https://www.my-trs-80.com/tool/ ("trs80-tool for Windows 10+") en geef daarna in dit programma op waar het staat.
+# The Mac and Linux program ends its own download sentence with this.
+msg.enginemissing.tail=, en geef daarna in dit programma op waar het staat.
+msg.enginemissing.ask=Nu Voorkeuren openen om de locatie in te stellen?
+msg.engineunreadable=trs80-tool kon niet worden uitgevoerd of de versie kon niet worden gelezen:\n\n{0}\n\nPad: {1}
+msg.enginetooold=trs80-tool {0} is te oud. Dit programma heeft versie {1} of nieuwer nodig, die elke vraag over een schijf als gegevens beantwoordt ("disk --json", "help --json").\n\nDownload de huidige versie van {2} en zet haar op de plaats van de oude:\n{3}
+msg.engineold=trs80-tool {0} heeft fouten die bestanden kunnen beschadigen. Op sommige schijfimages kon het toevoegen van een bestand een ander bestand vernietigen en toch "Saved" melden, en sommige bestanden kwamen bij het kopiëren te lang of afgekapt terecht. trs80-tool {1} verhelpt ze. Daarnaast kunnen TRS-80-bestanden die met een eerdere versie volgens de standaardregels zijn geïmporteerd of geëxporteerd, gewijzigd zijn.\n\nDownload de huidige versie van {2} en zet haar op de plaats van de oude:\n{3}\n\nDit programma blijft werken met de versie die u hebt.
+msg.enginenewer=trs80-tool {0} is nieuwer dan de versie waarmee dit programma is getest ({1}).
+msg.enginenewer.ok=Het heeft elke opdracht die dit programma gebruikt, dus het zou normaal moeten werken.
+msg.enginenewer.missing=Het heeft enkele opdrachten niet meer die dit programma gebruikt:\n{0}\n\nDie functies zijn uitgeschakeld tot dit programma is bijgewerkt.
+msg.enginenewer.details=Details: Help → Mogelijkheden van de engine.
+status.filesshown={0} van de {1} bestand(en) getoond
+status.writeprotected=SCHRIJFBEVEILIGD
+status.damaged=BESCHADIGD
+status.protectionsigns=aanwijzingen voor kopieerbeveiliging
+status.readonly=alleen-lezen: {0}
+status.cpmlayout=gelezen met CP/M-indeling {0}
+status.consoleopen={0} is geopend op dit image - wijzigingen hier wachten tot het wordt gesloten
+status.nodirectory=GEEN DIRECTORY
+
+# --- Why a disk cannot be written to (DiskImage.ReadOnlyReason) -----------
+# The status bar puts these after "read-only:" and Disk properties after
+# "Writable: No - ". They come from the model, not from one window, because
+# both show the same sentence. A reason trs80-tool itself gives arrives in
+# English and is passed through as it comes.
+disk.readonly.writeprotected=De schrijfbeveiligingsvlag van het image staat aan.
+disk.readonly.cassette=Cassette-images zijn in dit programma alleen-lezen.
+disk.readonly.nodescribe=trs80-tool kon dit image niet beschrijven.
+disk.readonly.cantwrite=trs80-tool kan niet naar deze schijf schrijven.
+disk.readonly.nopartitions=Dit image van een harde schijf heeft nog geen partities. Beeld → Partitie → Een partitie toevoegen maakt er een.
+disk.readonly.rawharddisk=trs80-tool leest harde schijven van Xenix en TRSDOS-II, maar wijzigt ze niet.
+# The title bar: program, file, then the DOS, the volume name and the
+# partition inside one bracket.
+win.main.open={0} - {1} - ({2})
+win.main.volume={0} - {1}
+# --- The main window: the Recent and Partition menus, opening, the list ---
+menu.file.recent.none=(geen)
+menu.file.recent.item=&{0} {1}
+# One line per open window: the number it is reached by, then the image's file
+# name. A window with no image open says so instead.
+menu.window.item=&{0} {1}
+menu.window.empty=(geen image)
+menu.view.partadd=Een partitie &toevoegen...
+menu.view.partdelete=Deze partitie &verwijderen...
+caption.openvirtualdisk=Virtuele schijf openen
+caption.openerror=Fout bij het openen van de virtuele schijf
+msg.filenotfound=Bestand niet gevonden:\n{0}
+msg.gzippedneeds520={0} is een gezipt image. Het openen ervan vereist trs80-tool 5.2.0 of nieuwer; dit is {1}.\n\nPak het bestand uit, of haal de huidige trs80-tool op van {2}.
+caption.nodirectory=Geen directory gevonden
+msg.nodirectory={0} is geopend, maar trs80-tool kon er geen directory uit lezen, dus er staan geen bestanden in de lijst.\n\n{1}
+status.reading={0} wordt gelezen...
+status.readingpartition=Partitie {0} wordt gelezen...
+# {0} is the gzipped-image pattern list, which appears twice. The patterns and
+# the | that separate them are the dialog's own structure: a translation
+# changes the descriptions and leaves the rest alone.
+filter.openimages=Schijfimages (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;{0};*.cas.gz;*.wav.gz|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Harde schijven (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Gezipte images (*.gz)|{0};*.cas.gz;*.wav.gz|Alle bestanden (*.*)|*.*
+filter.allfilessuffix=|Alle bestanden (*.*)|*.*
+# What the file list shows beside a file. "FULL" and the other protection level
+# names come from trs80-tool and stay in the code.
+file.user=\sgebruiker {0}
+file.damaged=\s\s[BESCHADIGD: {0}]
+file.decodeerror=\s\s({0})
+tip.damaged=Beschadigd: {0}
+
+# --- The main window: making a new image, and partitions ------------------
+caption.savenewhd=Nieuw image van harde schijf opslaan als
+filter.hdv=HDV-image van harde schijf (*.hdv)|*.hdv
+status.creating={0} wordt gemaakt...
+caption.diskcreateerror=Fout bij het maken van het schijfimage
+win.newhd=Nieuw image van harde schijf - {0}
+caption.savenewfloppy=Nieuw diskette-image opslaan als
+msg.jv1force=Volgens trs80-tool past de nieuwe schijf niet precies in het JV1-formaat:\n\n{0}\n\nToch als JV1 schrijven (--force)?
+caption.addpartition=Een partitie toevoegen
+status.addingpartition=Er wordt een partitie toegevoegd...
+win.newpartition=Nieuwe partitie - {0}
+# Two whole headings, one with the partition's disk name and one without.
+msg.delpart.head=Partitie {0} van {1} verwijderen?
+msg.delpart.named=Partitie {0} ({1}) van {2} verwijderen?
+msg.delpart.nofiles=Er staan geen bestanden op.
+msg.delpart.files=De {0} bestand(en) erop worden gewist.
+msg.delpart.renumber=\sDe partities erna krijgen een nummer dat één lager is.
+msg.delpart.undone=Dit kan niet ongedaan worden gemaakt.
+caption.deletepartition=Partitie verwijderen
+status.deletingpartition=De partitie wordt verwijderd...
+# --- The main window: File > Save image as --------------------------------
+caption.saveimageastitle=Image opslaan als (trs80-tool convert)
+caption.saveimageas=Image opslaan als
+filter.saveimageas=DMK-diskette-image (*.dmk)|*.dmk|JV3-diskette-image (*.jv3)|*.jv3|JV1-diskette-image (*.jv1)|*.jv1|HFE-diskette-image (*.hfe)|*.hfe|IMD-diskette-image (*.imd)|*.imd
+# The two programs say this differently: a Windows Save dialog adds the
+# extension, the Eto one asks for it in the name.
+msg.saveas.needext=Kies .dmk, .jv3, .jv1, .hfe of .imd — trs80-tool heeft de extensie nodig om te weten welk formaat het moet schrijven (.dsk zegt dat niet).
+msg.saveas.needext.eto=Laat de naam eindigen op .dmk, .jv3, .jv1, .hfe of .imd. trs80-tool heeft de extensie nodig om te weten welk formaat het moet schrijven (.dsk zegt dat niet).
+msg.saveas.sameimage=Dat is het geopende image zelf; kies een andere naam.
+status.convertingto=Omzetten naar {0}...
+msg.saveas.force=Volgens trs80-tool past het image niet precies in dit formaat:\n\n{0}\n\nToch schrijven (--force)?
+msg.saveas.written=Geschreven: {0}\n\nHet nieuwe image nu openen?
+
+# --- The main window: the Disk menu's own messages ------------------------
+msg.sectormap.floppyonly=De sectorkaart van trs80-tool werkt alleen met diskette-images.
+caption.dmkanalysis=DMK-analyse
+msg.dmk.floppyonly=De DMK-analyse werkt met diskette-images.
+caption.format=Formatteren
+msg.format.dmkonly=Het formatteren van trs80-tool maakt een DMK-image, dus het formatteert alleen images met de naam *.dmk. Maak eerst een DMK-kopie met Bestand → Image opslaan als, en formatteer die.
+# One whole sentence per count, and the DOS name or the CP/M name as {2}.
+msg.format.confirm=Formatteren wist {0} op {1} en formatteert het als een lege {2}-gegevensschijf.\n\nDit kan niet ongedaan worden gemaakt. Doorgaan?
+msg.format.onefile=het ene bestand
+msg.format.manyfiles=alle {0} bestanden
+dos.cpm.montezuma=Montezuma Micro CP/M
+status.formatting=Formatteren...
+status.trimming=Bijsnijden...
+# What the status line calls the console window that is open on the image.
+console.emulator=De emulator
+console.shell=De trs80-tool-shell
+status.askingcpmlayouts=trs80-tool wordt om zijn CP/M-indelingen gevraagd...
+status.readingas={0} wordt gelezen als {1}...
+msg.cpm.cantread=trs80-tool kan deze schijf niet lezen als "{0}":\n\n{1}\n\nDe schijf wordt nog steeds gelezen zoals voorheen.
+# --- The main window: the Tools windows and Convert to... -----------------
+status.extractingfile={0} wordt uitgepakt...
+msg.convert.cantextract={0} kon niet worden uitgepakt: {1}
+caption.convert=Omzetten
+msg.offeradd={0} toevoegen aan {1}?
+caption.hexdumpfile=Hexdump van een bestand (trs80-tool hexdump)
+caption.disasmfile=Een bestand disassembleren (trs80-tool disasm)
+filter.trs80programs=TRS-80-programma's (*.cmd;*.sys;*.3bn;*.rom;*.bin;*.cas)|*.cmd;*.sys;*.3bn;*.rom;*.bin;*.cas|Alle bestanden (*.*)|*.*
+filter.anyfile=Alle bestanden (*.*)|*.*
+status.hexdumping=hexdump wordt uitgevoerd...
+status.disassembling=Disassembleren...
+win.hexdump=hexdump - {0}
+win.disasm=disasm - {0}
+
+# --- Help > About --------------------------------------------------------
+# The program name, the version numbers, the two addresses and the names in
+# the credits stay in the code or are passed in.
+about.releasedate=Releasedatum: {0}
+about.build=Build: {0}
+about.build.eto=Build: {0} (Eto.Forms, {1})
+about.by=Door {0}
+about.license=Vrije software onder de MIT-licentie (Help > Licentie).
+about.download=Download: {0}
+about.what=Een Windows-schil voor trs80-tool van Lawrence Kesteloot, die de werkwijze van TRSTools (1.14) van Matthew Reed navolgt.
+about.what.eto=Een schil voor trs80-tool van Lawrence Kesteloot, die de werkwijze van TRSTools (1.14) van Matthew Reed navolgt.
+about.engine=Engine: {0}
+about.enginenotfound=trs80-tool niet gevonden
+about.enginepath=Pad van de engine: {0}
+about.toolcredit=trs80-tool: {0}  (MIT-licentie, © Lawrence Kesteloot)
+about.trstoolscredit=TRSTools was © 2009-2021 Matthew Reed; TRSToolGui is ernaar gemodelleerd (Help > Licentie heeft de details).
+
+# --- The main window: properties, rename, delete -------------------------
+status.updatingfile={0} wordt bijgewerkt...
+status.updatingfiles={0} bestanden worden bijgewerkt...
+caption.filepropserror=Fout in bestandseigenschappen
+dlg.renamefile.title=Bestandsnaam wijzigen
+dlg.renamefile.prompt=Bestandsnaam:
+dlg.renamefile.newprompt=Nieuwe bestandsnaam:
+dlg.renamefile.pathprompt=Nieuwe naam (een pad als DOCS/Letter.txt verplaatst het bestand naar die map):
+status.renaming=Naam wordt gewijzigd...
+msg.renamefailed=Fout bij het wijzigen van de bestandsnaam: {0}
+caption.renameerror=Fout bij naamswijziging
+msg.delete.one=Weet u zeker dat u dit bestand wilt verwijderen?\n\n{0}
+msg.delete.many=Weet u zeker dat u deze {0} bestanden wilt verwijderen?
+caption.confirmdelete=Bestand verwijderen bevestigen
+status.deleting=Verwijderen...
+msg.deletefailed=Fout bij het verwijderen van het bestand: {0}
+caption.deleteerror=Fout bij verwijderen
+
+# --- The main window: adding files (Add, Paste, drop) --------------------
+# The regular expression that recognises trs80-tool's own date complaint
+# ("year|date") is matched against the tool's English and stays in the code.
+caption.selectfilestoadd=Selecteer de toe te voegen bestanden
+msg.write.cannot=Er kan niet naar het schijfimage worden geschreven.
+caption.filewriteerror=Fout bij het schrijven van het bestand
+msg.add.toolarge={0} wordt overgeslagen: groter dan 10 MB.
+msg.add.gzfailed={0} wordt overgeslagen: {1}{2}).
+msg.add.gzunzipfailed=het kon niet worden uitgepakt (
+msg.add.gzcopyfailed=het kon niet worden gekopieerd (
+msg.add.invalidname={0}\nis geen geldige TRS-80-bestandsnaam.
+msg.add.badnameskip="{0}" is geen geldige TRS-80-bestandsnaam. {1} wordt overgeslagen.
+msg.add.duplicate=Twee van de bestanden zouden op de schijf allebei {0} heten. {1} wordt overgeslagen.
+status.adding={0} bestand(en) worden toegevoegd...
+# TRSTool's own wording for the two cases trs80-tool's exit status names.
+msg.store.error=Fout bij het opslaan van bestand(en):\s
+msg.store.diskfull.one=Niet genoeg vrije ruimte om dit bestand op te slaan.
+msg.store.diskfull.many=Niet genoeg vrije ruimte om deze bestanden op te slaan.
+msg.store.writeprotected=Het image is schrijfbeveiligd (de vlag staat in Schijfeigenschappen).
+msg.store.nothingwritten=Er is niets naar de schijf geschreven.
+msg.add.partial={0} van de {1} bestand(en) zijn toegevoegd. Deze zijn overgeslagen:
+caption.storeerror=Fout bij het opslaan van bestanden
+msg.add.nodates=De bestanden zijn zonder datum toegevoegd: {0}
+caption.toolnotes=Opmerkingen van trs80-tool
+
+# --- The main window: extracting and copying -----------------------------
+caption.extracterror=Fout bij het uitpakken
+status.extracting={0} bestand(en) worden uitgepakt...
+msg.extractfailed=Fout bij het uitpakken van het bestand: {0}
+msg.extractfailedmulti=Fout bij het uitpakken van bestand(en): {0}
+status.extracted={0} bestand(en) uitgepakt naar {1}
+status.copied={0} bestand(en) naar het klembord gekopieerd
+# --- The main window: the last few --------------------------------------
+status.updatingdisk=Schijf wordt bijgewerkt...
+caption.diskpropserror=Fout in schijfeigenschappen
+# The Eto program says this in the status line; the Windows one does not say it.
+status.nopaste=Er staan geen bestanden op het klembord om te plakken.
+# --- Deleted files: View > Show deleted files, Edit > Unkill (trs80-tool issue #63) ---
+# They work with a trs80-tool whose "help --json" has "dir --deleted" (5.5.0 and later); with an older
+# one the View item says which version is needed (msg.deleted.needstool). The two labels are Ira's own
+# wording and go in front of the Kind column. What trs80-tool itself says about a file (its content
+# note, its reasons) stays in English, as all of its reports do.
+menu.view.deleted=&Verwijderde bestanden tonen
+menu.edit.unkill=Verwijderde bestanden &herstellen (unkill)
+file.deleted.recoverable=(VERWIJDERD - HERSTELBAAR)
+file.deleted.notrecoverable=(VERWIJDERD - NIET HERSTELBAAR)
+deleted.status.recoverable=gegevens intact
+deleted.status.doubtful=gegevens intact, maar een deel van de ruimte is als gebruikt gemarkeerd zonder eigenaar
+deleted.status.conflict=een ander verwijderd bestand eist dezelfde ruimte op
+deleted.status.partlyOverwritten=deels overschreven
+deleted.status.overwritten=overschreven
+deleted.sizeunknown=de directory-ingang geeft geen grootte, dus het is onbekend waar het eindigt
+deleted.byallocation=alleen beoordeeld aan de hand van de toewijzingstabel
+tip.deleted.slot=Verwijderd bestand, directoryplaats {0}.
+tip.deleted.overwrittenby=De ruimte is nu van: {0}
+tip.deleted.conflicts=Ook opgeëist door de verwijderde bestand(en): {0}
+tip.deleted.unkillrefusal=Unkill kan het niet herstellen: {0}
+tip.deleted.attributes=De kenmerken zijn mogelijk niet die het had.
+status.deleted.count={0} verwijderd, {1} herstelbaar
+status.deleted.none=geen verwijderde bestanden
+status.deleted.none.note=geen verwijderde bestanden ({0})
+status.deleted.unsupported=op deze schijf kunnen verwijderde bestanden niet worden getoond
+status.deleted.unsupported.note=op deze schijf kunnen verwijderde bestanden niet worden getoond ({0})
+msg.deleted.cannotview={0} kan niet worden getoond: het is een verwijderd bestand waarvan niet alle gegevens er nog zijn ({1}).
+msg.deleted.partial=Van {0} van de gekozen verwijderde bestanden is nog maar een deel aanwezig. Toch uitpakken? De verloren sectoren komen er als nullen uit.
+msg.deleted.skipped={0} verwijderde bestand(en) zijn niet uitgepakt, omdat niet alle gegevens er nog zijn:\n{1}
+caption.deleted=Verwijderde bestanden
+status.unkilling=Verwijderde bestanden worden hersteld...
+status.unkilled={0} bestand(en) hersteld
+msg.unkill.skipped=Deze zijn niet hersteld:\n{0}
+msg.unkillfailed=Unkill is mislukt: {0}
+caption.unkillerror=Fout bij unkill
+dlg.viewer.titledeleted={0} (verwijderd)
+msg.deleted.needstool=Verwijderde bestanden tonen, bekijken, uitpakken en herstellen kan met trs80-tool 5.5.0 of nieuwer. De versie in gebruik is {0}.\n\nDownload de huidige versie van {1} en zet haar op de plaats van de oude:\n{2}
+dlg.viewer.disasmempty=(trs80-tool gaf voor dit bestand geen disassemblage terug, dus in plaats daarvan worden de bytes getoond. Een relocatable programma, zoals ULC op een TRSDOS 2.8-schijf, wordt gedisassembleerd door trs80-tool 5.6.0 of nieuwer.)
+
+# --- Cassettes (CAS and WAV) ---------------------------------------------
+cassette.baud={0} baud
+cassette.trackcopy=, spoor {0} kopie {1}
+cassette.badchecksums=checksum fout in {0} van de {1} blokken
+cassette.at=, op {0}
+caption.cassette=Cassette
+menu.disk.tapetodisk=&Programma's naar een schijfimage kopiëren...
+dlg.tapetodisk.pick=Schijfimage om de programma's naar te kopiëren
+filter.tapetodisk=Schijfimages (*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv)|*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv|Alle bestanden (*.*)|*.*
+msg.tapetodisk.done=De programma's zijn gekopieerd naar {0}.\n\nDat image nu openen?
+msg.drop.tape={0} is een cassette.\n\nJa: de programma's ervan naar {1} kopiëren.\nNee: in plaats daarvan de cassette openen.

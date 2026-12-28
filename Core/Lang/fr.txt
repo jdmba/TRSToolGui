@@ -780,7 +780,7 @@ menu.disk.boot=&Démarrer dans l'émulateur...
 menu.disk.shell=&Ouvrir ici l'interpréteur trs80-tool
 menu.disk.import=&Importer depuis une autre image...
 menu.disk.newfolder=&Nouveau dossier...
-menu.disk.removefolder=&Supprimer un dossier vide...
+menu.disk.removefolder=S&upprimer un dossier vide...
 dlg.newfolder.title=Nouveau dossier
 dlg.newfolder.prompt=Nom du dossier :
 dlg.newfolder.note=Un chemin comme DOCS/LETTRES crée LETTRES dans DOCS, qui doit exister.
@@ -862,6 +862,7 @@ msg.enginemissing.tail=, puis indiquez à ce programme où il se trouve.
 msg.enginemissing.ask=Ouvrir les Préférences maintenant pour définir son emplacement ?
 msg.engineunreadable=trs80-tool n'a pas pu être exécuté ou sa version n'a pas pu être lue :\n\n{0}\n\nChemin : {1}
 msg.enginetooold=trs80-tool {0} est trop ancien. Ce programme exige la version {1} ou une version plus récente, qui répond à toute question sur un disque sous forme de données (« disk --json », « help --json »).\n\nTéléchargez la version actuelle depuis {2} et placez-la là où était l'ancienne :\n{3}
+msg.engineold=trs80-tool {0} a des défauts qui peuvent endommager des fichiers. Sur certaines images de disque, l'ajout d'un fichier pouvait en détruire un autre tout en affichant « Saved », et certains fichiers sortaient trop longs ou tronqués à la copie. trs80-tool {1} les corrige. Par ailleurs, les fichiers TRS-80 importés ou exportés avec une version antérieure selon les règles par défaut ont pu être modifiés.\n\nTéléchargez la version actuelle depuis {2} et placez-la là où se trouve l'ancienne :\n{3}\n\nCe programme continue de fonctionner avec la version que vous avez.
 msg.enginenewer=trs80-tool {0} est plus récent que la version avec laquelle ce programme a été testé ({1}).
 msg.enginenewer.ok=Il possède toutes les commandes utilisées par ce programme ; il devrait donc fonctionner normalement.
 msg.enginenewer.missing=Il ne possède plus certaines commandes utilisées par ce programme :\n{0}\n\nCes fonctions sont désactivées jusqu'à la mise à jour de ce programme.
@@ -910,7 +911,7 @@ status.readingpartition=Lecture de la partition {0}...
 # {0} is the gzipped-image pattern list, which appears twice. The patterns and
 # the | that separate them are the dialog's own structure: a translation
 # changes the descriptions and leaves the rest alone.
-filter.openimages=Images disque (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;{0}|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Disques durs (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Images compressées gzip (*.gz)|{0};*.cas.gz;*.wav.gz|Tous les fichiers (*.*)|*.*
+filter.openimages=Images disque (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;{0};*.cas.gz;*.wav.gz|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Disques durs (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Images compressées gzip (*.gz)|{0};*.cas.gz;*.wav.gz|Tous les fichiers (*.*)|*.*
 filter.allfilessuffix=|Tous les fichiers (*.*)|*.*
 # What the file list shows beside a file. "FULL" and the other protection level
 # names come from trs80-tool and stay in the code.
@@ -1095,3 +1096,15 @@ caption.unkillerror=Erreur de restauration
 dlg.viewer.titledeleted={0} (supprimé)
 msg.deleted.needstool=Les fichiers supprimés peuvent être listés, affichés, extraits et restaurés avec trs80-tool 5.5.0 ou une version plus récente. Celle utilisée est la {0}.\n\nTéléchargez la version actuelle depuis {1} et placez-la là où était l'ancienne :\n{2}
 dlg.viewer.disasmempty=(trs80-tool n'a renvoyé aucun désassemblage pour ce fichier ; ses octets sont donc affichés à la place. Un programme translatable, comme ULC sur une disquette TRSDOS 2.8, est désassemblé par trs80-tool 5.6.0 ou une version plus récente.)
+
+# --- Cassettes (CAS and WAV) ---------------------------------------------
+cassette.baud={0} bauds
+cassette.trackcopy=, piste {0} copie {1}
+cassette.badchecksums=somme de contrôle fausse dans {0} bloc(s) sur {1}
+cassette.at=, à {0}
+caption.cassette=Cassette
+menu.disk.tapetodisk=Copier &les programmes vers une image disque...
+dlg.tapetodisk.pick=Image disque où copier les programmes
+filter.tapetodisk=Images disque (*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv)|*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv|Tous les fichiers (*.*)|*.*
+msg.tapetodisk.done=Les programmes ont été copiés vers {0}.\n\nOuvrir cette image maintenant ?
+msg.drop.tape={0} est une cassette.\n\nOui : copier ses programmes sur {1}.\nNon : ouvrir la cassette à la place.

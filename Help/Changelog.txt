@@ -1,6 +1,45 @@
 TRSToolGui — Changelog
 ======================
 
+v1.20 — December 27, 2026
+  For trs80-tool 5.15.0.
+  Cassette images open like disks, read only. A .cas or .wav file lists its programs, one row
+    each: the Attributes column has the speed, and on a WAV file the track, the copy and how
+    far into the recording the program starts; the Kind column has the name the program has
+    on the tape, the one letter CLOAD "A" looks for included. View, Extract, Copy, Convert,
+    Hexdump and Disassemble work on the programs. File > Open lists .cas and .wav with the
+    disk images, and a cassette dropped on the window opens.
+  A SYSTEM program whose blocks fail their checksum is marked in the list, and so is a program
+    on a WAV file with bits that couldn't be read. With trs80-tool 5.15.0 the names, the
+    checksums and the positions come from trs80-tool itself; with an older one this program
+    works out the names and checksums from the tape's bytes.
+  Disk > Copy programs to a disk image puts a cassette's programs, the selected ones or all,
+    on a disk image. A cassette dropped on a writable disk asks whether to copy its programs
+    onto the disk or open the cassette.
+  Disk > Boot with a cassette open runs the one program of a .cas file, or puts the tape in
+    the emulator's player for CLOAD or SYSTEM. File > Save image as writes a cassette out as
+    .cas or .wav at 250, 500 or 1500 baud.
+  File Properties on a cassette program shows the speed, track and copy, and no longer speaks
+    of a disk or a DOS.
+  "Copy every file byte for byte" in Add and Import sends trs80-tool 5.15.0 its new --raw
+    switch, and --binary to older versions, as Lawrence Kesteloot asked: --binary may go
+    away. With 5.15.0, importing a CP/M text file byte for byte keeps its whole last record;
+    earlier versions cut it at the Ctrl-Z.
+  With trs80-tool 5.15.0, files can be added to, deleted from and renamed on DOSPLUS 3 and
+    NEWDOS/80 hard disk partitions, DOSPLUS 3.5 disks keep file dates, a program on a .cas
+    file that holds several has its right length (it came out 256 bytes too long), and
+    Tools > Assemble's listing ends with a symbol table.
+  With a trs80-tool older than 5.15.0 the program says at startup, once, that it should be
+    replaced: older versions have faults that can damage files. On some disk images, adding
+    a file could destroy another file while trs80-tool reported it saved. The notice adds
+    that TRS-80 files imported or exported with an earlier version under the default rules
+    could have been modified. Help > Engine capabilities repeats the note.
+  Spanish, Dutch and Italian: Preferences > Language offers Español, Nederlands and Italiano
+    beside English and French. Each is a first translation, like the French.
+  In the Disk menu, Copy programs to a disk image is reached by Y in English and L in French,
+    and the French item that removes a folder by U. Each had a letter that another item of
+    the menu already used.
+
 v1.19 — December 26, 2026
   For trs80-tool 5.14.0.
   The file viewer shows Zeus source files that end with leftover memory after their last line,
