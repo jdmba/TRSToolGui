@@ -206,7 +206,7 @@ Public Class Trs80Tool
     ''' CP/M text at the Ctrl-Z (#249), and programs of a multi-program CAS coming out 256 bytes too long (#246).
     ''' </summary>
     Public Shared ReadOnly RecommendedVersion As New Version(5, 15, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 15, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(5, 16, 1)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -241,6 +241,18 @@ Public Class Trs80Tool
     Public ReadOnly Property ReadsZeus As Boolean
         Get
             Return Capabilities IsNot Nothing AndAlso Capabilities.Version IsNot Nothing AndAlso Capabilities.Version >= New Version(5, 12, 0)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' True when "dir --json" says how far a BASIC tape program's lines link up (cassette.linkedLines and
+    ''' linksComplete; lkesteloot/trs80#265), so the program's bytes need not be read to follow them here.
+    ''' trs80-tool 5.16.0 or later. JSON fields are not in "help --json" and the release brought no new
+    ''' switch, so the version decides. False before the probe has run.
+    ''' </summary>
+    Public ReadOnly Property ReportsLineLinks As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.Version IsNot Nothing AndAlso Capabilities.Version >= New Version(5, 16, 0)
         End Get
     End Property
 
@@ -1179,6 +1191,19 @@ Public Class Trs80Tool
         ''' <summary>trs80-tool 5.15.0, SYSTEM programs: the load blocks and how many of them fail their checksum.</summary>
         Public Property Blocks As Integer?
         Public Property BadChecksums As Integer?
+        ''' <summary>trs80-tool 5.16.0, WAV only: where each of the BadBits is, in tape order; missing when there are none.</summary>
+        Public Property BadBitPositions As List(Of CassetteBadBitJson)
+        ''' <summary>trs80-tool 5.16.0, BASIC programs: how many lines, from the first, link to the next, and whether they reach the end of the program. Missing when the program has no lines to follow.</summary>
+        Public Property LinkedLines As Integer?
+        Public Property LinksComplete As Boolean?
+    End Class
+
+    ''' <summary>Where a bit that couldn't be read from a WAV file is (json.ts, CassetteBadBitJson).</summary>
+    Public Class CassetteBadBitJson
+        ''' <summary>The audio frame where the bit starts.</summary>
+        Public Property Frame As Long
+        ''' <summary>The offset in the program, from 0, of the byte the bit is part of; missing for a bit of the leader or the sync byte, which is not part of the program.</summary>
+        Public Property Offset As Integer?
     End Class
 
     ''' <summary>The text version of a file, as "extract --json --text" gives it beside the raw contents.</summary>

@@ -1,6 +1,39 @@
 TRSToolGui — Changelog
 ======================
 
+v1.21 — December 29, 2026
+  For trs80-tool 5.16.1.
+  Tape > Waveform, for a WAV cassette: the recording drawn as a trace. Each program trs80-tool
+    found is in its own colour with its name above it, and tape outside any program is grey.
+    The wheel zooms down to single pulses, dragging moves, a click names the program and a
+    double click fills the window with it.
+  With trs80-tool 5.16.0 or later the waveform has a red mark at each bit that could not be
+    read, and a click on the program gives the time of the first few and the byte of the
+    program each one falls in.
+  The Disk menu is named Tape while a cassette is open, and shows only what applies to one.
+  Every tape program's row opens with how its own check came out: Good, BAD, Doubtful or Not
+    checked. A SYSTEM program is judged by its block checksums. A BASIC tape has no checksum,
+    so its lines are followed instead: each holds the address of the next. With trs80-tool
+    5.16.0 or later that line check comes from trs80-tool, and the tape is no longer read a
+    second time to make it.
+  A bit that could not be read in the leader, before the program's first byte, is said apart
+    from one inside the program. It no longer makes a BASIC program Doubtful or a copy count
+    as misread, because no byte of the program depends on it.
+  When a WAV holds more than one copy of a program, the copies are compared. A copy that
+    matches an earlier one says so; where they differ, the reading two copies agree on, or the
+    only one read without a fault, is marked the good copy and the others misread.
+  A SYSTEM program on a tape opens in the viewer as a disassembly, like a /CMD file.
+  With trs80-tool 5.16.1, many more cassette recordings read: 1500 baud recordings that are
+    upside down, programs with pauses in them, and some of Tandy's own tapes. Files can be
+    added to, deleted from and renamed on MultiDOS hard disk partitions. Memory Merchant
+    Shuffleboard CP/M disks open and can be changed. DMK images made by old 64-bit versions of
+    cw2dmk open, and so do more disks whose GAT, HIT or directory is damaged. More NEWDOS/80
+    system disks can be changed. A cylinder with no sectors at all is reported sector by
+    sector among the bad sectors, and the protection report lists sectors that only a Model I
+    can read.
+  View > Show deleted files starts checked for everyone: this version turns it on once, also
+    where it had been turned off, and from then on keeps whatever you choose.
+
 v1.20 — December 27, 2026
   For trs80-tool 5.15.0.
   Cassette images open like disks, read only. A .cas or .wav file lists its programs, one row

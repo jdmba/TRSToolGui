@@ -39,7 +39,9 @@ Public Class MainForm
     Private _miRecent, _miSaveAs, _miNewHardDisk As ToolStripMenuItem
     Private _miSectorMap, _miGranuleMap, _miCheckRepair, _miFormat, _miTrim, _miBoot, _miShell, _miDmkInfo, _miRunEmpty, _miCpmFormat, _miLineEnds As ToolStripMenuItem
     Private _miTrackHex As ToolStripMenuItem
-    Private _miImport, _miTapeToDisk, _miNewFolder, _miRemoveFolder, _miPlace As ToolStripMenuItem
+    Private _miImport, _miTapeToDisk, _miWaveform, _miNewFolder, _miRemoveFolder, _miPlace As ToolStripMenuItem
+    Private _mDisk As ToolStripMenuItem
+    Private ReadOnly _sepDiskTools As New ToolStripSeparator()
     ' Set by Boot for an open cassette: the tape the next "run without a disk" takes, and whether it runs as a program.
     Private _tapeToRun As String = Nothing
     Private _tapeRunsAsProgram As Boolean = False
@@ -130,7 +132,8 @@ Public Class MainForm
         mView.DropDownItems.AddRange(New ToolStripItem() {_miInvisible, _miSystem, _miDeleted, _miPartition, New ToolStripSeparator(), _miRefresh})
 
         ' ---- Disk and Tools menus: trs80-tool features beyond TRSTool
-        Dim mDisk As New ToolStripMenuItem(UiText.T("menu.disk"))
+        _mDisk = New ToolStripMenuItem(UiText.T("menu.disk"))
+        Dim mDisk As ToolStripMenuItem = _mDisk
         _miSectorMap = MakeItem(UiText.T("menu.disk.sectormap"), Keys.Control Or Keys.M, AddressOf OnSectorMap)
         _miDmkInfo = MakeItem(UiText.T("menu.disk.dmk"), Keys.Control Or Keys.D, AddressOf OnDmkInfo)
         _miTrackHex = MakeItem(UiText.T("menu.disk.trackhex"), Keys.None, AddressOf OnTrackHex)
@@ -143,12 +146,14 @@ Public Class MainForm
         _miShell = MakeItem(UiText.T("menu.disk.shell"), Keys.None, AddressOf OnShell)
         _miImport = MakeItem(UiText.T("menu.disk.import"), Keys.None, AddressOf OnImport)
         _miTapeToDisk = MakeItem(UiText.T("menu.disk.tapetodisk"), Keys.None, AddressOf OnTapeToDisk)
+        ' The recording of a WAV cassette drawn as a trace, with the programs trs80-tool found marked on it.
+        _miWaveform = MakeItem(UiText.T("menu.disk.waveform"), Keys.None, AddressOf OnWaveform)
         ' Folders are MNFS disks' (trs80-tool 5.10.0); the two items show only while one is open.
         _miNewFolder = MakeItem(UiText.T("menu.disk.newfolder"), Keys.None, AddressOf OnNewFolder)
         _miRemoveFolder = MakeItem(UiText.T("menu.disk.removefolder"), Keys.None, AddressOf OnRemoveFolder)
         ' "disk place" is trs80-tool 5.11.0's: a host file's bytes to raw sectors, such as a boot loader.
         _miPlace = MakeItem(UiText.T("menu.disk.place"), Keys.None, AddressOf OnPlace)
-        mDisk.DropDownItems.AddRange(New ToolStripItem() {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, New ToolStripSeparator(), _miImport, _miTapeToDisk, _miNewFolder, _miRemoveFolder, _miFormat, _miTrim, _miPlace, New ToolStripSeparator(), _miBoot, _miShell})
+        mDisk.DropDownItems.AddRange(New ToolStripItem() {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, _sepDiskTools, _miImport, _miTapeToDisk, _miWaveform, _miNewFolder, _miRemoveFolder, _miFormat, _miTrim, _miPlace, New ToolStripSeparator(), _miBoot, _miShell})
 
         Dim mTools As New ToolStripMenuItem(UiText.T("menu.tools"))
         mTools.DropDownItems.Add(MakeItem(UiText.T("menu.tools.convert"), Keys.None, Sub() OnConvertFiles(Nothing)))
@@ -590,6 +595,16 @@ Public Class MainForm
         _miPlace.Enabled = floppy AndAlso writable AndAlso Program.Tool.CanPlace
         _miBoot.Enabled = (floppy OrElse cassette) AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
         _miTapeToDisk.Enabled = cassette AndAlso Not ConsoleRunning() AndAlso Program.Tool.CanImport
+        _miWaveform.Enabled = cassette AndAlso _disk.ImageFormat = "WAV"
+        ' The Disk menu is the Tape menu while a cassette (.cas, .wav) is open: it takes that name and shows only
+        ' what a tape has (copy to a disk image, the waveform, boot); with a disk open, or nothing, the two
+        ' tape items are the ones hidden.
+        _mDisk.Text = UiText.T(If(cassette, "menu.tape", "menu.disk"))
+        For Each it In {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, _miImport, _miFormat, _miTrim, _miPlace, _miShell}
+            it.Visible = Not cassette
+        Next
+        _sepDiskTools.Visible = Not cassette
+        _miTapeToDisk.Visible = cassette : _miWaveform.Visible = cassette
         _miShell.Enabled = isOpen AndAlso Not _disk.IsCassette AndAlso Not ConsoleRunning()
         _miRunEmpty.Enabled = Not ConsoleRunning() AndAlso EngineHasTop("run")
         _miLineEnds.Enabled = EngineHasTop("text")
@@ -1236,6 +1251,13 @@ Public Class MainForm
     Private Sub OnGranuleMap()
         If _busy OrElse _disk Is Nothing Then Return
         Dim f As New GranuleMapForm(_disk)
+        UiFit.ShowOver(f, Me)
+    End Sub
+
+    ''' <summary>Disk -> Waveform: the open WAV cassette's recording, drawn with the programs marked on it.</summary>
+    Private Sub OnWaveform()
+        If _busy OrElse _disk Is Nothing OrElse Not _disk.IsCassette OrElse _disk.ImageFormat <> "WAV" Then Return
+        Dim f As New WaveformForm(_disk)
         UiFit.ShowOver(f, Me)
     End Sub
 

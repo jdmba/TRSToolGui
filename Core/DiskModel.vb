@@ -75,6 +75,30 @@ Public Class DiskFile
     Public Property CassetteStartFrame As Long? = Nothing
     Public Property CassetteEndFrame As Long? = Nothing
     Public Property CassetteBadBits As Integer? = Nothing
+    ''' <summary>WAV, trs80-tool 5.16.0: where each unreadable bit is; Nothing when the tool did not say.</summary>
+    Public Property CassetteBadBitPlaces As List(Of Trs80Tool.CassetteBadBitJson) = Nothing
+    ''' <summary>
+    ''' The unreadable bits that fall inside the program's own bytes. A bit of the leader or the sync byte is
+    ''' not part of the program and can't make a byte of it wrong. When trs80-tool gives only a count, every
+    ''' bad bit is taken to be in the program.
+    ''' </summary>
+    Public ReadOnly Property CassetteBadBitsInProgram As Integer
+        Get
+            Dim all As Integer = If(CassetteBadBits, 0)
+            If all = 0 OrElse CassetteBadBitPlaces Is Nothing OrElse CassetteBadBitPlaces.Count <> all Then Return all
+            Dim n As Integer = 0
+            For Each b In CassetteBadBitPlaces
+                If b IsNot Nothing AndAlso b.Offset.HasValue Then n += 1
+            Next
+            Return n
+        End Get
+    End Property
+    ''' <summary>A BASIC program of a tape, whose lines were followed (CassetteTools.BasicStructure): whether that was possible, how many lines linked up, and whether all did to the end.</summary>
+    Public Property BasicChecked As Boolean = False
+    Public Property BasicLines As Integer = 0
+    Public Property BasicGood As Boolean = False
+    ''' <summary>WAV: what comparing this copy with the track's other copies found, ready to follow the track and copy in the Attributes column (", same as copy 1"); "" when there is nothing to say.</summary>
+    Public Property CassetteCopyNote As String = ""
 
     ''' <summary>What the Attributes column shows for a tape program: "500 baud", and on a WAV "500 baud, track 1 copy 2, at 0:12". "" for a disk's file.</summary>
     Public ReadOnly Property CassetteText As String
@@ -85,6 +109,51 @@ Public Class DiskFile
             If CassetteStartSeconds.HasValue Then
                 Dim whole As Integer = CInt(Math.Floor(CassetteStartSeconds.Value))
                 s &= UiText.T("cassette.at", (whole \ 60).ToString(CultureInfo.InvariantCulture) & ":" & (whole Mod 60).ToString("00", CultureInfo.InvariantCulture))
+            End If
+            s &= CassetteCopyNote
+            ' The verdict goes first, so it shows however narrow the column is.
+            Return CassetteCheckText & ", " & s
+        End Get
+    End Property
+    ''' <summary>
+    ''' How the tape's own check on this program came out, said for every tape program so none is left unstated:
+    ''' a SYSTEM program's block checksums good or bad, that a BASIC tape carries no checksum at all, and on a
+    ''' WAV whether every bit could be read. It opens the Attributes column with Good, BAD, Doubtful or Not checked. "" for a disk's file.
+    ''' </summary>
+    Public ReadOnly Property CassetteCheckText As String
+        Get
+            If Not CassetteBaud.HasValue Then Return ""
+            Dim badBits As Integer = If(CassetteBadBits, 0)
+            Dim s As String
+            If ChecksumBlocks > 0 Then
+                If BadChecksums = 0 Then
+                    s = UiText.T("cassette.v.good", UiText.T("cassette.sum.good", ChecksumBlocks.ToString(CultureInfo.InvariantCulture)))
+                Else
+                    s = UiText.T("cassette.v.bad", UiText.T("cassette.sum.bad", BadChecksums.ToString(CultureInfo.InvariantCulture), ChecksumBlocks.ToString(CultureInfo.InvariantCulture)))
+                End If
+            ElseIf String.Equals(ContentType, "basicProgram", StringComparison.Ordinal) Then
+                ' No checksum on a BASIC tape; what can be tested is whether its lines link up. A bit that
+                ' could not be read is a guess somewhere in the text, which the links do not cover.
+                If Not BasicChecked Then
+                    s = UiText.T("cassette.sum.none")
+                ElseIf Not BasicGood Then
+                    s = UiText.T("cassette.v.bad", UiText.T("cassette.basic.bad", BasicLines.ToString(CultureInfo.InvariantCulture)))
+                ElseIf CassetteBadBitsInProgram > 0 Then
+                    s = UiText.T("cassette.v.doubt", UiText.T("cassette.basic.good", BasicLines.ToString(CultureInfo.InvariantCulture)))
+                Else
+                    s = UiText.T("cassette.v.good", UiText.T("cassette.basic.good", BasicLines.ToString(CultureInfo.InvariantCulture)))
+                End If
+            Else
+                s = UiText.T("cassette.sum.unchecked")
+            End If
+            If CassetteBadBits.HasValue Then
+                If badBits = 0 Then
+                    s &= UiText.T("cassette.bits.good")
+                ElseIf CassetteBadBitsInProgram = 0 Then
+                    s &= UiText.T("cassette.bits.leader", badBits.ToString(CultureInfo.InvariantCulture))
+                Else
+                    s &= UiText.T("cassette.bits.bad", badBits.ToString(CultureInfo.InvariantCulture))
+                End If
             End If
             Return s
         End Get
@@ -303,6 +372,13 @@ Public Class DiskFile
             f.CassetteStartFrame = j.Cassette.StartFrame
             f.CassetteEndFrame = j.Cassette.EndFrame
             f.CassetteBadBits = j.Cassette.BadBits
+            f.CassetteBadBitPlaces = j.Cassette.BadBitPositions
+            ' trs80-tool 5.16.0 follows a BASIC program's lines itself; its "warning" says when they stop.
+            If j.Cassette.LinkedLines.HasValue Then
+                f.BasicChecked = True
+                f.BasicLines = j.Cassette.LinkedLines.Value
+                f.BasicGood = j.Cassette.LinksComplete.GetValueOrDefault(False)
+            End If
             ' trs80-tool 5.15.0 reports the tape name and the checksum counts itself.
             CassetteTools.ApplyReported(f, j.Cassette.Name, j.Cassette.Blocks, j.Cassette.BadChecksums)
         End If
@@ -843,20 +919,31 @@ Public Class DiskImage
             Next
         End If
 
-        If img.IsCassette AndAlso img.AllFiles.Count > 0 AndAlso Not tool.ReportsTapeDetails Then
+        If img.IsCassette AndAlso img.AllFiles.Count > 0 AndAlso
+           (Not tool.ReportsTapeDetails OrElse
+            (Not tool.ReportsLineLinks AndAlso img.AllFiles.Exists(Function(x) String.Equals(x.ContentType, "basicProgram", StringComparison.Ordinal)))) Then
             ' Before trs80-tool 5.15.0 "dir" gives neither a BASIC program's tape name nor a verdict on a SYSTEM
-            ' program's checksums, so read the programs' bytes once and work both out here. A tape that can't be
-            ' extracted keeps its list.
+            ' program's checksums, so read the programs' bytes once and work both out here. Before 5.16.0 the
+            ' bytes are also what a BASIC program is judged by: its tape has no checksum, so its lines are
+            ' followed instead. From 5.16.0 "dir" reports the lines too and nothing is read here. A tape that
+            ' can't be extracted keeps its list.
             Try
                 Dim contents As List(Of Trs80Tool.FileJson) = Await tool.ExtractCassetteJsonAsync(imagePath)
                 For Each fj In contents
                     If fj.Contents Is Nothing Then Continue For
                     Dim df As DiskFile = img.AllFiles.Find(Function(x) String.Equals(x.FullName, fj.Name, StringComparison.Ordinal))
-                    If df IsNot Nothing Then CassetteTools.Examine(df, Convert.FromBase64String(fj.Contents))
+                    If df Is Nothing Then Continue For
+                    Dim programBytes As Byte() = Convert.FromBase64String(fj.Contents)
+                    If Not tool.ReportsTapeDetails Then CassetteTools.Examine(df, programBytes)
+                    If Not df.BasicChecked Then CassetteTools.ExamineBasic(df, programBytes)
                 Next
             Catch ex As Exception
             End Try
         End If
+
+        ' A WAV often holds the same program more than once. Copies that read alike confirm each other; one
+        ' that differs was misread, whether or not the decoder counted a bad bit.
+        If img.IsCassette Then CassetteTools.CompareCopies(img.AllFiles)
 
         If Not img.IsCassette Then Await img.RefreshStatusAsync(tool)
         img.MarkLdosBits()

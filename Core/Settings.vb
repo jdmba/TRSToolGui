@@ -45,9 +45,11 @@ Public Class Settings
     ''' Which round of changed defaults this settings file has been through. A file written before v1.9 has
     ''' none (0) and holds "ShowSystem": false only because that was the default then, so Load turns System
     ''' files and deleted files on once and records it here; after that the user's own choice is kept.
+    ''' Level 2 (v1.21) turns Show deleted files on once more in every settings file, so that it starts
+    ''' checked for everyone; a user who then turns it off keeps it off.
     ''' </summary>
     Public Property DefaultsLevel As Integer = 0
-    Public Const CurrentDefaultsLevel As Integer = 1
+    Public Const CurrentDefaultsLevel As Integer = 2
     Public Property ExtractDirectory As String = ""
     Public Property ConversionFromTrs80 As TextConversionOut = HostPlatform.DefaultConversionFromTrs80
     Public Property ConversionToTrs80 As TextConversionIn = TextConversionIn.CrLfToCr
@@ -126,7 +128,7 @@ Public Class Settings
                     If s.Mru Is Nothing Then s.Mru = New List(Of String)
                     If s.DisasmOptions = PlainDisasmOptions Then s.DisasmOptions = DefaultDisasmOptions
                     If s.DefaultsLevel < CurrentDefaultsLevel Then
-                        s.ShowSystem = True
+                        If s.DefaultsLevel < 1 Then s.ShowSystem = True
                         s.ShowDeleted = True
                         s.DefaultsLevel = CurrentDefaultsLevel
                     End If

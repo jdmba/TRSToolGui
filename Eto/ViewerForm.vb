@@ -199,6 +199,9 @@ Public Class ViewerForm
             _kinds.Add(ViewerKind.Basic) : _kinds.Add(ViewerKind.Hex)
         ElseIf trsdos AndAlso (ct = "cmdProgram" OrElse FileKinds.IsCmd(_bytes)) Then
             _kinds.Add(ViewerKind.Disassembly) : _kinds.Add(ViewerKind.Hex) : _kinds.Add(ViewerKind.Text)
+        ElseIf _disk.IsCassette AndAlso (ct = "systemProgram" OrElse CassetteTools.SystemChecksums(_bytes, 0, 0)) Then
+            ' A SYSTEM program on a tape (.3BN): machine code like a /CMD file, and trs80-tool's disasm reads it.
+            _kinds.Add(ViewerKind.Disassembly) : _kinds.Add(ViewerKind.Hex) : _kinds.Add(ViewerKind.Text)
         ElseIf TextUtil.LooksLikeText(_file.Extension, _bytes) Then
             _kinds.Add(ViewerKind.Text) : _kinds.Add(ViewerKind.Hex)
         Else

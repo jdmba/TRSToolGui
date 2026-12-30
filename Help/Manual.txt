@@ -8,7 +8,7 @@ that version can't do. It runs on Windows, from version 1.3 on Linux, and from v
 Mac. This manual describes the Windows program; the sections ON LINUX and ON THE MAC at the end
 list what differs there.
 
-TRSToolGui 1.19 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
+TRSToolGui 1.21 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
 refused at startup with a message saying so. With trs80-tool 5.2.0 or later, Montezuma Micro CP/M
 disks (and the other CP/M layouts trs80-tool knows) can be changed too: Add, Delete, Rename and
 the two CP/M attributes work on them, and File > New makes them. CP/M keeps no file dates, so
@@ -32,7 +32,11 @@ floppy images open, all read only; Percom MicroDOS disks for the Model I can be 
 MicroDOS name is one word of up to ten characters, with no extension); and Disk properties has
 a Boot sectors line saying what the Model I's ROM and the Model III's ROM each find on
 cylinder 0. With trs80-tool 5.14.0 or later, Tools > Line ends of a text file is available and
-Tools > Convert file(s) writes .txt files.
+Tools > Convert file(s) writes .txt files. With trs80-tool 5.15.0 or later, cassette programs
+come with their tape names and checksums, and files on DOSPLUS 3 and NEWDOS/80 hard disk
+partitions can be changed. With trs80-tool 5.16.0 or later, the line check of a BASIC tape
+program and the place of each unreadable bit of a WAV come from trs80-tool, files on MultiDOS
+hard disk partitions can be changed, and many more cassette recordings read.
 
 TRSToolGui is by Ira Goldklang and Claude AI. It is free software under the MIT License
 (Help > License).
@@ -67,13 +71,40 @@ MAIN WINDOW
                 trs80-tool 5.15.0 how far into the recording it starts, as minutes:seconds),
                 the Kind column its tape name, SYSTEM "(NAME)" or the one letter of a BASIC
                 program, and a note when a SYSTEM program's blocks fail their checksum or,
-                with trs80-tool 5.15.0, when a WAV had bits that couldn't be read. View,
+                with trs80-tool 5.15.0, when a WAV had bits that couldn't be read. The
+                Attributes column opens with how the tape's own check came out, for every
+                program: "Good: checksum right in all N blocks" or "BAD: checksum wrong in
+                N of M blocks" for a SYSTEM program. A BASIC tape carries no checksum, so
+                its lines are followed instead (each holds the address of the next):
+                "Good: all N lines link up", or BAD and how many did, or Doubtful when the
+                lines link but a bit could not be read. On a WAV it adds "all bits read"
+                or how many could not be. With trs80-tool 5.16.0 or later, bits lost
+                in the leader, before the program's first byte, are said apart and
+                don't count against the program. A SYSTEM program opens in
+                the viewer as a disassembly, like a /CMD file. When a
+                WAV holds more than one copy of a program, the copies are compared: a
+                copy that matches an earlier one says "same as copy 1"; where they
+                differ, the reading two copies agree on (or the only one read without a
+                fault) is marked "the good copy" and the others "misread". View,
                 Extract, Copy, Convert, Hexdump and Disassemble work on the programs.
                 File > Save image as    opens Convert with the tape as its input: a .cas or
                                         .wav at 250, 500 or 1500 baud.
-                Disk > Boot             runs the one program of a .cas, or puts the tape in
+                The Disk menu is named Tape while a cassette is open, and shows only
+                these three:
+                Tape > Boot             runs the one program of a .cas, or puts the tape in
                                         the emulator's player for CLOAD or SYSTEM.
-                Disk > Copy programs to a disk image    the selected programs, or all.
+                Tape > Copy programs to a disk image    the selected programs, or all.
+                Tape > Waveform         a WAV only: the recording drawn as a trace. Each
+                                        program trs80-tool found is in its own colour with
+                                        its name above it (copies of one program share a
+                                        colour); tape outside any program is grey. Seen
+                                        whole, a program is a solid block: double-click it,
+                                        then zoom in with the wheel to see the pulses.
+                                        Dragging moves, a click names the program.
+                                        With trs80-tool 5.16.0 or later a red mark stands
+                                        at each bit that could not be read, and a click
+                                        on the program gives the time of the first few
+                                        and the byte of the program each falls in.
   Toolbar       New, Open, Disk properties | Copy, Paste | Add, Extract, View | Sectors | About.
   Status bar    The DOS, the number of files, the free space and whether the image is
                 write-protected, read-only (and why), damaged or shows signs of copy protection;
