@@ -233,6 +233,8 @@ Public Class FilePropertiesForm
             If _file.CpmAttributes.Length > 0 Then attrs &= "  " & _file.CpmAttributes
             ' A program on a cassette has no attributes; as in the file list, the row shows its speed, and on a WAV its track and copy.
             If _file.CassetteText.Length > 0 Then attrs = _file.CassetteText
+            ' Nor has an MMSFORTH block; the row shows its first line, which says what the block is.
+            If _file.BlockTitle.Length > 0 Then attrs = _file.BlockTitle
             ' CP/M 3's date stamps, on a disk that keeps them.
             Dim stamped As Boolean = _file.CpmCreated.Length > 0 OrElse _file.CpmUpdated.Length > 0 OrElse _file.CpmAccessed.Length > 0
             If _file.CpmCreated.Length > 0 Then AddStatic(y, UiText.T("dlg.fileprops.cpmcreated"), _file.CpmCreated.Replace("T"c, " "c)) : y += 24

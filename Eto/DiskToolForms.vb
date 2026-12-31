@@ -227,35 +227,55 @@ End Class
 Public Class BootForm
     Inherits OkCancelDialog
 
-    Private ReadOnly _rbM1, _rbM3, _rbM4 As RadioButton
+    Private ReadOnly _rbAuto, _rbM1, _rbM3, _rbM4 As RadioButton
+    Private ReadOnly _cmbPartition As New DropDown With {.Width = 380}
+    Private ReadOnly _partitionNumbers As New List(Of Integer)
     Private ReadOnly _chkWritable As New CheckBox With {.Text = UiText.T("dlg.boot.writable")}
     Private ReadOnly _lstMount As New ListBox With {.Size = New Size(460, 100)}
     Private ReadOnly _txtPrinter As New TextBox With {.Width = 380}
 
     Public Sub New(disk As DiskImage)
         MyBase.New(UiText.T("dlg.boot.title", Path.GetFileName(disk.Path)))
-        _rbM1 = New RadioButton With {.Text = UiText.T("word.model1")}
-        _rbM3 = New RadioButton(_rbM1) With {.Text = UiText.T("word.model3")}
-        _rbM4 = New RadioButton(_rbM1) With {.Text = UiText.T("word.model4")}
-        Select Case GuessModel(disk.DosName)
-            Case 1 : _rbM1.Checked = True
-            Case 4 : _rbM4.Checked = True
-            Case Else : _rbM3.Checked = True
-        End Select
+        ' A trs80-tool that picks the model from the disk gets "Automatic" first, and it is the choice to start with.
+        Dim autoModel As Boolean = Program.Tool.RunPicksModel
+        _rbAuto = New RadioButton With {.Text = UiText.T("dlg.boot.auto")}
+        _rbM1 = New RadioButton(_rbAuto) With {.Text = UiText.T("word.model1")}
+        _rbM3 = New RadioButton(_rbAuto) With {.Text = UiText.T("word.model3")}
+        _rbM4 = New RadioButton(_rbAuto) With {.Text = UiText.T("word.model4")}
+        If autoModel Then
+            _rbAuto.Checked = True
+        Else
+            Select Case GuessModel(disk.DosName)
+                Case 1 : _rbM1.Checked = True
+                Case 4 : _rbM4.Checked = True
+                Case Else : _rbM3.Checked = True
+            End Select
+        End If
+        Dim modelRow As Control = If(autoModel, Ui.Across(_rbAuto, _rbM1, _rbM3, _rbM4), Ui.Across(_rbM1, _rbM3, _rbM4))
         Dim mountButtons As TableLayout = Ui.Down(Nothing, Ui.Btn(UiText.T("btn.addellipsis"), AddressOf AddMount), Ui.Btn(UiText.T("btn.remove"), Sub()
                                                                                                                    If _lstMount.SelectedIndex >= 0 Then _lstMount.Items.RemoveAt(_lstMount.SelectedIndex)
                                                                                                                End Sub))
-        Finish(Ui.Down(Nothing,
-                       Ui.Wrapped(UiText.T("dlg.boot.intro.unix"), 560),
-                       Ui.Group(UiText.T("dlg.boot.model"), Ui.Across(_rbM1, _rbM3, _rbM4)),
-                       _chkWritable,
-                       Ui.Lbl(UiText.T("dlg.boot.mount")),
-                       Ui.Across(_lstMount, mountButtons),
-                       Ui.Lbl(UiText.T("dlg.boot.printer")),
-                       Ui.Across(_txtPrinter, Ui.Btn(UiText.T("btn.browse"), Sub()
+        Dim rows As New List(Of Control)
+        rows.Add(Ui.Wrapped(UiText.T("dlg.boot.intro.unix"), 560))
+        rows.Add(Ui.Group(UiText.T("dlg.boot.model"), modelRow))
+        ' A hard disk boots from one of its partitions; partition 1 is what trs80-tool boots when nothing is said.
+        If disk.IsHardDisk Then
+            For Each part In disk.Partitions
+                _cmbPartition.Items.Add(part.Display)
+                _partitionNumbers.Add(part.Number)
+            Next
+            If _cmbPartition.Items.Count > 0 Then _cmbPartition.SelectedIndex = 0
+            rows.Add(Ui.Across(New Label With {.Text = UiText.T("dlg.boot.partition"), .VerticalAlignment = VerticalAlignment.Center}, _cmbPartition))
+        End If
+        rows.Add(_chkWritable)
+        rows.Add(Ui.Lbl(UiText.T("dlg.boot.mount")))
+        rows.Add(Ui.Across(_lstMount, mountButtons))
+        rows.Add(Ui.Lbl(UiText.T("dlg.boot.printer")))
+        rows.Add(Ui.Across(_txtPrinter, Ui.Btn(UiText.T("btn.browse"), Sub()
                                                                       Dim chosen As String = Ui.PickSave(Me, UiText.T("dlg.boot.pickprinter"), UiText.T("filter.textfile"), Nothing, "txt")
                                                                       If chosen IsNot Nothing Then _txtPrinter.Text = chosen
-                                                                  End Sub))), UiText.T("btn.boot"))
+                                                                  End Sub)))
+        Finish(Ui.Down(Nothing, rows.ToArray()), UiText.T("btn.boot"))
     End Sub
 
     Public Shared Function GuessModel(dosName As String) As Integer
@@ -279,18 +299,14 @@ Public Class BootForm
     End Sub
 
     Public Function RunWords(imagePath As String) As List(Of String)
-        Dim w As New List(Of String) From {"run", imagePath, "--model", If(_rbM1.Checked, "1", If(_rbM4.Checked, "4", "3"))}
-        If Ui.IsOn(_chkWritable) Then w.Add("--writable")
-        If _txtPrinter.Text.Trim().Length > 0 Then
-            w.Add("--printer") : w.Add(_txtPrinter.Text.Trim())
-        End If
-        If _lstMount.Items.Count > 0 Then
-            w.Add("--mount")
-            For Each o In _lstMount.Items
-                w.Add(o.Text)
-            Next
-        End If
-        Return w
+        Dim model As Integer = If(_rbM1.Checked, 1, If(_rbM3.Checked, 3, If(_rbM4.Checked, 4, 0)))
+        Dim partition As String = Nothing
+        If _cmbPartition.SelectedIndex >= 0 AndAlso _cmbPartition.SelectedIndex < _partitionNumbers.Count Then partition = _partitionNumbers(_cmbPartition.SelectedIndex).ToString(CultureInfo.InvariantCulture)
+        Dim mounts As New List(Of String)
+        For Each o In _lstMount.Items
+            mounts.Add(o.Text)
+        Next
+        Return Trs80Tool.BootWords(imagePath, model, partition, Ui.IsOn(_chkWritable), _txtPrinter.Text, mounts)
     End Function
 End Class
 

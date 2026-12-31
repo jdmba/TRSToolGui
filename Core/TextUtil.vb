@@ -200,6 +200,24 @@ Public Module TextUtil
         Return ExpandTabs(sb.ToString())
     End Function
 
+    ''' <summary>
+    ''' An MMSFORTH block of source as it is read on the screen: lines of 64 characters, which the disk keeps
+    ''' with no line ends, each without its trailing blanks.
+    ''' </summary>
+    Public Function ForthBlockText(data As Byte()) As String
+        If data Is Nothing Then Return ""
+        Dim sb As New StringBuilder(data.Length + 32)
+        For start As Integer = 0 To data.Length - 1 Step 64
+            Dim line As New StringBuilder(64)
+            For i As Integer = start To Math.Min(start + 64, data.Length) - 1
+                Dim b As Byte = data(i)
+                line.Append(If(b < 32 OrElse b = 127, "."c, ChrW(b)))
+            Next
+            sb.Append(line.ToString().TrimEnd(" "c)).Append(vbCrLf)
+        Next
+        Return sb.ToString()
+    End Function
+
     ''' <summary>Simple hex dump (fallback when the engine's annotated dump isn't available).</summary>
     Public Function HexDump(data As Byte()) As String
         If data Is Nothing Then Return ""

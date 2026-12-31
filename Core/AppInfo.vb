@@ -14,11 +14,11 @@ Public Module AppInfo
 
     Public Const AppName As String = "TRSToolGui"
     ''' <summary>Build stamp, date-based (v26MMDD); it moves with every code change.</summary>
-    Public Const AppVersion As String = "v261229"
+    Public Const AppVersion As String = "v261230"
     ''' <summary>The release number shown in Help > About.</summary>
-    Public Const ReleaseVersion As String = "v1.21"
+    Public Const ReleaseVersion As String = "v1.22"
     ''' <summary>The date of that release, with a matching entry in Help\Changelog.txt.</summary>
-    Public Const ReleaseDate As String = "December 29, 2026"
+    Public Const ReleaseDate As String = "December 30, 2026"
     Public Const AppAuthors As String = "Ira Goldklang and Claude AI"
     Public Const DownloadUrl As String = "https://github.com/jdmba/TRSToolGui"
     Public Const ToolUrl As String = "https://www.my-trs-80.com/tool/"

@@ -4,7 +4,7 @@
 '  SPDX-License-Identifier: MIT   (full text: Help\License.txt)
 '
 '  HardDiskForms.vb — dialogs for trs80-tool's hard disk commands:
-'    CreateHardDiskForm  File → New hard disk image  ("disk NEW.hdv create ...")
+'    CreateHardDiskForm  File → New hard disk image  ("disk NEW.hdv create ...", with --system for one that boots)
 '    PartitionAddForm    View → Partition → Add a partition ("disk IMG partition --add DOS ...")
 '  Both only collect the option words; trs80-tool does the work and checks
 '  the numbers, and its own error text is shown when it refuses.
@@ -16,7 +16,10 @@ Imports System.Drawing
 Imports System.Globalization
 Imports System.Windows.Forms
 
-''' <summary>Options for a new HDV hard disk image: shape, and optionally a DOS with equal partitions.</summary>
+''' <summary>
+''' Options for a new HDV hard disk image: shape, and optionally a DOS with equal partitions. With a trs80-tool
+''' that makes hard disks that boot (canBoot), the DOS and its hard disk driver can go on the first partition.
+''' </summary>
 Public Class CreateHardDiskForm
     Inherits Form
 
@@ -31,8 +34,12 @@ Public Class CreateHardDiskForm
     Private ReadOnly _txtName As New TextBox() With {.Width = 90, .MaxLength = 8, .CharacterCasing = CharacterCasing.Upper}
     Private ReadOnly _lblModel As New Label() With {.Text = UiText.T("dlg.newhd.model"), .AutoSize = True}
     Private ReadOnly _lblName As New Label() With {.Text = UiText.T("dlg.newhd.name"), .AutoSize = True}
+    Private ReadOnly _chkBoot As New CheckBox() With {.Text = UiText.T("dlg.newhd.boot"), .AutoSize = True}
+    Private ReadOnly _chkMinimal As New CheckBox() With {.Text = UiText.T("dlg.newfloppy.minimal"), .AutoSize = True}
+    Private ReadOnly _canBoot As Boolean
 
-    Public Sub New()
+    Public Sub New(Optional canBoot As Boolean = False)
+        _canBoot = canBoot
         Icon = Program.WindowIcon
         Text = UiText.T("dlg.newhd.title")
         FormBorderStyle = FormBorderStyle.FixedDialog
@@ -71,6 +78,16 @@ Public Class CreateHardDiskForm
 
         Dim btnOk As New Button() With {.Text = UiText.T("btn.create"), .DialogResult = DialogResult.OK, .Bounds = New Rectangle(380, 292, 80, 26)}
         Dim btnCancel As New Button() With {.Text = UiText.T("btn.cancel"), .DialogResult = DialogResult.Cancel, .Bounds = New Rectangle(470, 292, 80, 26)}
+        ' Two more rows when trs80-tool can make the disk boot ("create --system", and "--minimal" with it).
+        If _canBoot Then
+            _chkBoot.Location = New Point(34, 192)
+            _chkMinimal.Location = New Point(54, 216)
+            _chkBoot.Checked = True
+            g2.Controls.Add(_chkBoot) : g2.Controls.Add(_chkMinimal)
+            g2.Height += 54
+            ClientSize = New Size(ClientSize.Width, ClientSize.Height + 54)
+            btnOk.Top += 54 : btnCancel.Top += 54
+        End If
         Controls.AddRange(New Control() {g1, g2, btnOk, btnCancel})
 
         ' Make room for the language in force (UiFit.vb); in English nothing here moves.
@@ -94,8 +111,16 @@ Public Class CreateHardDiskForm
         AddHandler _rbLdos.CheckedChanged, Sub() UpdateEnabled()
         AddHandler _rbLsdos.CheckedChanged, Sub() UpdateEnabled()
         AddHandler _chkPartitions.CheckedChanged, Sub() UpdateEnabled()
+        AddHandler _chkBoot.CheckedChanged, Sub() UpdateEnabled()
         UpdateEnabled()
     End Sub
+
+    ''' <summary>True when the disk is to boot: "create --system".</summary>
+    Private ReadOnly Property Bootable As Boolean
+        Get
+            Return _canBoot AndAlso Not _rbBlank.Checked AndAlso _chkBoot.Checked
+        End Get
+    End Property
 
     Private Sub UpdateEnabled()
         Dim withDos As Boolean = Not _rbBlank.Checked
@@ -105,6 +130,12 @@ Public Class CreateHardDiskForm
         _lblModel.Enabled = _rbLdos.Checked
         _txtName.Enabled = withDos
         _lblName.Enabled = withDos
+        _chkBoot.Enabled = withDos
+        _chkMinimal.Enabled = Bootable
+        ' A disk that boots has six partitions at most: the DOS has eight drives and the floppies need some.
+        Dim most As Decimal = If(Bootable, 6D, 26D)
+        If _numPartitions.Value > most Then _numPartitions.Value = most
+        _numPartitions.Maximum = most
     End Sub
 
     ''' <summary>The DOS for "create" ("ldos-5.3" or "lsdos-6.3"), or Nothing for a blank disk.</summary>
@@ -115,7 +146,7 @@ Public Class CreateHardDiskForm
         End Get
     End Property
 
-    ''' <summary>The option words for "create": --cylinders N --heads N [--partitions N] [--model 1|3] [--name X].</summary>
+    ''' <summary>The option words for "create": --cylinders N --heads N [--partitions N] [--model 1|3] [--name X] [--system [--minimal]].</summary>
     Public Function OptionWords() As List(Of String)
         Dim w As New List(Of String) From {
             "--cylinders", CInt(_numCyl.Value).ToString(CultureInfo.InvariantCulture),
@@ -130,6 +161,10 @@ Public Class CreateHardDiskForm
             Dim name As String = _txtName.Text.Trim()
             If name.Length > 0 Then
                 w.Add("--name") : w.Add(name)
+            End If
+            If Bootable Then
+                w.Add("--system")
+                If _chkMinimal.Checked Then w.Add("--minimal")
             End If
         End If
         Return w

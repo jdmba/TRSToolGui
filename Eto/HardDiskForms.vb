@@ -28,9 +28,14 @@ Public Class CreateHardDiskForm
     Private ReadOnly _txtName As New TextBox With {.Width = 110, .MaxLength = 8}
     Private ReadOnly _lblModel As New Label With {.Text = UiText.T("dlg.newhd.model"), .VerticalAlignment = VerticalAlignment.Center}
     Private ReadOnly _lblName As New Label With {.Text = UiText.T("dlg.newhd.name"), .VerticalAlignment = VerticalAlignment.Center}
+    Private ReadOnly _chkBoot As New CheckBox With {.Text = UiText.T("dlg.newhd.boot")}
+    Private ReadOnly _chkMinimal As New CheckBox With {.Text = UiText.T("dlg.newfloppy.minimal")}
+    Private ReadOnly _canBoot As Boolean
 
-    Public Sub New()
+    ''' <summary>canBoot: trs80-tool makes hard disks that boot ("create --system"), so the two rows for it are shown.</summary>
+    Public Sub New(Optional canBoot As Boolean = False)
         MyBase.New(UiText.T("dlg.newhd.title"))
+        _canBoot = canBoot
         _rbLsdos = New RadioButton With {.Text = UiText.T("dlg.newhd.lsdos"), .Checked = True}
         _rbLdos = New RadioButton(_rbLsdos) With {.Text = UiText.T("dlg.newhd.ldos")}
         _rbBlank = New RadioButton(_rbLsdos) With {.Text = UiText.T("dlg.newhd.blank")}
@@ -44,14 +49,27 @@ Public Class CreateHardDiskForm
             _chkPartitions, Ui.Across(_numPartitions, Ui.Lbl(UiText.T("dlg.newhd.partshint"), True)),
             _lblModel, Ui.Across(_cmbModel),
             _lblName, Ui.Across(_txtName, Ui.Lbl(UiText.T("dlg.newhd.namehint"), True)))
-        Dim g2 As GroupBox = Ui.Group(UiText.T("dlg.newhd.contents"), Ui.Down(Nothing, _rbLsdos, _rbLdos, _rbBlank, New Panel With {.Padding = New Padding(20, 4, 0, 0), .Content = inner}))
+        Dim contents As New List(Of Control) From {_rbLsdos, _rbLdos, _rbBlank, New Panel With {.Padding = New Padding(20, 4, 0, 0), .Content = inner}}
+        If _canBoot Then
+            _chkBoot.Checked = True
+            contents.Add(New Panel With {.Padding = New Padding(20, 4, 0, 0), .Content = Ui.Down(Nothing, _chkBoot, New Panel With {.Padding = New Padding(20, 0, 0, 0), .Content = _chkMinimal})})
+        End If
+        Dim g2 As GroupBox = Ui.Group(UiText.T("dlg.newhd.contents"), Ui.Down(Nothing, contents.ToArray()))
         Finish(Ui.Down(Nothing, g1, g2), UiText.T("btn.create"))
+        AddHandler _chkBoot.CheckedChanged, Sub() UpdateEnabled()
         AddHandler _rbBlank.CheckedChanged, Sub() UpdateEnabled()
         AddHandler _rbLdos.CheckedChanged, Sub() UpdateEnabled()
         AddHandler _rbLsdos.CheckedChanged, Sub() UpdateEnabled()
         AddHandler _chkPartitions.CheckedChanged, Sub() UpdateEnabled()
         UpdateEnabled()
     End Sub
+
+    ''' <summary>True when the disk is to boot: "create --system".</summary>
+    Private ReadOnly Property Bootable As Boolean
+        Get
+            Return _canBoot AndAlso Not _rbBlank.Checked AndAlso Ui.IsOn(_chkBoot)
+        End Get
+    End Property
 
     Private Sub UpdateEnabled()
         Dim withDos As Boolean = Not _rbBlank.Checked
@@ -61,6 +79,12 @@ Public Class CreateHardDiskForm
         _lblModel.Enabled = _rbLdos.Checked
         _txtName.Enabled = withDos
         _lblName.Enabled = withDos
+        _chkBoot.Enabled = withDos
+        _chkMinimal.Enabled = Bootable
+        ' A disk that boots has six partitions at most: the DOS has eight drives and the floppies need some.
+        Dim most As Double = If(Bootable, 6.0, 26.0)
+        If _numPartitions.Value > most Then _numPartitions.Value = most
+        _numPartitions.MaxValue = most
     End Sub
 
     ''' <summary>The DOS word for "create", or Nothing for a blank image.</summary>
@@ -85,6 +109,10 @@ Public Class CreateHardDiskForm
             Dim name As String = _txtName.Text.Trim().ToUpperInvariant()
             If name.Length > 0 Then
                 w.Add("--name") : w.Add(name)
+            End If
+            If Bootable Then
+                w.Add("--system")
+                If Ui.IsOn(_chkMinimal) Then w.Add("--minimal")
             End If
         End If
         Return w

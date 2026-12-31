@@ -8,7 +8,7 @@ that version can't do. It runs on Windows, from version 1.3 on Linux, and from v
 Mac. This manual describes the Windows program; the sections ON LINUX and ON THE MAC at the end
 list what differs there.
 
-TRSToolGui 1.21 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
+TRSToolGui 1.22 needs trs80-tool 5.1.0 or later (https://www.my-trs-80.com/tool/). An older one is
 refused at startup with a message saying so. With trs80-tool 5.2.0 or later, Montezuma Micro CP/M
 disks (and the other CP/M layouts trs80-tool knows) can be changed too: Add, Delete, Rename and
 the two CP/M attributes work on them, and File > New makes them. CP/M keeps no file dates, so
@@ -36,7 +36,15 @@ Tools > Convert file(s) writes .txt files. With trs80-tool 5.15.0 or later, cass
 come with their tape names and checksums, and files on DOSPLUS 3 and NEWDOS/80 hard disk
 partitions can be changed. With trs80-tool 5.16.0 or later, the line check of a BASIC tape
 program and the place of each unreadable bit of a WAV come from trs80-tool, files on MultiDOS
-hard disk partitions can be changed, and many more cassette recordings read.
+hard disk partitions can be changed, and many more cassette recordings read. With trs80-tool
+6.0.0 or later, File > New hard disk image can make an LDOS 5.3 or LS-DOS 6.3 hard disk that
+boots, Boot in the emulator works on hard disk images, and trs80-tool picks the TRS-80 model
+from the disk. With trs80-tool 6.1.0 or later, MMSFORTH disks and the Model III's PFS:File and
+PFS:Report disks open, read only; more CP/M disks open and can be changed (LNW Research, Osborne
+1, TeleVideo 802, Zenith H89 in double density, and Montezuma Micro's with 1024-byte sectors);
+and plain text files are named as text. An MMSFORTH disk has numbered blocks in place of files,
+so each block in use is listed as one, with its first line in the Attributes column. A PFS disk
+has to be write-protected to start; Boot in the emulator does that unless you let it write.
 
 TRSToolGui is by Ira Goldklang and Claude AI. It is free software under the MIT License
 (Help > License).
@@ -144,9 +152,17 @@ FILE
         partitions
       LDOS boot sector     Model III or Model I (LDOS 5.3 only).
       Disk name            Only when there is one partition; otherwise HARDA, HARDB, ...
+      Make it bootable     With trs80-tool 6.0.0 or later: the DOS and its hard disk driver go
+                           on the first partition (--system), so that Boot in the emulator
+                           starts the disk with no floppy. Six partitions at most.
+        only the DOS's     Leaves the utilities and BASIC off the first partition (--minimal).
+        own files
       An HDV file has no partition table, so trs80-tool prints the settings that the DOS's
-      hard disk driver must be given to find the partitions. They are shown in a window you can
-      copy or save.
+      hard disk driver must be given to find the partitions; for a disk made to boot it says
+      which drives are partitions and which are floppies. Either is shown in a window you can
+      copy or save. When partitions of a disk made to boot are added or deleted later,
+      trs80-tool brings the disk's CONFIG/SYS into step, unless the DOS has saved its own
+      since.
 
   Open...  (Ctrl+O)
       Opens a disk or tape image: JV1, JV3, DMK, DSK, HDV (with partitions), SCP, HFE, IMD,
@@ -229,7 +245,8 @@ EDIT
       Mark damaged files   Adds [DAMAGED] to the Windows name (--mark-damaged).
       CP/M                 Keep whole 128-byte records instead of ending text at Ctrl-Z
                            (--cpm-records).
-      UCSD Pascal          Keep text files exactly as on the disk (--ucsd-pascal-raw).
+      UCSD Pascal and      Keep text files exactly as on the disk (--ucsd-pascal-raw). An
+      MMSFORTH             MMSFORTH block is otherwise written as its lines of text.
 
   Unkill (restore deleted files)
       With View > Show deleted files: puts the selected deleted files back, as the DOS's own
@@ -486,10 +503,15 @@ DISK
                            are never dropped.
 
   Boot in the emulator...
-      Starts trs80-tool's emulator with the open image in drive 0.
-      TRS-80 model         Model I, Model III or Model 4 (--model).
+      Starts trs80-tool's emulator with the open image in drive 0. With trs80-tool 6.0.0 or
+      later the open image can be a hard disk: one whose partition has LDOS 5.3 or LS-DOS 6.3
+      and a CONFIG/SYS with the hard disk driver boots with no floppy.
+      TRS-80 model         Automatic (trs80-tool 6.0.0 or later picks the model the disk is
+                           for), Model I, Model III or Model 4 (--model).
+      Boot from partition  For a hard disk: the partition to boot (--partition). The first
+                           one unless you choose another.
       Writable             Let the emulated DOS write to the image (--writable). Otherwise every
-                           floppy is write-protected.
+                           disk is write-protected.
       Also mount           More images for the next drives (--mount). Add... / Remove.
       Printer output file  Where printer output goes (--printer, optional).
 

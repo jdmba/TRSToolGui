@@ -150,6 +150,7 @@ Public Module DosIdentifier
     }
 
     Private ReadOnly MfmPrefixes As Prefix() = {
+        New Prefix("C3 B4 43 00 44 00 02", "MMSFORTH", "Model III", "system", "MMSFORTH V2.0 system disk — not a DOS"),
         New Prefix("FE ?? 3E D0 D3 F0 21 02 00 22 EA 43", "TRSDOS 1.x", "Model III", "system", "TRSDOS 1.2-1.5 boot — FORMAT writes it too"),
         New Prefix("FE ?? 3A D0 00 D3 F0 21 02 00", "TRSDOS 1.x", "Model III", "system", "TRSDOS 1.1 boot"),
         New Prefix("FE ?? AF 32 EB 43", "RapidDOS III", "Model III", "system", "RapidDOS 1.3 Model III system boot"),
@@ -264,7 +265,7 @@ Public Module DosIdentifier
         End If
         ' MMSFORTH data disk: 208 × E5 then " MMSFORTH (c)"
         If hit Is Nothing AndAlso Ascii(b, &HD0, 12).Contains("MMSFORTH") Then
-            hit = New Prefix("", "MMSFORTH", "Model I", "stub", "MMSFORTH data-disk fill: 208 × E5 + "" MMSFORTH (c) 198x Miller Microcomputer Services"" — no loader, no directory")
+            hit = New Prefix("", "MMSFORTH", If(boot.Mfm, "Model III", "Model I"), "stub", "MMSFORTH data-disk fill: 208 × E5 + "" MMSFORTH (c) 198x Miller Microcomputer Services"" — no loader, no directory")
         End If
         If hit IsNot Nothing Then
             r.Family = hit.Family

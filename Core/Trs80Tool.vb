@@ -206,7 +206,7 @@ Public Class Trs80Tool
     ''' CP/M text at the Ctrl-Z (#249), and programs of a multi-program CAS coming out 256 bytes too long (#246).
     ''' </summary>
     Public Shared ReadOnly RecommendedVersion As New Version(5, 15, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(5, 16, 1)
+    Public Shared ReadOnly MaxTestedVersion As New Version(6, 1, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -255,6 +255,67 @@ Public Class Trs80Tool
             Return Capabilities IsNot Nothing AndAlso Capabilities.Version IsNot Nothing AndAlso Capabilities.Version >= New Version(5, 16, 0)
         End Get
     End Property
+
+    ''' <summary>
+    ''' True when "run" boots an HDV hard disk image and takes "--partition" for the partition to boot from
+    ''' (trs80-tool 6.0.0 or later). The option is in "help --json", so the probe decides. False before the
+    ''' probe has run.
+    ''' </summary>
+    Public ReadOnly Property CanBootHardDisks As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.HasTopLevelOption("run", "--partition")
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' True when "disk NEW.hdv create DOS --system" puts the DOS and its hard disk driver on the first
+    ''' partition, so the image boots, and when "partition --add" and "--delete" keep that disk's CONFIG/SYS
+    ''' in step (trs80-tool 6.0.0 or later). "--system" was already an option of "create" for floppies, so
+    ''' the version decides. False before the probe has run.
+    ''' </summary>
+    Public ReadOnly Property MakesBootableHardDisks As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.Version IsNot Nothing AndAlso Capabilities.Version >= New Version(6, 0, 0)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' True when "run" without "--model" picks the TRS-80 model the booted disk is for (trs80-tool 6.0.0 or
+    ''' later; before that it always took a Model III). The option list is the same before and after, so the
+    ''' version decides. False before the probe has run.
+    ''' </summary>
+    Public ReadOnly Property RunPicksModel As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.Version IsNot Nothing AndAlso Capabilities.Version >= New Version(6, 0, 0)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' The words after the program name for "run IMAGE": [--model N] [--partition P] [--writable] [--printer F]
+    ''' [--mount A B ...]. model 0 leaves "--model" out, so trs80-tool picks the model from the disk (see
+    ''' RunPicksModel). partition is a partition number for a hard disk, or Nothing; partition 1 is the default
+    ''' and is left out. "--mount" comes last because it takes every word after it.
+    ''' </summary>
+    Public Shared Function BootWords(imagePath As String, model As Integer, partition As String, writable As Boolean, printerPath As String, mounts As IEnumerable(Of String)) As List(Of String)
+        Dim w As New List(Of String) From {"run", imagePath}
+        If model = 1 OrElse model = 3 OrElse model = 4 Then
+            w.Add("--model") : w.Add(model.ToString(CultureInfo.InvariantCulture))
+        End If
+        If Not String.IsNullOrEmpty(partition) AndAlso partition <> "1" Then
+            w.Add("--partition") : w.Add(partition)
+        End If
+        If writable Then w.Add("--writable")
+        If Not String.IsNullOrWhiteSpace(printerPath) Then
+            w.Add("--printer") : w.Add(printerPath.Trim())
+        End If
+        Dim extra As New List(Of String)
+        If mounts IsNot Nothing Then extra.AddRange(mounts)
+        If extra.Count > 0 Then
+            w.Add("--mount")
+            w.AddRange(extra)
+        End If
+        Return w
+    End Function
 
     ''' <summary>True when the probed trs80-tool has "disk place" (5.11.0 or later; False before the probe has run).</summary>
     Public ReadOnly Property CanPlace As Boolean
@@ -1127,6 +1188,16 @@ Public Class Trs80Tool
         Public Property Hidden As Boolean
     End Class
 
+    ''' <summary>A block of an MMSFORTH floppy, which trs80-tool 6.1.0 lists as a file: the disk has numbered blocks and no directory.</summary>
+    Public Class MmsForthFileJson
+        Public Property OsFile As Boolean
+        Public Property Hidden As Boolean
+        ''' <summary>The block's number.</summary>
+        Public Property Block As Integer
+        ''' <summary>The first line of a block of source text, which says what it is; "" for a block that isn't text.</summary>
+        Public Property Title As String
+    End Class
+
     ''' <summary>A file of a Xenix file system (trs80-tool 5.13.0): its permission bits, owner and links.</summary>
     Public Class XenixFileJson
         Public Property OsFile As Boolean
@@ -1158,6 +1229,8 @@ Public Class Trs80Tool
         Public Property Cpm As CpmFileJson
         Public Property MicroDos As GenericContainerJson
         Public Property UcsdPascal As GenericContainerJson
+        ''' <summary>The file is a block of an MMSFORTH floppy (trs80-tool 6.1.0).</summary>
+        Public Property MmsForth As MmsForthFileJson
         Public Property ModelIITrsdos As GenericContainerJson
         Public Property TrsdosII As GenericContainerJson
         Public Property XenixTar As GenericContainerJson

@@ -67,6 +67,7 @@ dlg.newhd.partshint=(anders zo weinig mogelijk, met elk hooguit 203 cilinders)
 dlg.newhd.model=LDOS-opstartsector voor:
 dlg.newhd.name=Schijfnaam (alleen bij één partitie):
 dlg.newhd.namehint=(leeg = HARDA, HARDB, ...)
+dlg.newhd.boot=Opstartbaar maken: het DOS en zijn stuurprogramma voor de harde schijf komen op de eerste partitie (--system; hooguit 6 partities)
 
 # --- View > Partition > Add a partition (PartitionAddForm) ----------------
 dlg.partadd.title=Een partitie toevoegen
@@ -377,13 +378,15 @@ dlg.boot.title=Opstarten in de emulator - {0}
 dlg.boot.intro.windows=Start "trs80-tool run" in een nieuw consolevenster met dit image in drive 0. Sluit dat venster (of druk op Ctrl-C) om de emulator te stoppen; kies daarna hier Beeld → Vernieuwen als het DOS het image heeft gewijzigd.
 dlg.boot.intro.unix=Start "trs80-tool run" in een terminalvenster met dit image in drive 0. Sluit dat venster (of druk op Ctrl-C) om de emulator te stoppen; de bestandenlijst hier wordt opnieuw gelezen zodra hij stopt.
 dlg.boot.model=TRS-80-model (--model)
-dlg.boot.writable=Het geëmuleerde DOS naar het image laten schrijven (--writable; anders is elke diskette schrijfbeveiligd)
+dlg.boot.auto=Automatisch (volgens de schijf)
+dlg.boot.partition=Opstarten vanaf partitie (--partition):
+dlg.boot.writable=Het geëmuleerde DOS naar het image laten schrijven (--writable; anders is elke schijf schrijfbeveiligd)
 dlg.boot.mount=Ook in de volgende drives plaatsen (--mount):
 dlg.boot.printer=Uitvoerbestand voor de printer (--printer, optioneel):
 dlg.boot.pickmount=Te plaatsen image
 dlg.boot.pickprinter=Uitvoerbestand voor de printer
 btn.boot=Opstarten
-filter.mountimages=Schijf- en cassette-images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav|Alle bestanden (*.*)|*.*
+filter.mountimages=Schijf- en cassette-images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.cas;*.wav|Alle bestanden (*.*)|*.*
 # --- File > New floppy image, and Disk > Format (CreateFloppyForm) --------
 # Left in the code on purpose: the image format names (JV1, JV3, DMK), the
 # model designations (I, III, 4), the numbers 1, 2, 35, 40 and 80, the default
@@ -555,7 +558,7 @@ dlg.extract.all=Alle getoonde bestanden
 dlg.extract.lower=Bestandsnamen op de computer in kleine letters
 dlg.extract.damaged=Beschadigde bestanden markeren: [DAMAGED] toevoegen aan de naam op de computer (--mark-damaged)
 dlg.extract.cpm=CP/M: hele records van 128 bytes behouden in plaats van tekst bij Ctrl-Z te beëindigen (--cpm-records)
-dlg.extract.ucsd=UCSD Pascal: tekstbestanden behouden zoals ze op de schijf staan (--ucsd-pascal-raw)
+dlg.extract.ucsd=UCSD Pascal en MMSFORTH: tekstbestanden behouden zoals ze op de schijf staan (--ucsd-pascal-raw)
 
 # --- Edit > Preferences (PreferencesForm) ---------------------------------
 # The "..." on the Windows browse button is punctuation and stays in the code.

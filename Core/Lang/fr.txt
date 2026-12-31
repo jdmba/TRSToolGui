@@ -67,6 +67,7 @@ dlg.newhd.partshint=(sinon le moins possible, chacune de 203 cylindres au plus)
 dlg.newhd.model=Secteur d'amorçage LDOS pour :
 dlg.newhd.name=Nom du disque (une seule partition) :
 dlg.newhd.namehint=(vide = HARDA, HARDB, ...)
+dlg.newhd.boot=Rendre le disque amorçable : le DOS et son pilote de disque dur vont sur la première partition (--system ; 6 partitions au plus)
 
 # --- View > Partition > Add a partition (PartitionAddForm) ----------------
 dlg.partadd.title=Ajouter une partition
@@ -377,13 +378,15 @@ dlg.boot.title=Démarrer dans l'émulateur - {0}
 dlg.boot.intro.windows=Lance « trs80-tool run » dans une nouvelle fenêtre de console avec cette image dans le lecteur 0. Fermez cette fenêtre (ou Ctrl-C) pour arrêter l'émulateur ; utilisez ensuite Affichage → Actualiser ici si le DOS a modifié l'image.
 dlg.boot.intro.unix=Lance « trs80-tool run » dans une fenêtre de terminal avec cette image dans le lecteur 0. Fermez cette fenêtre (ou Ctrl-C) pour arrêter l'émulateur ; la liste des fichiers est relue ici quand il se termine.
 dlg.boot.model=Modèle de TRS-80 (--model)
-dlg.boot.writable=Autoriser le DOS émulé à écrire dans l'image (--writable ; sinon chaque disquette est protégée en écriture)
+dlg.boot.auto=Automatique (d'après le disque)
+dlg.boot.partition=Démarrer depuis la partition (--partition) :
+dlg.boot.writable=Autoriser le DOS émulé à écrire dans l'image (--writable ; sinon chaque disque est protégé en écriture)
 dlg.boot.mount=Monter aussi dans les lecteurs suivants (--mount) :
 dlg.boot.printer=Fichier de sortie imprimante (--printer, facultatif) :
 dlg.boot.pickmount=Image à monter
 dlg.boot.pickprinter=Fichier de sortie imprimante
 btn.boot=Démarrer
-filter.mountimages=Images de disque et de cassette (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav|Tous les fichiers (*.*)|*.*
+filter.mountimages=Images de disque et de cassette (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.cas;*.wav|Tous les fichiers (*.*)|*.*
 # --- File > New floppy image, and Disk > Format (CreateFloppyForm) --------
 # Left in the code on purpose: the image format names (JV1, JV3, DMK), the
 # model designations (I, III, 4), the numbers 1, 2, 35, 40 and 80, the default
@@ -555,7 +558,7 @@ dlg.extract.all=Tous les fichiers affichés
 dlg.extract.lower=Noms de fichiers hôtes en minuscules
 dlg.extract.damaged=Signaler les fichiers détériorés : ajouter [DAMAGED] au nom hôte (--mark-damaged)
 dlg.extract.cpm=CP/M : conserver les enregistrements entiers de 128 octets au lieu d'arrêter le texte au Ctrl-Z (--cpm-records)
-dlg.extract.ucsd=UCSD Pascal : conserver les fichiers texte tels qu'ils sont sur le disque (--ucsd-pascal-raw)
+dlg.extract.ucsd=UCSD Pascal et MMSFORTH : conserver les fichiers texte tels qu'ils sont sur le disque (--ucsd-pascal-raw)
 
 # --- Edit > Preferences (PreferencesForm) ---------------------------------
 # The "..." on the Windows browse button is punctuation and stays in the code.

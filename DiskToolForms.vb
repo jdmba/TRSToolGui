@@ -328,18 +328,23 @@ End Class
 ' ---------------------------------------------------------------- Boot in the emulator
 
 ''' <summary>
-''' Options for "trs80-tool run IMAGE": model, writable, extra images to mount in the next drives, printer file.
-''' The emulator runs in its own console window (the GUI just starts it).
+''' Options for "trs80-tool run IMAGE": model, writable, extra images to mount in the next drives, printer file,
+''' and for a hard disk the partition to boot from. The emulator runs in its own console window (the GUI just
+''' starts it). With a trs80-tool that picks the model from the disk, "Automatic" leaves --model out.
 ''' </summary>
 Public Class BootForm
     Inherits Form
 
+    Private ReadOnly _rbAuto As New RadioButton() With {.Text = UiText.T("dlg.boot.auto"), .AutoSize = True}
     Private ReadOnly _rbM1 As New RadioButton() With {.Text = UiText.T("word.model1"), .AutoSize = True}
     Private ReadOnly _rbM3 As New RadioButton() With {.Text = UiText.T("word.model3"), .AutoSize = True}
     Private ReadOnly _rbM4 As New RadioButton() With {.Text = UiText.T("word.model4"), .AutoSize = True}
     Private ReadOnly _chkWritable As New CheckBox() With {.Text = UiText.T("dlg.boot.writable"), .AutoSize = True}
     Private ReadOnly _lstMount As New ListBox()
     Private ReadOnly _txtPrinter As New TextBox() With {.Width = 360}
+    Private ReadOnly _cmbPartition As New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 380}
+    Private ReadOnly _partitionNumbers As New List(Of Integer)
+    Private ReadOnly _autoModel As Boolean
 
     Public Sub New(disk As DiskImage)
         Icon = Program.WindowIcon
@@ -351,14 +356,22 @@ Public Class BootForm
         ClientSize = New Size(560, 360)
         Controls.Add(New Label() With {.Text = UiText.TCrLf("dlg.boot.intro.windows"), .AutoSize = False, .Bounds = New Rectangle(12, 10, 536, 36)})
         Dim grp As New GroupBox() With {.Text = UiText.T("dlg.boot.model"), .Bounds = New Rectangle(12, 50, 536, 50)}
-        _rbM1.Location = New Point(14, 20) : _rbM3.Location = New Point(110, 20) : _rbM4.Location = New Point(210, 20)
-        grp.Controls.AddRange(New Control() {_rbM1, _rbM3, _rbM4})
+        ' A trs80-tool that picks the model from the disk gets "Automatic" first, and it is the choice to start with.
+        _autoModel = Program.Tool.RunPicksModel
+        If _autoModel Then
+            _rbAuto.Location = New Point(14, 20) : _rbM1.Location = New Point(130, 20) : _rbM3.Location = New Point(226, 20) : _rbM4.Location = New Point(326, 20)
+            grp.Controls.AddRange(New Control() {_rbAuto, _rbM1, _rbM3, _rbM4})
+            _rbAuto.Checked = True
+        Else
+            _rbM1.Location = New Point(14, 20) : _rbM3.Location = New Point(110, 20) : _rbM4.Location = New Point(210, 20)
+            grp.Controls.AddRange(New Control() {_rbM1, _rbM3, _rbM4})
+            Select Case GuessModel(disk.DosName)
+                Case 1 : _rbM1.Checked = True
+                Case 4 : _rbM4.Checked = True
+                Case Else : _rbM3.Checked = True
+            End Select
+        End If
         Controls.Add(grp)
-        Select Case GuessModel(disk.DosName)
-            Case 1 : _rbM1.Checked = True
-            Case 4 : _rbM4.Checked = True
-            Case Else : _rbM3.Checked = True
-        End Select
         _chkWritable.Location = New Point(14, 110)
         Controls.Add(_chkWritable)
         Controls.Add(New Label() With {.Text = UiText.T("dlg.boot.mount"), .AutoSize = True, .Location = New Point(12, 140)})
@@ -388,8 +401,27 @@ Public Class BootForm
         Dim btnCancel As New Button() With {.Text = UiText.T("btn.cancel"), .DialogResult = DialogResult.Cancel, .Bounds = New Rectangle(468, 322, 80, 26)}
         Controls.Add(btnOk) : Controls.Add(btnCancel)
 
+        ' A hard disk boots from one of its partitions: a row for the choice goes under the model group, and
+        ' everything below moves down to make room. Partition 1 is what trs80-tool boots when nothing is said.
+        Dim lblPartition As Label = Nothing
+        If disk.IsHardDisk Then
+            For Each c As Control In Controls
+                If c.Top > grp.Bottom Then c.Top += 34
+            Next
+            ClientSize = New Size(ClientSize.Width, ClientSize.Height + 34)
+            lblPartition = New Label() With {.Text = UiText.T("dlg.boot.partition"), .AutoSize = True, .Location = New Point(14, grp.Bottom + 12)}
+            _cmbPartition.Location = New Point(168, grp.Bottom + 8)
+            For Each part In disk.Partitions
+                _cmbPartition.Items.Add(part.Display)
+                _partitionNumbers.Add(part.Number)
+            Next
+            If _cmbPartition.Items.Count > 0 Then _cmbPartition.SelectedIndex = 0
+            Controls.Add(lblPartition) : Controls.Add(_cmbPartition)
+        End If
+
         ' Make room for the language in force (UiFit.vb); in English nothing here moves.
-        UiFit.SpreadRow(12, _rbM1, _rbM3, _rbM4)
+        If lblPartition IsNot Nothing Then UiFit.AfterAll(lblPartition, 8, _cmbPartition)
+        If _autoModel Then UiFit.SpreadRow(12, _rbAuto, _rbM1, _rbM3, _rbM4) Else UiFit.SpreadRow(12, _rbM1, _rbM3, _rbM4)
         UiFit.GrowToFit(grp)
         UiFit.GrowForm(Me)
         grp.Width = Math.Max(grp.Width, ClientSize.Width - 24)
@@ -420,20 +452,16 @@ Public Class BootForm
         End Using
     End Sub
 
-    ''' <summary>The words after "run": IMAGE --model N [--writable] [--printer F] [--mount A B ...] (--mount last: it is variadic).</summary>
+    ''' <summary>The words after the program name: run IMAGE [--model N] [--partition P] [--writable] [--printer F] [--mount A B ...].</summary>
     Public Function RunWords(imagePath As String) As List(Of String)
-        Dim w As New List(Of String) From {"run", imagePath, "--model", If(_rbM1.Checked, "1", If(_rbM4.Checked, "4", "3"))}
-        If _chkWritable.Checked Then w.Add("--writable")
-        If _txtPrinter.Text.Trim().Length > 0 Then
-            w.Add("--printer") : w.Add(_txtPrinter.Text.Trim())
-        End If
-        If _lstMount.Items.Count > 0 Then
-            w.Add("--mount")
-            For Each o In _lstMount.Items
-                w.Add(o.ToString())
-            Next
-        End If
-        Return w
+        Dim model As Integer = If(_rbM1.Checked, 1, If(_rbM3.Checked, 3, If(_rbM4.Checked, 4, 0)))
+        Dim partition As String = Nothing
+        If _cmbPartition.SelectedIndex >= 0 AndAlso _cmbPartition.SelectedIndex < _partitionNumbers.Count Then partition = _partitionNumbers(_cmbPartition.SelectedIndex).ToString(CultureInfo.InvariantCulture)
+        Dim mounts As New List(Of String)
+        For Each o In _lstMount.Items
+            mounts.Add(o.ToString())
+        Next
+        Return Trs80Tool.BootWords(imagePath, model, partition, _chkWritable.Checked, _txtPrinter.Text, mounts)
     End Function
 End Class
 

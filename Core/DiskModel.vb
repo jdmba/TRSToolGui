@@ -158,6 +158,10 @@ Public Class DiskFile
             Return s
         End Get
     End Property
+    ''' <summary>A block of an MMSFORTH disk (trs80-tool 6.1.0). Its text is lines of 64 characters with no line ends.</summary>
+    Public Property IsForthBlock As Boolean
+    ''' <summary>The first line of an MMSFORTH block of source text, which says what the block is; "" otherwise.</summary>
+    Public Property BlockTitle As String = ""
     ''' <summary>True for a file of a TRSDOS-family disk (the properties below apply only then).</summary>
     Public Property IsTrsdosEntry As Boolean
     ''' <summary>"" = no update password, "PASSWORD", or Nothing when it is some other password (or not known).</summary>
@@ -457,6 +461,11 @@ Public Class DiskFile
             f.CpmCreated = If(j.Cpm.Created, "")
             f.CpmAccessed = If(j.Cpm.Accessed, "")
             f.CpmUpdated = If(j.Cpm.Updated, "")
+        ElseIf j.MmsForth IsNot Nothing Then
+            f.Hidden = j.MmsForth.Hidden
+            f.IsSystem = j.MmsForth.OsFile
+            f.IsForthBlock = True
+            f.BlockTitle = If(j.MmsForth.Title, "").Trim()
         Else
             For Each g In New Trs80Tool.GenericContainerJson() {j.MicroDos, j.UcsdPascal, j.ModelIITrsdos, j.TrsdosII, j.XenixTar}
                 If g IsNot Nothing Then

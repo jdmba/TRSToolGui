@@ -700,7 +700,8 @@ Public Class MainForm
         _miNewFolder.Enabled = folders AndAlso writable AndAlso Not ConsoleRunning()
         _miRemoveFolder.Enabled = _miNewFolder.Enabled
         _miPlace.Enabled = floppy AndAlso writable AndAlso Program.Tool.CanPlace
-        _miBoot.Enabled = (floppy OrElse cassette) AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
+        ' trs80-tool 6.0.0 boots hard disks too ("run IMAGE.hdv --partition N").
+        _miBoot.Enabled = (floppy OrElse cassette OrElse (isOpen AndAlso _disk.IsHardDisk AndAlso Program.Tool.CanBootHardDisks)) AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
         _miTapeToDisk.Enabled = cassette AndAlso Not ConsoleRunning() AndAlso Program.Tool.CanImport
         _miWaveform.Enabled = cassette AndAlso _disk.ImageFormat = "WAV"
         ' The Disk menu is the Tape menu while a cassette (.cas, .wav) is open: it takes that name and shows only
@@ -803,7 +804,7 @@ Public Class MainForm
     ''' <summary>File → New hard disk image: "disk NEW.hdv create [DOS] --cylinders N --heads N [--partitions N] ...".</summary>
     Private Async Sub OnFileNewHardDisk()
         If _busy Then Return
-        Dim dlg As New CreateHardDiskForm()
+        Dim dlg As New CreateHardDiskForm(Program.Tool.MakesBootableHardDisks)
         If Not dlg.ShowOk(Me) Then Return
         Dim target As String = Ui.PickSave(Me, UiText.T("caption.savenewhd"), UiText.T("filter.hdv"), Nothing, "hdv")
         If target Is Nothing Then Return
@@ -823,7 +824,8 @@ Public Class MainForm
             Return
         End If
         Await OpenImageAsync(target)
-        ' An HDV file has no partition table: the tool prints what the DOS's hard disk driver must be told.
+        ' An HDV file has no partition table: the tool prints what the DOS's hard disk driver must be told,
+        ' or, for a disk made to boot, where the DOS came from and which drives are which.
         ShowToolText(UiText.T("win.newhd", Path.GetFileName(target)), r.StdOut)
     End Sub
 
@@ -873,6 +875,9 @@ Public Class MainForm
         If failure Is Nothing AndAlso Not r.Succeeded Then failure = r.ErrorText
         If failure IsNot Nothing Then Ui.Fail(Me, failure, UiText.T("caption.deletepartition"))
         Await RefreshAsync()
+        ' On a hard disk that "create --system" made to boot, trs80-tool 6.0.0 brings the disk's CONFIG/SYS into step
+        ' and says which drives are which now: that is worth showing. Otherwise the list itself shows the result.
+        If failure Is Nothing AndAlso r IsNot Nothing AndAlso If(r.StdOut, "").Contains("CONFIG/SYS") Then ShowToolText(UiText.T("caption.deletepartition"), r.StdOut)
     End Sub
 
     ' =================================================================== opening / listing
@@ -959,6 +964,8 @@ Public Class MainForm
         If f.CpmUser.HasValue AndAlso f.CpmUser.Value <> 0 Then attrs &= UiText.T("file.user", f.CpmUser.Value.ToString(CultureInfo.InvariantCulture))
         ' A program on a cassette has no attributes; the column shows its speed, and on a WAV its track and copy.
         If f.CassetteText.Length > 0 Then attrs = f.CassetteText
+        ' Nor has an MMSFORTH block; the column shows its first line, which says what the block is.
+        If f.BlockTitle.Length > 0 Then attrs = f.BlockTitle
         Return attrs
     End Function
 
@@ -1554,7 +1561,8 @@ Public Class MainForm
             StartConsole(CassetteTools.RunWords(machine.Model, _disk.Path, CassetteTools.RunsAsProgram(_disk)), UiText.T("console.emulator"))
             Return
         End If
-        If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse ConsoleRunning() Then Return
+        If _busy OrElse _disk Is Nothing OrElse ConsoleRunning() Then Return
+        If _disk.IsHardDisk AndAlso Not Program.Tool.CanBootHardDisks Then Return
         Dim dlg As New BootForm(_disk)
         If Not dlg.ShowOk(Me) Then Return
         StartConsole(dlg.RunWords(_disk.Path), UiText.T("console.emulator"))

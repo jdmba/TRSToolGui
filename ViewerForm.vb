@@ -268,7 +268,8 @@ Public Class ViewerForm
         ElseIf _disk.IsCassette AndAlso (ct = "systemProgram" OrElse CassetteTools.SystemChecksums(_bytes, 0, 0)) Then
             ' A SYSTEM program on a tape (.3BN): machine code like a /CMD file, and trs80-tool's disasm reads it.
             _kinds.Add(ViewerKind.Disassembly) : _kinds.Add(ViewerKind.Hex) : _kinds.Add(ViewerKind.Text)
-        ElseIf TextUtil.LooksLikeText(_file.Extension, _bytes) Then
+        ElseIf ct = "text" OrElse TextUtil.LooksLikeText(_file.Extension, _bytes) Then
+            ' trs80-tool names plain text itself from 6.1.0; the byte test covers an older one.
             _kinds.Add(ViewerKind.Text) : _kinds.Add(ViewerKind.Hex)
         Else
             _kinds.Add(ViewerKind.Hex) : _kinds.Add(ViewerKind.Text)
@@ -453,8 +454,12 @@ Public Class ViewerForm
                         content = TextUtil.HexDump(_bytes)
                     End Try
                 Case ViewerKind.Text
-                    content = If(AsmSource.TedListing(_bytes, _asm),
-                                 TextUtil.BytesToDisplayText(If(_asm Is Nothing, _bytes, AsmSource.ContentBytes(_bytes, _asm)), _disk.IsCpm))
+                    If _file.IsForthBlock Then
+                        content = TextUtil.ForthBlockText(_bytes)
+                    Else
+                        content = If(AsmSource.TedListing(_bytes, _asm),
+                                     TextUtil.BytesToDisplayText(If(_asm Is Nothing, _bytes, AsmSource.ContentBytes(_bytes, _asm)), _disk.IsCpm))
+                    End If
                 Case ViewerKind.Disassembly
                     content = Await DisassembleAsync()
                 Case ViewerKind.Edtasm

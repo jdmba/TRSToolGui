@@ -1,6 +1,35 @@
 TRSToolGui — Changelog
 ======================
 
+v1.22 — December 30, 2026
+  For trs80-tool 6.0.0 and 6.1.0.
+  With trs80-tool 6.0.0 or later, File > New hard disk image can make a hard disk that boots.
+    "Make it bootable" puts LDOS 5.3 or LS-DOS 6.3 and its hard disk driver on the first
+    partition; "only the DOS's own files" leaves the utilities and BASIC off it. A disk that
+    boots has six partitions at most. The window that follows says which system disk the DOS
+    was copied from and which drives are partitions and which are floppies.
+  With trs80-tool 6.0.0 or later, Disk > Boot in the emulator works on a hard disk image, and
+    has a list for the partition to boot from. A hard disk image can also be mounted beside
+    the disk being booted.
+  Boot in the emulator has an Automatic choice of model and starts on it: trs80-tool 6.0.0
+    picks the model the disk is for. Model I, Model III and Model 4 are still there.
+  When a partition is added to or deleted from a hard disk that was made to boot, trs80-tool
+    6.0.0 brings the disk's CONFIG/SYS into step so that it still boots, and what it reports
+    is shown.
+  With trs80-tool 6.1.0, MMSFORTH disks for the Model I and Model III open, read only. They have
+    numbered blocks and no directory, so each block in use is listed as a file (BLOCK040.FTH, or
+    .BIN when it isn't text). The Attributes column and File Properties show the block's first
+    line, which says what it is, and the viewer shows the block as its lines of 64 characters.
+  Extract writes an MMSFORTH block as lines of text. "UCSD Pascal and MMSFORTH: keep text files
+    as on the disk" writes its 1,024 bytes unchanged.
+  With trs80-tool 6.1.0, the Model III's PFS:File and PFS:Report disks open, read only.
+  With trs80-tool 6.1.0, CP/M disks from LNW Research, the Osborne 1, the TeleVideo 802 and the
+    Zenith H89 (double density) open and can be changed, and so can Montezuma Micro's with
+    1024-byte sectors. The Xerox 820's and the single-density Zenith's open read only.
+  With trs80-tool 6.1.0 the Kind column says Text file for plain text, where it said Unknown file.
+  Disk > DMK analysis names MMSFORTH disks for the Model III, system and data disks. It knew only
+    the Model I's.
+
 v1.21 — December 29, 2026
   For trs80-tool 5.16.1.
   Tape > Waveform, for a WAV cassette: the recording drawn as a trace. Each program trs80-tool

@@ -67,6 +67,7 @@ dlg.newhd.partshint=(otherwise as few as keep each at 203 cylinders or fewer)
 dlg.newhd.model=LDOS boot sector for:
 dlg.newhd.name=Disk name (one partition only):
 dlg.newhd.namehint=(blank = HARDA, HARDB, ...)
+dlg.newhd.boot=Make it bootable: the DOS and its hard disk driver go on the first partition (--system; 6 partitions at most)
 
 # --- View > Partition > Add a partition (PartitionAddForm) ----------------
 dlg.partadd.title=Add a Partition
@@ -377,13 +378,15 @@ dlg.boot.title=Boot in the emulator - {0}
 dlg.boot.intro.windows=Starts "trs80-tool run" in a new console window with this image in drive 0. Close that window (or Ctrl-C) to stop the emulator; then use View → Refresh here if the DOS changed the image.
 dlg.boot.intro.unix=Starts "trs80-tool run" in a terminal window with this image in drive 0. Close that window (or Ctrl-C) to stop the emulator; the file list here is read again when it ends.
 dlg.boot.model=TRS-80 model (--model)
-dlg.boot.writable=Let the emulated DOS write to the image (--writable; otherwise every floppy is write-protected)
+dlg.boot.auto=Automatic (from the disk)
+dlg.boot.partition=Boot from partition (--partition):
+dlg.boot.writable=Let the emulated DOS write to the image (--writable; otherwise every disk is write-protected)
 dlg.boot.mount=Also mount in the next drives (--mount):
 dlg.boot.printer=Printer output file (--printer, optional):
 dlg.boot.pickmount=Image to mount
 dlg.boot.pickprinter=Printer output file
 btn.boot=Boot
-filter.mountimages=Disk and cassette images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.cas;*.wav|All files (*.*)|*.*
+filter.mountimages=Disk and cassette images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.cas;*.wav)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.cas;*.wav|All files (*.*)|*.*
 # --- File > New floppy image, and Disk > Format (CreateFloppyForm) --------
 # Left in the code on purpose: the image format names (JV1, JV3, DMK), the
 # model designations (I, III, 4), the numbers 1, 2, 35, 40 and 80, the default
@@ -555,7 +558,7 @@ dlg.extract.all=All files shown
 dlg.extract.lower=Lower-case host file names
 dlg.extract.damaged=Mark damaged files: add [DAMAGED] to the host name (--mark-damaged)
 dlg.extract.cpm=CP/M: keep whole 128-byte records instead of ending text at Ctrl-Z (--cpm-records)
-dlg.extract.ucsd=UCSD Pascal: keep text files as on the disk (--ucsd-pascal-raw)
+dlg.extract.ucsd=UCSD Pascal and MMSFORTH: keep text files as on the disk (--ucsd-pascal-raw)
 
 # --- Edit > Preferences (PreferencesForm) ---------------------------------
 # The "..." on the Windows browse button is punctuation and stays in the code.
