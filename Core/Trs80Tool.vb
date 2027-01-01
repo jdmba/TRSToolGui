@@ -206,7 +206,7 @@ Public Class Trs80Tool
     ''' CP/M text at the Ctrl-Z (#249), and programs of a multi-program CAS coming out 256 bytes too long (#246).
     ''' </summary>
     Public Shared ReadOnly RecommendedVersion As New Version(5, 15, 0)
-    Public Shared ReadOnly MaxTestedVersion As New Version(6, 1, 0)
+    Public Shared ReadOnly MaxTestedVersion As New Version(6, 2, 0)
     ''' <summary>
     ''' The first trs80-tool that writes CP/M disks (and makes them with "create cpm"), reads and writes gzipped
     ''' files, and maps hard disk partitions. "help --json" doesn't list any of the three, so the GUI goes by this.
@@ -253,6 +253,18 @@ Public Class Trs80Tool
     Public ReadOnly Property ReportsLineLinks As Boolean
         Get
             Return Capabilities IsNot Nothing AndAlso Capabilities.Version IsNot Nothing AndAlso Capabilities.Version >= New Version(5, 16, 0)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' True when the probed trs80-tool opens ARC archives, LBR libraries and squeezed files with "info", "dir",
+    ''' "extract" and "disk import", names crunched and CrLZH files without unpacking them, and gives a CMD
+    ''' file's load map in "info --json" (trs80-tool 6.2.0 or later). The release brought no new command or
+    ''' switch, so the version decides. False before the probe has run.
+    ''' </summary>
+    Public ReadOnly Property OpensArchives As Boolean
+        Get
+            Return Capabilities IsNot Nothing AndAlso Capabilities.Version IsNot Nothing AndAlso Capabilities.Version >= New Version(6, 2, 0)
         End Get
     End Property
 
@@ -1124,11 +1136,14 @@ Public Class Trs80Tool
         Public Property MissingSectors As List(Of SectorPositionJson)
         Public Property CrcErrorSectors As List(Of SectorPositionJson)
         Public Property DirectoryErrors As List(Of String)
+        ''' <summary>trs80-tool 6.2.0: what is wrong with the contents of a file of an archive ("bad CRC"); missing when nothing is.</summary>
+        Public Property ContentErrors As List(Of String)
         Public Overrides Function ToString() As String
             Dim parts As New List(Of String)
             If MissingSectors IsNot Nothing AndAlso MissingSectors.Count > 0 Then parts.Add(MissingSectors.Count.ToString(CultureInfo.InvariantCulture) & " unreadable sector(s)")
             If CrcErrorSectors IsNot Nothing AndAlso CrcErrorSectors.Count > 0 Then parts.Add(CrcErrorSectors.Count.ToString(CultureInfo.InvariantCulture) & " CRC error(s)")
             If DirectoryErrors IsNot Nothing AndAlso DirectoryErrors.Count > 0 Then parts.AddRange(DirectoryErrors)
+            If ContentErrors IsNot Nothing AndAlso ContentErrors.Count > 0 Then parts.AddRange(ContentErrors)
             Return String.Join(", ", parts)
         End Function
     End Class
@@ -1244,6 +1259,35 @@ Public Class Trs80Tool
         Public Property Text As TextJson
         ''' <summary>The file came from a CAS or WAV file: its speed, and on a WAV its track and copy.</summary>
         Public Property Cassette As CassetteFileJson
+        ''' <summary>trs80-tool 6.2.0: why the contents can't be read (a kind of compression it doesn't unpack); the size is then 0. Missing when they can be.</summary>
+        Public Property Unreadable As String
+        ''' <summary>The file came from an ARC archive (trs80-tool 6.2.0).</summary>
+        Public Property Arc As ArcFileJson
+        ''' <summary>The file came from an LBR library (trs80-tool 6.2.0).</summary>
+        Public Property Lbr As LbrFileJson
+        ''' <summary>The file is what a squeezed, crunched or CrLZH file was before it was compressed (trs80-tool 6.2.0).</summary>
+        Public Property CpmCompressed As CpmCompressedFileJson
+    End Class
+
+    ''' <summary>What "dir --json" says of a file of an ARC archive.</summary>
+    Public Class ArcFileJson
+        ''' <summary>"stored", "packed", "squeezed", "crunched" or "squashed", or another name for one trs80-tool can't read.</summary>
+        Public Property Method As String
+        Public Property CompressedSize As Long
+        ''' <summary>The size the archive gives for the file, also when it can't be read.</summary>
+        Public Property OriginalSize As Long
+    End Class
+
+    ''' <summary>What "dir --json" says of a file of an LBR library: its dates as "YYYY-MM-DDTHH:MM", when the library has them.</summary>
+    Public Class LbrFileJson
+        Public Property Created As String
+        Public Property Updated As String
+    End Class
+
+    ''' <summary>What "dir --json" says of a file compressed by itself on CP/M.</summary>
+    Public Class CpmCompressedFileJson
+        ''' <summary>"squeezed", or "crunched" or "CrLZH", which trs80-tool names and doesn't unpack.</summary>
+        Public Property Method As String
     End Class
 
     ''' <summary>What "dir --json" says of a program on a cassette.</summary>
@@ -1491,6 +1535,8 @@ Public Class Trs80Tool
         Public Property HeadOffset As Integer
         Public Property CylinderCount As Integer
         Public Property HeadCount As Integer
+        ''' <summary>Only when the partition doesn't fill that block (trs80-tool 6.2.0).</summary>
+        Public Property SectorRun As SectorRunJson
         Public Property Os As OsInfoJson
     End Class
 
@@ -1530,6 +1576,48 @@ Public Class Trs80Tool
         Public Property Floppy As FloppyInfoJson
         Public Property HardDisk As HardDiskInfoJson
         Public Property Cassette As CassetteInfoJson
+        ''' <summary>ARC archives and LBR libraries only (trs80-tool 6.2.0).</summary>
+        Public Property Archive As ArchiveInfoJson
+        ''' <summary>CMD programs only, one with an error included (trs80-tool 6.2.0).</summary>
+        Public Property CmdProgram As CmdProgramInfoJson
+    End Class
+
+    ''' <summary>What "info --json" says of an archive.</summary>
+    Public Class ArchiveInfoJson
+        Public Property FileCount As Integer
+    End Class
+
+    ''' <summary>A stretch of memory a CMD program loads.</summary>
+    Public Class CmdLoadRangeJson
+        Public Property Address As Integer
+        Public Property Length As Integer
+    End Class
+
+    ''' <summary>How many records of one type a CMD program has.</summary>
+    Public Class CmdRecordTypeJson
+        Public Property Type As Integer
+        Public Property Name As String
+        Public Property Count As Integer
+    End Class
+
+    ''' <summary>
+    ''' What "info --json" says of a CMD program (trs80-tool 6.2.0, lkesteloot/trs80#295). For a file with an
+    ''' error it is what comes before the error, and ErrorOffset is where the record with the error starts.
+    ''' </summary>
+    Public Class CmdProgramInfoJson
+        Public Property Name As String
+        ''' <summary>The address the program starts at; Nothing when the file gives none.</summary>
+        Public Property EntryPoint As Integer?
+        ''' <summary>In the file's order; records that follow one another in the file and in memory are one range.</summary>
+        Public Property LoadRanges As List(Of CmdLoadRangeJson)
+        Public Property LoadRecordCount As Integer
+        Public Property LoadedByteCount As Long
+        Public Property LowestAddress As Integer?
+        Public Property HighestAddress As Integer?
+        Public Property RecordTypes As List(Of CmdRecordTypeJson)
+        ''' <summary>Bytes in the file after the entry point's address, where the DOSes stop reading.</summary>
+        Public Property BytesAfterEnd As Long
+        Public Property ErrorOffset As Long?
     End Class
 
     ' ---- "disk --json" (disk/DiskJson.ts, v5.1.0)
@@ -1678,11 +1766,23 @@ Public Class Trs80Tool
         End Property
     End Class
 
+    ''' <summary>
+    ''' Where a hard disk partition is when it isn't a block of whole cylinders and heads (trs80-tool 6.2.0,
+    ''' NEWDOS/80 partitions over several heads). FirstSector counts from 0 at the start of the disk, along
+    ''' each of the partition's heads in turn and then on to the next cylinder.
+    ''' </summary>
+    Public Class SectorRunJson
+        Public Property FirstSector As Long
+        Public Property SectorCount As Long
+    End Class
+
     Public Class PartitionLocationJson
         Public Property CylinderOffset As Integer
         Public Property HeadOffset As Integer
         Public Property CylinderCount As Integer
         Public Property HeadCount As Integer
+        ''' <summary>Only when the partition doesn't fill that block; the block is then the smallest that holds it and can overlap another partition's.</summary>
+        Public Property SectorRun As SectorRunJson
     End Class
 
     ''' <summary>One partition of a hard disk, as "disk info" and "disk partition" give it.</summary>
@@ -1973,6 +2073,21 @@ Public Class Trs80Tool
         Return entry
     End Function
 
+    ''' <summary>
+    ''' dir --json --system --raw ARCHIVE → the one infile entry, with every file at its whole length. Without
+    ''' "--raw" a text member of an archive is listed, and handed over, only as far as its Ctrl-Z, while
+    ''' "extract --raw" writes all of it; the image loader reads an archive this way so that the size in the
+    ''' list is the size of what is extracted. Always a launch.
+    ''' </summary>
+    Public Async Function DirJsonRawAsync(imagePath As String) As Task(Of FilesInfileJson)
+        Dim r As ToolResult = Await RunAsync(New List(Of String) From {"dir", "--json", "--system", "--raw", "--", Path.GetFullPath(imagePath)})
+        Dim parsed As InfilesJson(Of FilesInfileJson) = ParseJson(Of InfilesJson(Of FilesInfileJson))(r)
+        If parsed Is Nothing OrElse parsed.Infiles Is Nothing OrElse parsed.Infiles.Count = 0 Then Throw New ToolException(r)
+        Dim entry As FilesInfileJson = parsed.Infiles(0)
+        If entry.Files Is Nothing Then entry.Files = New List(Of FileJson)
+        Return entry
+    End Function
+
     ''' <summary>info --json --verbose IMAGE → the one infile entry.</summary>
     Public Async Function InfoJsonAsync(imagePath As String) As Task(Of InfoJson)
         Dim full As String = Path.GetFullPath(imagePath)
@@ -1988,6 +2103,49 @@ Public Class Trs80Tool
         Dim parsed As InfilesJson(Of InfoJson) = ParseJson(Of InfilesJson(Of InfoJson))(r)
         If parsed Is Nothing OrElse parsed.Infiles Is Nothing OrElse parsed.Infiles.Count = 0 Then Throw New ToolException(r)
         Return parsed.Infiles(0)
+    End Function
+
+    ''' <summary>
+    ''' What a CMD file loads, from "info --json" of a host file holding its bytes (trs80-tool 6.2.0). Nothing
+    ''' when the tool is older, the file is no CMD program or the call fails: the caller then shows no load map.
+    ''' </summary>
+    Public Async Function CmdLoadMapAsync(hostFile As String) As Task(Of CmdProgramInfoJson)
+        If Not OpensArchives Then Return Nothing
+        Try
+            Dim r As ToolResult = Await RunAsync(New List(Of String) From {"info", "--json", Path.GetFullPath(hostFile)})
+            Dim parsed As InfilesJson(Of InfoJson) = ParseJson(Of InfilesJson(Of InfoJson))(r)
+            If parsed Is Nothing OrElse parsed.Infiles Is Nothing OrElse parsed.Infiles.Count = 0 Then Return Nothing
+            Return parsed.Infiles(0).CmdProgram
+        Catch ex As Exception
+            Return Nothing
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' The load map as lines for a window: the entry point, each stretch of memory loaded (at most maxRanges of
+    ''' them, then a count of the rest), and what follows the program in the file. Addresses are four hex digits
+    ''' with an H, as the rest of the program writes them.
+    ''' </summary>
+    Public Shared Function CmdLoadMapLines(map As CmdProgramInfoJson, Optional maxRanges As Integer = 8) As List(Of String)
+        Dim lines As New List(Of String)
+        If map Is Nothing Then Return lines
+        lines.Add(If(map.EntryPoint.HasValue, UiText.T("cmdmap.entry", Hex4(map.EntryPoint.Value)), UiText.T("cmdmap.noentry")))
+        Dim ranges As List(Of CmdLoadRangeJson) = If(map.LoadRanges, New List(Of CmdLoadRangeJson))
+        For i As Integer = 0 To Math.Min(ranges.Count, maxRanges) - 1
+            Dim rg As CmdLoadRangeJson = ranges(i)
+            lines.Add(UiText.T("cmdmap.range", Hex4(rg.Address), Hex4(rg.Address + Math.Max(rg.Length, 1) - 1), rg.Length.ToString("N0", CultureInfo.CurrentCulture)))
+        Next
+        If ranges.Count > maxRanges Then lines.Add(UiText.T("cmdmap.more", (ranges.Count - maxRanges).ToString(CultureInfo.InvariantCulture)))
+        If ranges.Count > 1 AndAlso map.LowestAddress.HasValue AndAlso map.HighestAddress.HasValue Then
+            lines.Add(UiText.T("cmdmap.span", Hex4(map.LowestAddress.Value), Hex4(map.HighestAddress.Value), map.LoadedByteCount.ToString("N0", CultureInfo.CurrentCulture)))
+        End If
+        If map.ErrorOffset.HasValue Then lines.Add(UiText.T("cmdmap.error", map.ErrorOffset.Value.ToString("N0", CultureInfo.CurrentCulture)))
+        If map.BytesAfterEnd > 0 Then lines.Add(UiText.T("cmdmap.after", map.BytesAfterEnd.ToString("N0", CultureInfo.CurrentCulture)))
+        Return lines
+    End Function
+
+    Private Shared Function Hex4(value As Integer) As String
+        Return (value And &HFFFF).ToString("X4", CultureInfo.InvariantCulture) & "H"
     End Function
 
     ' ------------------------------------------------------------------ disk runs ("disk IMAGE --json ...")
@@ -2614,8 +2772,9 @@ Public Class Trs80Tool
     ''' Names are the tool's full names (PARTDIR/NAME.EXT on a hard disk). Throws on failure.
     ''' </summary>
     Public Async Function ExtractTopLevelAsync(imagePath As String, fullNames As IEnumerable(Of String), outDir As String, lowercase As Boolean, markDamaged As Boolean, cpmRecords As Boolean, ucsdRaw As Boolean, Optional textConversion As TextConversionOut = TextConversionOut.None) As Task(Of ToolResult)
-        Dim args As New List(Of String) From {"extract", imagePath}
-        args.AddRange(fullNames)
+        ' The options come first and "--" ends them, so that a name beginning with a dash is taken as a name
+        ' ("-README.1ST" in an LBR library was read as an option).
+        Dim args As New List(Of String) From {"extract"}
         args.Add("--out-dir")
         args.Add(outDir)
         args.Add("--system")
@@ -2628,6 +2787,11 @@ Public Class Trs80Tool
         If cpmRecords Then args.Add("--cpm-records")
         If ucsdRaw Then args.Add("--ucsd-pascal-raw")
         If CanExtractText Then args.AddRange(ExtractTextWords(textConversion))
+        ' "--raw" and "--text" can't go together; with a conversion asked for, the conversion wins.
+        If textConversion = TextConversionOut.None AndAlso IsRawExtract(imagePath) Then args.Add("--raw")
+        args.Add("--")
+        args.Add(imagePath)
+        args.AddRange(fullNames)
         Dim r As ToolResult = Await RunAsync(args)
         ThrowIfFailed(r)
         Return r
@@ -2692,6 +2856,28 @@ Public Class Trs80Tool
         End SyncLock
     End Sub
 
+    ' An archive's text members are cut at their Ctrl-Z by "extract" unless it is given "--raw" (seen with
+    ' 6.2.0 on LBR libraries). The image loader records archives here and ExtractTopLevelAsync adds the switch,
+    ' so that no member is ever written changed.
+    Private Shared ReadOnly RawExtractImages As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+    ''' <summary>Record whether "extract" is to be given "--raw" for this image whenever no text conversion is asked for.</summary>
+    Public Shared Sub SetRawExtract(imagePath As String, raw As Boolean)
+        If String.IsNullOrEmpty(imagePath) Then Return
+        Dim full As String = Path.GetFullPath(imagePath)
+        SyncLock RawExtractImages
+            If raw Then RawExtractImages.Add(full) Else RawExtractImages.Remove(full)
+        End SyncLock
+    End Sub
+
+    Private Shared Function IsRawExtract(imagePath As String) As Boolean
+        If String.IsNullOrEmpty(imagePath) Then Return False
+        Dim full As String = Path.GetFullPath(imagePath)
+        SyncLock RawExtractImages
+            Return RawExtractImages.Contains(full)
+        End SyncLock
+    End Function
+
     ''' <summary>True for an image recorded by SetTopLevelOnly.</summary>
     Public Shared Function IsTopLevelOnly(imagePath As String) As Boolean
         If String.IsNullOrEmpty(imagePath) Then Return False
@@ -2707,7 +2893,12 @@ Public Class Trs80Tool
     ''' </summary>
     Public Async Function ReadFileBytesTopLevelAsync(imagePath As String, fullName As String) As Task(Of Byte())
         ThrowIfNoTool()
-        Dim args As New List(Of String) From {"extract", "--json", "--system", Path.GetFullPath(imagePath), fullName}
+        Dim args As New List(Of String) From {"extract", "--json", "--system"}
+        ' An archive's files are read whole, as DirJsonRawAsync lists them.
+        If IsRawExtract(imagePath) Then args.Add("--raw")
+        args.Add("--")
+        args.Add(Path.GetFullPath(imagePath))
+        args.Add(fullName)
         Dim r As ToolResult = Await RunAsync(args)
         Dim parsed As InfilesJson(Of FilesInfileJson) = ParseJson(Of InfilesJson(Of FilesInfileJson))(r)
         If parsed Is Nothing OrElse parsed.Infiles Is Nothing OrElse parsed.Infiles.Count = 0 Then Throw New ToolException(r)

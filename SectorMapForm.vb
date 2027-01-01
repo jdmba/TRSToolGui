@@ -11,6 +11,8 @@
 '  ? missing, - not on this track); the selected sector's header line and hex
 '  dump; and the list of bad sectors with the files that use them (what
 '  "sectors --bad" prints). The tool's own text reports are one click away.
+'  "Edit sector..." opens the selected sector in the sector editor
+'  (SectorEditForm.vb), after Core\SectorEdit.vb has said it may be edited.
 '  Floppies only, as in trs80-tool.
 ' ============================================================================
 Option Strict On
@@ -41,10 +43,14 @@ Public Class SectorMapForm
     Private ReadOnly _btnSave As New Button()
     Private ReadOnly _btnRefresh As New Button()
     Private ReadOnly _btnProtection As New Button()
+    Private ReadOnly _btnEdit As New Button()
     Private ReadOnly _btnClose As New Button()
     Private ReadOnly _panelButtons As New Panel()
 
     Private Shared ReadOnly MonoFont As New Font(HostPlatform.MonospaceFontName, 9.0F)
+
+    ''' <summary>Raised after the sector editor has written to the image, so the main window reads the disk again.</summary>
+    Public Event DiskChanged As EventHandler
 
     Public Sub New(disk As DiskImage)
         Icon = Program.WindowIcon
@@ -149,9 +155,11 @@ Public Class SectorMapForm
         _btnProtection.Text = UiText.T("btn.protection") : _btnProtection.Bounds = New Rectangle(472, 7, 190, 26) : _btnProtection.Enabled = False
         ' Make room for the language in force (UiFit.vb): five buttons in a row, each as wide as
         ' its own text needs. In English every one of them already fits, so nothing moves.
-        UiFit.ButtonRowLeft(8, 6, _btnText, _btnBadText, _btnSave, _btnRefresh, _btnProtection)
-        _btnText.Top = 7 : _btnBadText.Top = 7 : _btnSave.Top = 7 : _btnRefresh.Top = 7 : _btnProtection.Top = 7
+        _btnEdit.Text = UiText.T("btn.editsector") : _btnEdit.Bounds = New Rectangle(668, 7, 110, 26)
+        UiFit.ButtonRowLeft(8, 6, _btnText, _btnBadText, _btnSave, _btnRefresh, _btnProtection, _btnEdit)
+        _btnText.Top = 7 : _btnBadText.Top = 7 : _btnSave.Top = 7 : _btnRefresh.Top = 7 : _btnProtection.Top = 7 : _btnEdit.Top = 7
         AddHandler _btnProtection.Click, Sub() ShowProtection()
+        AddHandler _btnEdit.Click, Async Sub() Await EditSelectedAsync()
         _btnClose.Text = UiText.T("btn.close") : _btnClose.Bounds = New Rectangle(900, 7, 80, 26) : _btnClose.Anchor = AnchorStyles.Top Or AnchorStyles.Right
         UiFit.FitButton(_btnClose)
         _btnClose.Left = ClientSize.Width - _btnClose.Width - 12
@@ -160,7 +168,7 @@ Public Class SectorMapForm
         AddHandler _btnSave.Click, Async Sub() Await SaveReportAsync()
         AddHandler _btnRefresh.Click, Async Sub() Await LoadAsync()
         AddHandler _btnClose.Click, Sub() Close()
-        _panelButtons.Controls.AddRange(New Control() {_btnText, _btnBadText, _btnSave, _btnRefresh, _btnProtection, _btnClose})
+        _panelButtons.Controls.AddRange(New Control() {_btnText, _btnBadText, _btnSave, _btnRefresh, _btnProtection, _btnEdit, _btnClose})
         _btnClose.Left = _panelButtons.Width - 88
 
         Controls.Add(_split)
@@ -404,6 +412,43 @@ Public Class SectorMapForm
         _details.Text = sb.ToString()
         _details.Select(0, 0)
     End Sub
+
+    ''' <summary>
+    ''' "Edit sector...": the selected sector in the sector editor. Asked first: is the image writable, has
+    ''' this trs80-tool the "disk place" command that writes it, and may this sector be edited at all
+    ''' (Core\SectorEdit.vb refuses the ones where a write could hide damage or undo copy protection).
+    ''' </summary>
+    Private Async Function EditSelectedAsync() As Task
+        Dim title As String = UiText.T("caption.sectoredit")
+        Dim sj As Trs80Tool.SectorJson = Nothing
+        If _grid.SelectedCells.Count > 0 Then sj = TryCast(_grid.SelectedCells(0).Tag, Trs80Tool.SectorJson)
+        If _info Is Nothing OrElse sj Is Nothing Then
+            MessageBox.Show(Me, UiText.T("msg.sectoredit.pick"), title, MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Return
+        End If
+        If Not _disk.IsWritable Then
+            MessageBox.Show(Me, UiText.T("msg.sectoredit.readonly", If(_disk.ReadOnlyReason, "")), title, MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Return
+        End If
+        Dim caps As EngineCapabilities = Program.Tool.Capabilities
+        If caps Is Nothing OrElse Not caps.HasDisk("place") Then
+            MessageBox.Show(Me, UiText.T("msg.sectoredit.noplace"), title, MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Return
+        End If
+        Dim refusal As String = SectorEdit.Refusal(_info, sj)
+        If refusal IsNot Nothing Then
+            MessageBox.Show(Me, refusal.Replace(vbCrLf, vbLf).Replace(vbLf, vbCrLf), title, MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Return
+        End If
+        Dim wrote As Boolean
+        Using dlg As New SectorEditForm(_disk, _info, sj)
+            dlg.ShowDialog(Me)
+            wrote = dlg.Wrote
+        End Using
+        If Not wrote Then Return
+        Await LoadAsync()
+        RaiseEvent DiskChanged(Me, EventArgs.Empty)
+    End Function
 
     Private Sub SelectFromBadList()
         If _bad.SelectedItems.Count = 0 Then Return

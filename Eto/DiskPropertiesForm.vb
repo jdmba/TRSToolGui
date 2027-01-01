@@ -130,7 +130,7 @@ Public Class DiskPropertiesForm
         End If
         v.Add(UiText.T("dlg.diskprops.damaged")) : v.Add(Ui.Lbl(If(_disk.Damaged, UiText.T("dlg.diskprops.damagedyes"), UiText.T("dlg.diskprops.damagedno"))))
         ' What "disk check" found beyond damage: signs of copy protection and imaging artifacts.
-        If Not _disk.IsHardDisk AndAlso Not _disk.IsCassette AndAlso _disk.CheckText.Length > 0 Then
+        If Not _disk.IsHardDisk AndAlso Not _disk.IsNotDisk AndAlso _disk.CheckText.Length > 0 Then
             v.Add(UiText.T("dlg.diskprops.protection")) : v.Add(Ui.Lbl(ProtectionSummary()))
             If _disk.ImagingArtifacts.Count > 0 Then
                 v.Add(UiText.T("dlg.diskprops.artifacts")) : v.Add(Ui.Lbl(UiText.T("dlg.diskprops.artifactsvalue", _disk.ImagingArtifacts.Count.ToString(CultureInfo.InvariantCulture))))
@@ -148,7 +148,7 @@ Public Class DiskPropertiesForm
             d.Add(UiText.T("dlg.diskprops.pdrive")) : d.Add(New TextBox With {.ReadOnly = True, .Text = _disk.PdriveText, .Width = 420})
             d.Add("") : d.Add(Ui.Wrapped(UiText.T("dlg.diskprops.pdrivesource", _disk.PdriveSource), 420))
         End If
-        If Not _disk.IsHardDisk AndAlso Not _disk.IsCassette Then
+        If Not _disk.IsHardDisk AndAlso Not _disk.IsNotDisk Then
             ' The program's own identification from the boot sector, directory and GAT bytes.
             Dim fromBytes As String = IdentifyFromBytes()
             If fromBytes.Length > 0 Then d.Add(UiText.T("dlg.diskprops.frombytes")) : d.Add(New TextBox With {.ReadOnly = True, .Text = fromBytes, .Width = 420})
@@ -165,7 +165,7 @@ Public Class DiskPropertiesForm
         Dim grp2 As GroupBox = Ui.Group(UiText.T("dlg.diskprops.image"), Ui.Down(Nothing, Ui.Fields(d.ToArray()), _chkWp, Ui.Lbl(UiText.T("dlg.diskprops.details")), _txtDetails))
 
         AddHandler _btnCheck.Click, Async Sub() Await RunCheckAsync()
-        Dim btnDmk As New Button With {.Text = UiText.T("btn.dmkanalysis"), .Enabled = Not _disk.IsHardDisk AndAlso Not _disk.IsCassette}
+        Dim btnDmk As New Button With {.Text = UiText.T("btn.dmkanalysis"), .Enabled = Not _disk.IsHardDisk AndAlso Not _disk.IsNotDisk}
         AddHandler btnDmk.Click, Async Sub()
                                      Dim f As New DiskInfoForm(_disk.Path)
                                      f.ShowOwned(Me)

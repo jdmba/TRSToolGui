@@ -914,7 +914,7 @@ status.readingpartition=Reading partition {0}...
 # {0} is the gzipped-image pattern list, which appears twice. The patterns and
 # the | that separate them are the dialog's own structure: a translation
 # changes the descriptions and leaves the rest alone.
-filter.openimages=Disk images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;{0};*.cas.gz;*.wav.gz|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Hard disks (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Gzipped images (*.gz)|{0};*.cas.gz;*.wav.gz|All files (*.*)|*.*
+filter.openimages=Disk images (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.arc;*.lbr;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;*.arc;*.ark;*.lbr;*.lqr;{0};*.cas.gz;*.wav.gz|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Hard disks (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Archives (*.arc;*.lbr)|*.arc;*.ark;*.pak;*.lbr;*.lqr|Gzipped images (*.gz)|{0};*.cas.gz;*.wav.gz|All files (*.*)|*.*
 filter.allfilessuffix=|All files (*.*)|*.*
 # What the file list shows beside a file. "FULL" and the other protection level
 # names come from trs80-tool and stay in the code.
@@ -1149,3 +1149,69 @@ dlg.tapetodisk.pick=Disk image to copy the programs to
 filter.tapetodisk=Disk images (*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv)|*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv|All files (*.*)|*.*
 msg.tapetodisk.done=The programs were copied to {0}.\n\nOpen that image now?
 msg.drop.tape={0} is a cassette.\n\nYes: copy its programs onto {1}.\nNo: open the cassette instead.
+
+# The viewer's Document view: a word processor document (SuperSCRIPSIT, SCRIPSIT Pro, Scripsit) shown with
+# its own formatting. The product names are not translated and are not in this table.
+dlg.viewer.kind.document=Document
+dlg.viewer.doc.damaged=part of the document could not be read
+filter.document=Rich Text Format (*.rtf)|*.rtf|Text file (*.txt)|*.txt|All files (*.*)|*.*
+# The sector editor (Sector map > Edit sector...): one 256-byte sector as a hex dump, written back with
+# trs80-tool's "disk place". The refusals name why a sector is left alone.
+btn.editsector=Edit sector...
+btn.writesector=Write to disk
+btn.tidydump=Tidy
+btn.revert=Revert
+caption.sectoredit=Edit sector
+dlg.sectoredit.title=Edit sector - cylinder {0}, side {1}, sector {2} - {3}
+dlg.sectoredit.hint=Change the hex bytes, then press Write to disk. The offsets on the left and the characters between the bars are only for reading. The sector keeps its place, its density and its address mark, and gets a correct CRC.
+dlg.sectoredit.changed={0} of {1} bytes changed
+dlg.sectoredit.unchanged=No byte changed
+dlg.sectoredit.badhex=Line {0}: "{1}" is not a hex byte
+dlg.sectoredit.badcount=The sector has {0} bytes and the box has {1}
+dlg.sectoredit.refuse.missing=This sector has no data to edit: it was not found on its track.
+dlg.sectoredit.refuse.crc=This sector has a CRC error. Writing it would give it a good CRC, which hides damage or undoes copy protection, so it is not edited here.
+dlg.sectoredit.refuse.size=This sector holds {0} bytes. Only 256-byte sectors are edited here.
+dlg.sectoredit.refuse.stray=This sector's number is outside the usual numbers of its track, a sign of copy protection, so it is not edited here.
+dlg.sectoredit.refuse.duplicate=This sector number is on its track more than once, a sign of copy protection, so it is not edited here.
+dlg.sectoredit.refuse.noreport=This trs80-tool does not report signs of copy protection ("sectors --protection"), so no sector is edited with it.
+dlg.sectoredit.refuse.protection=trs80-tool names this sector or its track as a sign of copy protection, so it is not edited here:\n\n{0}
+dlg.sectoredit.verify.gone=the sector was not found after the write
+dlg.sectoredit.verify.differs=the sector does not read back as edited
+dlg.sectoredit.verify.other={0} other sector(s) changed
+msg.sectoredit.pick=Click a sector in the map first.
+msg.sectoredit.readonly=This image is open read-only ({0}), so its sectors can't be edited.
+msg.sectoredit.noplace=This trs80-tool has no "disk place" command (it came with 5.11.0), and that is what writes the sector.
+msg.sectoredit.nochange=No byte was changed, so there is nothing to write.
+msg.sectoredit.confirm=Write {0} changed byte(s) to cylinder {1}, side {2}, sector {3} of {4}?\n\nThe image file is changed at once and there is no undo. Keep a copy of the image if it matters.
+msg.sectoredit.confirm.files=\n\nThis sector belongs to: {0}
+msg.sectoredit.written=The sector was written and read back: its {0} bytes are as edited, its CRC is good, and no other sector changed.
+msg.sectoredit.notverified=trs80-tool wrote the sector, but the read back is not as expected:\n\n{0}
+msg.sectoredit.failed=trs80-tool could not write the sector:\n\n{0}
+# The Document view's labels over a document's own headers, footers and footnotes.
+doc.role.header=Header:
+doc.role.headerodd=Header (odd pages):
+doc.role.headereven=Header (even pages):
+doc.role.footer=Footer:
+doc.role.footerodd=Footer (odd pages):
+doc.role.footereven=Footer (even pages):
+doc.role.pageline=Page number line:
+doc.role.headerorfooter=Header or footer:
+doc.role.footnote=Footnotes:
+
+# Archives (trs80-tool 6.2.0): an ARC archive, an LBR library or a squeezed file opened like a disk, read-only,
+# and the load map of a CMD program in File properties. ARC, LBR and CMD are not translated.
+caption.archive=Archive
+menu.archive=&Archive
+menu.archive.todisk=Cop&y files to a disk image...
+disk.readonly.archive=Archives are read-only in this program.
+archive.packed={0} bytes packed
+msg.archive.unreadable={0} can't be opened: {1}
+msg.archivetodisk.done=The files were copied to {0}.\n\nOpen that image now?
+dlg.fileprops.loadmap=Load map:
+cmdmap.entry=Entry point: {0}
+cmdmap.noentry=Entry point: none
+cmdmap.range=Loads {0} to {1} ({2} bytes)
+cmdmap.more=... and {0} more stretches of memory
+cmdmap.span=In all: {0} to {1}, {2} bytes loaded
+cmdmap.error=Error in the record at offset {0}
+cmdmap.after={0} bytes after the end of the program

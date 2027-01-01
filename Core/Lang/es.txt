@@ -914,7 +914,7 @@ status.readingpartition=Leyendo la partición {0}...
 # {0} is the gzipped-image pattern list, which appears twice. The patterns and
 # the | that separate them are the dialog's own structure: a translation
 # changes the descriptions and leaves the rest alone.
-filter.openimages=Imágenes de disco (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;{0};*.cas.gz;*.wav.gz|Casetes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Discos duros (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Imágenes comprimidas con gzip (*.gz)|{0};*.cas.gz;*.wav.gz|Todos los archivos (*.*)|*.*
+filter.openimages=Imágenes de disco (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.arc;*.lbr;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;*.arc;*.ark;*.lbr;*.lqr;{0};*.cas.gz;*.wav.gz|Casetes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Discos duros (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Archivos comprimidos (*.arc;*.lbr)|*.arc;*.ark;*.pak;*.lbr;*.lqr|Imágenes comprimidas con gzip (*.gz)|{0};*.cas.gz;*.wav.gz|Todos los archivos (*.*)|*.*
 filter.allfilessuffix=|Todos los archivos (*.*)|*.*
 # What the file list shows beside a file. "FULL" and the other protection level
 # names come from trs80-tool and stay in the code.
@@ -1149,3 +1149,69 @@ dlg.tapetodisk.pick=Imagen de disco a la que se copiarán los programas
 filter.tapetodisk=Imágenes de disco (*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv)|*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv|Todos los archivos (*.*)|*.*
 msg.tapetodisk.done=Los programas se copiaron a {0}.\n\n¿Abrir ahora esa imagen?
 msg.drop.tape={0} es un casete.\n\nSí: copiar sus programas a {1}.\nNo: abrir el casete.
+
+# The viewer's Document view: a word processor document (SuperSCRIPSIT, SCRIPSIT Pro, Scripsit) shown with
+# its own formatting. The product names are not translated and are not in this table.
+dlg.viewer.kind.document=Documento
+dlg.viewer.doc.damaged=no se pudo leer una parte del documento
+filter.document=Formato de texto enriquecido (*.rtf)|*.rtf|Archivo de texto (*.txt)|*.txt|Todos los archivos (*.*)|*.*
+# The sector editor (Sector map > Edit sector...): one 256-byte sector as a hex dump, written back with
+# trs80-tool's "disk place". The refusals name why a sector is left alone.
+btn.editsector=Editar sector...
+btn.writesector=Escribir en el disco
+btn.tidydump=Ordenar
+btn.revert=Revertir
+caption.sectoredit=Editar sector
+dlg.sectoredit.title=Editar sector - cilindro {0}, cara {1}, sector {2} - {3}
+dlg.sectoredit.hint=Cambie los bytes en hexadecimal y pulse Escribir en el disco. Las direcciones de la izquierda y los caracteres entre las barras son solo para leer. El sector conserva su lugar, su densidad y su marca de dirección, y recibe un CRC correcto.
+dlg.sectoredit.changed={0} de {1} bytes cambiados
+dlg.sectoredit.unchanged=Ningún byte cambiado
+dlg.sectoredit.badhex=Línea {0}: «{1}» no es un byte hexadecimal
+dlg.sectoredit.badcount=El sector tiene {0} bytes y el cuadro tiene {1}
+dlg.sectoredit.refuse.missing=Este sector no tiene datos que editar: no se encontró en su pista.
+dlg.sectoredit.refuse.crc=Este sector tiene un error de CRC. Escribirlo le daría un CRC correcto, lo que oculta un daño o deshace una protección contra copia, así que no se edita aquí.
+dlg.sectoredit.refuse.size=Este sector contiene {0} bytes. Aquí solo se editan sectores de 256 bytes.
+dlg.sectoredit.refuse.stray=El número de este sector está fuera de los números habituales de su pista, señal de protección contra copia, así que no se edita aquí.
+dlg.sectoredit.refuse.duplicate=Este número de sector está más de una vez en su pista, señal de protección contra copia, así que no se edita aquí.
+dlg.sectoredit.refuse.noreport=Este trs80-tool no informa de señales de protección contra copia («sectors --protection»), así que no se edita ningún sector con él.
+dlg.sectoredit.refuse.protection=trs80-tool señala este sector o su pista como señal de protección contra copia, así que no se edita aquí:\n\n{0}
+dlg.sectoredit.verify.gone=el sector no se encontró después de escribir
+dlg.sectoredit.verify.differs=el sector no se lee como se editó
+dlg.sectoredit.verify.other=cambiaron otros {0} sector(es)
+msg.sectoredit.pick=Haga clic primero en un sector del mapa.
+msg.sectoredit.readonly=Esta imagen está abierta en solo lectura ({0}), así que sus sectores no se pueden editar.
+msg.sectoredit.noplace=Este trs80-tool no tiene el comando «disk place» (llegó con la 5.11.0), y es el que escribe el sector.
+msg.sectoredit.nochange=No se cambió ningún byte, así que no hay nada que escribir.
+msg.sectoredit.confirm=¿Escribir {0} byte(s) cambiado(s) en el cilindro {1}, cara {2}, sector {3} de {4}?\n\nEl archivo de imagen cambia de inmediato y no se puede deshacer. Guarde una copia de la imagen si le importa.
+msg.sectoredit.confirm.files=\n\nEste sector pertenece a: {0}
+msg.sectoredit.written=El sector se escribió y se volvió a leer: sus {0} bytes están como se editaron, su CRC es correcto y ningún otro sector cambió.
+msg.sectoredit.notverified=trs80-tool escribió el sector, pero la relectura no es la esperada:\n\n{0}
+msg.sectoredit.failed=trs80-tool no pudo escribir el sector:\n\n{0}
+# The Document view's labels over a document's own headers, footers and footnotes.
+doc.role.header=Encabezado:
+doc.role.headerodd=Encabezado (páginas impares):
+doc.role.headereven=Encabezado (páginas pares):
+doc.role.footer=Pie de página:
+doc.role.footerodd=Pie de página (páginas impares):
+doc.role.footereven=Pie de página (páginas pares):
+doc.role.pageline=Línea del número de página:
+doc.role.headerorfooter=Encabezado o pie de página:
+doc.role.footnote=Notas al pie:
+
+# Archives (trs80-tool 6.2.0): an ARC archive, an LBR library or a squeezed file opened like a disk, read-only,
+# and the load map of a CMD program in File properties. ARC, LBR and CMD are not translated.
+caption.archive=Archivo comprimido
+menu.archive=Archivo co&mprimido
+menu.archive.todisk=Copiar los &archivos a una imagen de disco...
+disk.readonly.archive=Los archivos comprimidos son de solo lectura en este programa.
+archive.packed={0} bytes comprimidos
+msg.archive.unreadable=No se puede abrir {0}: {1}
+msg.archivetodisk.done=Los archivos se copiaron a {0}.\n\n¿Abrir ahora esa imagen?
+dlg.fileprops.loadmap=Mapa de carga:
+cmdmap.entry=Punto de entrada: {0}
+cmdmap.noentry=Punto de entrada: ninguno
+cmdmap.range=Carga de {0} a {1} ({2} bytes)
+cmdmap.more=... y {0} zonas de memoria más
+cmdmap.span=En total: de {0} a {1}, {2} bytes cargados
+cmdmap.error=Error en el registro de la posición {0}
+cmdmap.after={0} bytes después del final del programa

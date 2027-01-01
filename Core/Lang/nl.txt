@@ -914,7 +914,7 @@ status.readingpartition=Partitie {0} wordt gelezen...
 # {0} is the gzipped-image pattern list, which appears twice. The patterns and
 # the | that separate them are the dialog's own structure: a translation
 # changes the descriptions and leaves the rest alone.
-filter.openimages=Schijfimages (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;{0};*.cas.gz;*.wav.gz|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Harde schijven (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Gezipte images (*.gz)|{0};*.cas.gz;*.wav.gz|Alle bestanden (*.*)|*.*
+filter.openimages=Schijfimages (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.arc;*.lbr;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;*.arc;*.ark;*.lbr;*.lqr;{0};*.cas.gz;*.wav.gz|Cassettes (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Harde schijven (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Archieven (*.arc;*.lbr)|*.arc;*.ark;*.pak;*.lbr;*.lqr|Gezipte images (*.gz)|{0};*.cas.gz;*.wav.gz|Alle bestanden (*.*)|*.*
 filter.allfilessuffix=|Alle bestanden (*.*)|*.*
 # What the file list shows beside a file. "FULL" and the other protection level
 # names come from trs80-tool and stay in the code.
@@ -1149,3 +1149,69 @@ dlg.tapetodisk.pick=Schijfimage om de programma's naar te kopiëren
 filter.tapetodisk=Schijfimages (*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv)|*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv|Alle bestanden (*.*)|*.*
 msg.tapetodisk.done=De programma's zijn gekopieerd naar {0}.\n\nDat image nu openen?
 msg.drop.tape={0} is een cassette.\n\nJa: de programma's ervan naar {1} kopiëren.\nNee: in plaats daarvan de cassette openen.
+
+# The viewer's Document view: a word processor document (SuperSCRIPSIT, SCRIPSIT Pro, Scripsit) shown with
+# its own formatting. The product names are not translated and are not in this table.
+dlg.viewer.kind.document=Document
+dlg.viewer.doc.damaged=een deel van het document kon niet worden gelezen
+filter.document=RTF-opmaak (*.rtf)|*.rtf|Tekstbestand (*.txt)|*.txt|Alle bestanden (*.*)|*.*
+# The sector editor (Sector map > Edit sector...): one 256-byte sector as a hex dump, written back with
+# trs80-tool's "disk place". The refusals name why a sector is left alone.
+btn.editsector=Sector bewerken...
+btn.writesector=Naar schijf schrijven
+btn.tidydump=Opschonen
+btn.revert=Terugzetten
+caption.sectoredit=Sector bewerken
+dlg.sectoredit.title=Sector bewerken - cilinder {0}, zijde {1}, sector {2} - {3}
+dlg.sectoredit.hint=Wijzig de hexadecimale bytes en klik op Naar schijf schrijven. De adressen links en de tekens tussen de strepen zijn alleen om te lezen. De sector houdt zijn plaats, zijn dichtheid en zijn adresmarkering, en krijgt een juiste CRC.
+dlg.sectoredit.changed={0} van {1} bytes gewijzigd
+dlg.sectoredit.unchanged=Geen byte gewijzigd
+dlg.sectoredit.badhex=Regel {0}: "{1}" is geen hexadecimale byte
+dlg.sectoredit.badcount=De sector heeft {0} bytes en het vak bevat er {1}
+dlg.sectoredit.refuse.missing=Deze sector heeft geen gegevens om te bewerken: hij is niet op zijn spoor gevonden.
+dlg.sectoredit.refuse.crc=Deze sector heeft een CRC-fout. Schrijven zou hem een juiste CRC geven, wat schade verbergt of een kopieerbeveiliging opheft, dus hij wordt hier niet bewerkt.
+dlg.sectoredit.refuse.size=Deze sector bevat {0} bytes. Hier worden alleen sectoren van 256 bytes bewerkt.
+dlg.sectoredit.refuse.stray=Het nummer van deze sector valt buiten de gebruikelijke nummers van zijn spoor, een teken van kopieerbeveiliging, dus hij wordt hier niet bewerkt.
+dlg.sectoredit.refuse.duplicate=Dit sectornummer staat meer dan eens op zijn spoor, een teken van kopieerbeveiliging, dus hij wordt hier niet bewerkt.
+dlg.sectoredit.refuse.noreport=Deze trs80-tool meldt geen tekenen van kopieerbeveiliging ("sectors --protection"), dus er wordt geen sector mee bewerkt.
+dlg.sectoredit.refuse.protection=trs80-tool noemt deze sector of zijn spoor als teken van kopieerbeveiliging, dus hij wordt hier niet bewerkt:\n\n{0}
+dlg.sectoredit.verify.gone=de sector is na het schrijven niet gevonden
+dlg.sectoredit.verify.differs=de sector leest niet terug zoals bewerkt
+dlg.sectoredit.verify.other={0} andere sector(en) gewijzigd
+msg.sectoredit.pick=Klik eerst op een sector in de kaart.
+msg.sectoredit.readonly=Deze image is alleen-lezen geopend ({0}), dus de sectoren kunnen niet worden bewerkt.
+msg.sectoredit.noplace=Deze trs80-tool heeft de opdracht "disk place" niet (gekomen met 5.11.0), en die schrijft de sector.
+msg.sectoredit.nochange=Er is geen byte gewijzigd, dus er valt niets te schrijven.
+msg.sectoredit.confirm={0} gewijzigde byte(s) schrijven naar cilinder {1}, zijde {2}, sector {3} van {4}?\n\nHet imagebestand wordt meteen gewijzigd en dit kan niet ongedaan worden gemaakt. Bewaar een kopie van de image als die ertoe doet.
+msg.sectoredit.confirm.files=\n\nDeze sector hoort bij: {0}
+msg.sectoredit.written=De sector is geschreven en teruggelezen: de {0} bytes zijn zoals bewerkt, de CRC is goed en geen andere sector is gewijzigd.
+msg.sectoredit.notverified=trs80-tool heeft de sector geschreven, maar het teruglezen is niet zoals verwacht:\n\n{0}
+msg.sectoredit.failed=trs80-tool kon de sector niet schrijven:\n\n{0}
+# The Document view's labels over a document's own headers, footers and footnotes.
+doc.role.header=Koptekst:
+doc.role.headerodd=Koptekst (oneven pagina's):
+doc.role.headereven=Koptekst (even pagina's):
+doc.role.footer=Voettekst:
+doc.role.footerodd=Voettekst (oneven pagina's):
+doc.role.footereven=Voettekst (even pagina's):
+doc.role.pageline=Regel met paginanummer:
+doc.role.headerorfooter=Koptekst of voettekst:
+doc.role.footnote=Voetnoten:
+
+# Archives (trs80-tool 6.2.0): an ARC archive, an LBR library or a squeezed file opened like a disk, read-only,
+# and the load map of a CMD program in File properties. ARC, LBR and CMD are not translated.
+caption.archive=Archief
+menu.archive=A&rchief
+menu.archive.todisk=&Bestanden naar een schijfimage kopiëren...
+disk.readonly.archive=Archieven zijn in dit programma alleen-lezen.
+archive.packed={0} bytes ingepakt
+msg.archive.unreadable={0} kan niet worden geopend: {1}
+msg.archivetodisk.done=De bestanden zijn gekopieerd naar {0}.\n\nDat image nu openen?
+dlg.fileprops.loadmap=Laadkaart:
+cmdmap.entry=Startadres: {0}
+cmdmap.noentry=Startadres: geen
+cmdmap.range=Laadt {0} tot en met {1} ({2} bytes)
+cmdmap.more=... en nog {0} geheugengebieden
+cmdmap.span=In totaal: {0} tot en met {1}, {2} bytes geladen
+cmdmap.error=Fout in het record op positie {0}
+cmdmap.after={0} bytes na het einde van het programma

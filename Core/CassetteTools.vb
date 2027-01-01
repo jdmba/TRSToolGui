@@ -254,7 +254,9 @@ Public Module CassetteTools
         Return f.CassetteCopy.Value.ToString(Globalization.CultureInfo.InvariantCulture)
     End Function
 
-    Private ReadOnly ImageExtensions As String() = {".dmk", ".dsk", ".jv1", ".jv3", ".hfe", ".mfm", ".imd", ".scp", ".hdv", ".hdv1", ".hdv2", ".emu", ".cas", ".wav"}
+    ' .arc, .ark, .lbr and .lqr are archives, which trs80-tool 6.2.0 opens like an image. A squeezed file has no
+    ' extension of its own (its middle letter is a Q), so one of those is opened through File > Open.
+    Private ReadOnly ImageExtensions As String() = {".dmk", ".dsk", ".jv1", ".jv3", ".hfe", ".mfm", ".imd", ".scp", ".hdv", ".hdv1", ".hdv2", ".emu", ".cas", ".wav", ".arc", ".ark", ".lbr", ".lqr"}
 
     ''' <summary>True for a CAS or WAV file, gzipped or not, going by its name.</summary>
     Public Function IsTapeFile(filePath As String) As Boolean

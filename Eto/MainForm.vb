@@ -644,7 +644,7 @@ Public Class MainForm
         Dim liveCount As Integer = SelectedFiles().Count
         Dim deletedSel As List(Of DiskFile) = SelectedDeletedFiles()
         Dim hasDisk As Boolean = EngineHasDisk("add")
-        Dim floppy As Boolean = isOpen AndAlso Not _disk.IsHardDisk AndAlso Not _disk.IsCassette
+        Dim floppy As Boolean = isOpen AndAlso Not _disk.IsHardDisk AndAlso Not _disk.IsNotDisk
         _miClose.Enabled = isOpen
         _miDiskProps.Enabled = isOpen : _tbProps.Enabled = isOpen
         _miCopy.Enabled = isOpen AndAlso (liveCount > 0 OrElse deletedSel.Any(Function(f) f.IsRecoverable)) : _tbCopy.Enabled = _miCopy.Enabled
@@ -680,6 +680,9 @@ Public Class MainForm
         _cxUnkill.ToolTip = _miUnkill.ToolTip
         _cxExtract.Enabled = isOpen AndAlso _rows.Count > 0
         Dim cassette As Boolean = isOpen AndAlso _disk.IsCassette
+        ' An ARC archive, an LBR library or a squeezed file (trs80-tool 6.2.0): read like a tape, with no sectors and no DOS.
+        Dim archive As Boolean = isOpen AndAlso _disk.IsArchive
+        Dim notDisk As Boolean = cassette OrElse archive
         _miSaveAs.Enabled = (floppy OrElse cassette) AndAlso EngineHasTop("convert")
         _miSectorMap.Enabled = floppy AndAlso EngineHasTop("sectors") : _tbSectors.Enabled = _miSectorMap.Enabled
         _miDmkInfo.Enabled = floppy
@@ -689,7 +692,7 @@ Public Class MainForm
         _miCpmFormat.Enabled = floppy AndAlso Program.Tool.Has520 AndAlso Not ConsoleRunning()
         ' trs80-tool 5.2.0 also maps the open partition of a hard disk.
         _miGranuleMap.Enabled = (floppy OrElse (isOpen AndAlso _disk.IsHardDisk AndAlso Program.Tool.Has520)) AndAlso EngineHasDisk("map")
-        _miCheckRepair.Enabled = isOpen AndAlso Not _disk.IsCassette AndAlso EngineHasDisk("check")
+        _miCheckRepair.Enabled = isOpen AndAlso Not _disk.IsNotDisk AndAlso EngineHasDisk("check")
         _miFormat.Enabled = floppy AndAlso writable AndAlso EngineHasDisk("format")
         _miTrim.Enabled = floppy AndAlso Not ConsoleRunning() AndAlso EngineHasDisk("trim")
         ' "disk import" is trs80-tool 5.3.0's; CanImport tests the version as well as the probe, because
@@ -702,18 +705,22 @@ Public Class MainForm
         _miPlace.Enabled = floppy AndAlso writable AndAlso Program.Tool.CanPlace
         ' trs80-tool 6.0.0 boots hard disks too ("run IMAGE.hdv --partition N").
         _miBoot.Enabled = (floppy OrElse cassette OrElse (isOpen AndAlso _disk.IsHardDisk AndAlso Program.Tool.CanBootHardDisks)) AndAlso Not ConsoleRunning() AndAlso EngineHasTop("run")
-        _miTapeToDisk.Enabled = cassette AndAlso Not ConsoleRunning() AndAlso Program.Tool.CanImport
+        _miTapeToDisk.Enabled = notDisk AndAlso Not ConsoleRunning() AndAlso Program.Tool.CanImport
         _miWaveform.Enabled = cassette AndAlso _disk.ImageFormat = "WAV"
         ' The Disk menu is the Tape menu while a cassette (.cas, .wav) is open: it takes that name and shows only
         ' what a tape has (copy to a disk image, the waveform, boot); with a disk open, or nothing, the two
-        ' tape items are the ones hidden.
-        _mDisk.Text = UiText.T(If(cassette, "menu.tape", "menu.disk"))
+        ' tape items are the ones hidden. With an archive open it is the Archive menu, and "copy to a disk
+        ' image" speaks of files.
+        _mDisk.Text = UiText.T(If(cassette, "menu.tape", If(archive, "menu.archive", "menu.disk")))
+        _miTapeToDisk.Text = UiText.T(If(archive, "menu.archive.todisk", "menu.disk.tapetodisk"))
         For Each it In {_miSectorMap, _miDmkInfo, _miTrackHex, _miGranuleMap, _miCheckRepair, _miCpmFormat, _miImport, _miFormat, _miTrim, _miPlace, _miShell}
-            it.Visible = Not cassette
+            it.Visible = Not notDisk
         Next
-        _sepDiskTools.Visible = Not cassette
-        _miTapeToDisk.Visible = cassette : _miWaveform.Visible = cassette
-        _miShell.Enabled = isOpen AndAlso Not _disk.IsCassette AndAlso Not ConsoleRunning()
+        _sepDiskTools.Visible = Not notDisk
+        _miTapeToDisk.Visible = notDisk : _miWaveform.Visible = cassette
+        ' Nothing in an archive boots.
+        _miBoot.Visible = Not archive
+        _miShell.Enabled = isOpen AndAlso Not _disk.IsNotDisk AndAlso Not ConsoleRunning()
         _miRunEmpty.Enabled = Not ConsoleRunning() AndAlso EngineHasTop("run")
         _miLineEnds.Enabled = EngineHasTop("text")
         If _cmdCopy IsNot Nothing Then
@@ -902,7 +909,8 @@ Public Class MainForm
         Try
             Dim keepPart As Integer = If(_disk IsNot Nothing AndAlso String.Equals(_disk.Path, imagePath, HostPlatform.PathComparison) AndAlso _disk.ActivePartition IsNot Nothing, _disk.ActivePartition.Number, 0)
             _disk = Await DiskImage.LoadAsync(Program.Tool, Path.GetFullPath(imagePath), keepPart, Program.Settings.ShowDeleted)
-            Program.Settings.AddMru(_disk.Path)
+            ' An archive opened out of a disk is a copy in this program's own temporary folder: not one to offer again.
+            If Not Program.IsTempPath(_disk.Path) Then Program.Settings.AddMru(_disk.Path)
             RebuildRecentMenu()
             RebuildPartitionMenu()
             FillList(Nothing)
@@ -966,6 +974,8 @@ Public Class MainForm
         If f.CassetteText.Length > 0 Then attrs = f.CassetteText
         ' Nor has an MMSFORTH block; the column shows its first line, which says what the block is.
         If f.BlockTitle.Length > 0 Then attrs = f.BlockTitle
+        ' A file of an archive: how it is packed, and in an ARC archive its packed size.
+        If f.ArchiveText.Length > 0 Then attrs = f.ArchiveText
         Return attrs
     End Function
 
@@ -1263,7 +1273,7 @@ Public Class MainForm
             OnConvertFiles(New String() {_disk.Path})
             Return
         End If
-        If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse _disk.IsCassette Then Return
+        If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse _disk.IsNotDisk Then Return
         Dim startName As String = Path.Combine(Path.GetDirectoryName(_disk.Path), Path.GetFileNameWithoutExtension(HostFiles.WithoutGzipSuffix(_disk.Path)))
         Dim target As String = Ui.PickSave(Me, UiText.T("caption.saveimageastitle"), UiText.T("filter.saveimageas"), startName)
         If target Is Nothing Then Return
@@ -1310,18 +1320,24 @@ Public Class MainForm
 
     Private Sub OnSectorMap()
         If _busy OrElse _disk Is Nothing Then Return
-        If _disk.IsHardDisk OrElse _disk.IsCassette Then
+        If _disk.IsHardDisk OrElse _disk.IsNotDisk Then
             Ui.Info(Me, UiText.T("msg.sectormap.floppyonly"), UiText.T("caption.sectormap"))
             Return
         End If
         Dim f As New SectorMapForm(_disk)
+        ' The sector editor in that window changes the image; the file list is read again when it has.
+        Dim shown As DiskImage = _disk
+        AddHandler f.DiskChanged, Async Sub()
+                                      If _busy OrElse _disk IsNot shown Then Return
+                                      Await RefreshAsync()
+                                  End Sub
         f.ShowOwned(Me)
     End Sub
 
     ''' <summary>Disk -> DMK analysis: the program's own reading of the DMK (DmkAnalyzer, DosIdentifier, DiskInfoForm).</summary>
     Private Async Sub OnDmkInfo()
         If _busy OrElse _disk Is Nothing Then Return
-        If _disk.IsHardDisk OrElse _disk.IsCassette Then
+        If _disk.IsHardDisk OrElse _disk.IsNotDisk Then
             Ui.Info(Me, UiText.T("msg.dmk.floppyonly"), UiText.T("caption.dmkanalysis"))
             Return
         End If
@@ -1339,7 +1355,7 @@ Public Class MainForm
     ''' </summary>
     Private Sub OnTrackHex()
         If _busy OrElse _disk Is Nothing Then Return
-        If _disk.IsHardDisk OrElse _disk.IsCassette Then
+        If _disk.IsHardDisk OrElse _disk.IsNotDisk Then
             Ui.Info(Me, UiText.T("msg.dmk.floppyonly"), UiText.T("caption.dmkanalysis"))
             Return
         End If
@@ -1420,24 +1436,27 @@ Public Class MainForm
 
     ''' <summary>Disk -> Copy programs to a disk image: "disk TARGET import TAPE [NAME...]" with the open cassette as the source. The selected programs, or all of them.</summary>
     Private Async Sub OnTapeToDisk()
-        If _busy OrElse _disk Is Nothing OrElse Not _disk.IsCassette OrElse ConsoleRunning() Then Return
+        If _busy OrElse _disk Is Nothing OrElse Not _disk.IsNotDisk OrElse ConsoleRunning() Then Return
+        Dim fromArchive As Boolean = _disk.IsArchive
         Dim target As String = Ui.PickFile(Me, UiText.T("dlg.tapetodisk.pick"), UiText.T("filter.tapetodisk"))
         If target Is Nothing Then Return
         Dim names As New List(Of String)
         For Each f In SelectedFiles()
-            names.Add(f.FullName)
+            ' A member trs80-tool can't unpack has no bytes to copy, and naming it would stop the whole import.
+            If f.Unreadable.Length = 0 Then names.Add(f.FullName)
         Next
         Try
-            If Not Await ImportFromTapeAsync(target, Nothing, _disk.Path, names) Then Return
-            If Ui.Ask(Me, UiText.T("msg.tapetodisk.done", target), UiText.T("caption.cassette")) Then Await OpenImageAsync(target)
+            If Not Await ImportFromTapeAsync(target, Nothing, _disk.Path, names, fromArchive) Then Return
+            If Ui.Ask(Me, UiText.T(If(fromArchive, "msg.archivetodisk.done", "msg.tapetodisk.done"), target), UiText.T(If(fromArchive, "caption.archive", "caption.cassette"))) Then Await OpenImageAsync(target)
         Catch ex As Exception
             Ui.Fail(Me, ex.Message, Program.AppName)
         End Try
     End Sub
 
     ''' <summary>Copy programs from a CAS or WAV file onto a disk image with trs80-tool's "disk import". True when it went through.</summary>
-    Private Async Function ImportFromTapeAsync(targetImage As String, partition As String, tapePath As String, names As IEnumerable(Of String)) As Task(Of Boolean)
-        Dim request As New Trs80Tool.ImportRequest With {.SourceImage = tapePath}
+    Private Async Function ImportFromTapeAsync(targetImage As String, partition As String, tapePath As String, names As IEnumerable(Of String), Optional fromArchive As Boolean = False) As Task(Of Boolean)
+        ' The files of an archive are copied byte for byte: nothing says which BASIC or which system they are for.
+        Dim request As New Trs80Tool.ImportRequest With {.SourceImage = tapePath, .Binary = fromArchive}
         If names IsNot Nothing Then request.Names.AddRange(names)
         SetBusy(True, UiText.T("status.updatingdisk"))
         Dim r As ToolResult = Nothing
@@ -1450,7 +1469,7 @@ Public Class MainForm
         SetBusy(False, Nothing)
         If failure Is Nothing AndAlso Not r.Succeeded Then failure = r.ErrorText
         If failure IsNot Nothing Then
-            Ui.Warn(Me, failure, UiText.T("caption.cassette"))
+            Ui.Warn(Me, failure, UiText.T(If(fromArchive, "caption.archive", "caption.cassette")))
             Return False
         End If
         Return True
@@ -1495,7 +1514,7 @@ Public Class MainForm
     ''' directory are not touched. When trs80-tool refuses and names --force, the user is asked once whether to write anyway.
     ''' </summary>
     Private Async Sub OnPlace()
-        If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse _disk.IsCassette OrElse Not _disk.IsWritable Then Return
+        If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse _disk.IsNotDisk OrElse Not _disk.IsWritable Then Return
         Dim title As String = UiText.T("dlg.place.title")
         Dim hostFile As String = Ui.PickFile(Me, UiText.T("dlg.place.pickfile"), UiText.T("filter.anyfile"))
         If hostFile Is Nothing Then Return
@@ -1588,7 +1607,7 @@ Public Class MainForm
     ''' hand the choice back to trs80-tool. The choice lasts for this image until the program closes.
     ''' </summary>
     Private Async Sub OnCpmFormat()
-        If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse _disk.IsCassette OrElse ConsoleRunning() Then Return
+        If _busy OrElse _disk Is Nothing OrElse _disk.IsHardDisk OrElse _disk.IsNotDisk OrElse ConsoleRunning() Then Return
         Dim imagePath As String = _disk.Path
         Dim before As String = Program.Tool.CpmFormatOf(imagePath)
         Dim layouts As String
@@ -1844,9 +1863,61 @@ Public Class MainForm
             Ui.Info(Me, UiText.T("msg.deleted.cannotview", sel(0).SlashName, sel(0).DeletedStateText), UiText.T("caption.deleted"))
             Return
         End If
+        ' trs80-tool 6.2.0: a member of an archive it can't unpack (crunched, CrLZH, an unknown ARC method) has no bytes.
+        If sel(0).Unreadable.Length > 0 Then
+            Ui.Info(Me, UiText.T("msg.archive.unreadable", sel(0).SlashName, sel(0).Unreadable), UiText.T("caption.archive"))
+            Return
+        End If
+        ' An archive kept as a file (an .LBR or .ARC on a CP/M disk, a squeezed file, a library inside a
+        ' library): opened in a window of its own, where its files are listed like a disk's.
+        If Not sel(0).IsDeleted AndAlso Program.Tool.OpensArchives AndAlso DiskFile.IsArchiveContent(sel(0).ContentType) Then
+            OpenArchiveFile(sel(0))
+            Return
+        End If
         Dim v As New ViewerForm(_disk, sel(0))
         v.ShowOwned(Me)
     End Sub
+
+    ''' <summary>
+    ''' Copy an archive that is a file of the open image into this program's temporary folder, under its own
+    ''' name, and open the copy in a new window. The image it came from is not changed and stays open.
+    ''' </summary>
+    Private Async Sub OpenArchiveFile(f As DiskFile)
+        Dim host As String = Nothing
+        Dim failure As String = Nothing
+        SetBusy(True, UiText.T("status.extractingfile", f.SlashName))
+        Try
+            Dim bytes As Byte() = Await Program.Tool.ReadFileBytesAsync(_disk.Path, _disk.PartitionArg, f.TrsName)
+            host = Path.Combine(Program.NewTempDir(), TextUtil.HostNameFromTrs(f.TrsName, False))
+            File.WriteAllBytes(host, bytes)
+        Catch ex As Exception
+            failure = ex.Message
+        End Try
+        SetBusy(False, Nothing)
+        If failure IsNot Nothing Then
+            Ui.Fail(Me, failure, UiText.T("caption.archive"))
+            Return
+        End If
+        Dim w As MainForm = WindowList.NewWindow()
+        If w IsNot Nothing Then w.BeginOpen(host)
+    End Sub
+
+    ''' <summary>
+    ''' What a CMD file loads, as lines for File properties: trs80-tool 6.2.0's "info --json" on a copy of the
+    ''' file's bytes. Nothing for any other file, an older tool, or when the file can't be read.
+    ''' </summary>
+    Private Async Function LoadMapLinesAsync(f As DiskFile) As Task(Of List(Of String))
+        If f Is Nothing OrElse f.IsDeleted OrElse Not Program.Tool.OpensArchives OrElse Not String.Equals(f.ContentType, "cmdProgram", StringComparison.Ordinal) Then Return Nothing
+        Try
+            Dim bytes As Byte() = Await Program.Tool.ReadFileBytesAsync(_disk.Path, _disk.PartitionArg, f.TrsName)
+            Dim host As String = Path.Combine(Program.NewTempDir(), "loadmap.cmd")
+            File.WriteAllBytes(host, bytes)
+            Dim lines As List(Of String) = Trs80Tool.CmdLoadMapLines(Await Program.Tool.CmdLoadMapAsync(host))
+            Return If(lines.Count > 0, lines, Nothing)
+        Catch ex As Exception
+            Return Nothing
+        End Try
+    End Function
 
     Private Async Sub OnFileProperties()
         If _busy OrElse _disk Is Nothing Then Return
@@ -1857,7 +1928,8 @@ Public Class MainForm
         End If
         If sel.Count <> 1 Then Return
         Dim f As DiskFile = sel(0)
-        Dim dlg As New FilePropertiesForm(_disk, f)
+        Dim loadMap As List(Of String) = Await LoadMapLinesAsync(f)
+        Dim dlg As New FilePropertiesForm(_disk, f, loadMap)
         If Not dlg.ShowOk(Me) Then Return
         Dim changed As Boolean = False
         Dim failure As String = Nothing

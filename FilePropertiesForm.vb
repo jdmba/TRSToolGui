@@ -45,10 +45,14 @@ Public Class FilePropertiesForm
     ' trs80-tool 5.7.0 and later names the eight levels of the open disk itself; the two lists in MultiAttrib
     ' are what an older one is read by.
 
-    Public Sub New(disk As DiskImage, file As DiskFile)
+    ''' <summary>What a CMD file loads, one line each (Trs80Tool.CmdLoadMapLines); Nothing when there is nothing to show.</summary>
+    Private ReadOnly _loadMap As List(Of String)
+
+    Public Sub New(disk As DiskImage, file As DiskFile, Optional loadMap As List(Of String) = Nothing)
         Icon = Program.WindowIcon
         _disk = disk
         _file = file
+        _loadMap = loadMap
         BuildUi()
     End Sub
 
@@ -166,6 +170,13 @@ Public Class FilePropertiesForm
         AddStatic(y, UiText.T("dlg.fileprops.kind"), If(_file.ContentType.Length > 0, UiText.T("dlg.fileprops.kindvalue", _file.Description, _file.ContentType), _file.Description)) : y += 24
         If _file.Damage.Length > 0 Then AddStatic(y, UiText.T("dlg.fileprops.damage"), _file.Damage) : y += 24
         If _file.Sha256.Length > 0 Then AddStatic(y, UiText.T("dlg.fileprops.sha"), _file.Sha256) : y += 24
+        ' trs80-tool 6.2.0: the entry point of a CMD program and the memory it loads into.
+        If _loadMap IsNot Nothing Then
+            For i As Integer = 0 To _loadMap.Count - 1
+                AddStatic(y, If(i = 0, UiText.T("dlg.fileprops.loadmap"), ""), _loadMap(i)) : y += 20
+            Next
+            y += 4
+        End If
 
         If _disk.IsTrsdosFamily Then
             Dim lblProt As Label = AddLabel(12, y + 3, UiText.T("dlg.fileprops.protection"))
@@ -235,6 +246,8 @@ Public Class FilePropertiesForm
             If _file.CassetteText.Length > 0 Then attrs = _file.CassetteText
             ' Nor has an MMSFORTH block; the row shows its first line, which says what the block is.
             If _file.BlockTitle.Length > 0 Then attrs = _file.BlockTitle
+            ' A file of an archive: how it is packed, and in an ARC archive its packed size.
+            If _file.ArchiveText.Length > 0 Then attrs = _file.ArchiveText
             ' CP/M 3's date stamps, on a disk that keeps them.
             Dim stamped As Boolean = _file.CpmCreated.Length > 0 OrElse _file.CpmUpdated.Length > 0 OrElse _file.CpmAccessed.Length > 0
             If _file.CpmCreated.Length > 0 Then AddStatic(y, UiText.T("dlg.fileprops.cpmcreated"), _file.CpmCreated.Replace("T"c, " "c)) : y += 24
@@ -253,7 +266,7 @@ Public Class FilePropertiesForm
             Else
                 AddStatic(y, UiText.T("dlg.fileprops.attributes"), If(attrs.Trim().Length > 0, attrs, UiText.T("dlg.fileprops.attrsnone"))) : y += 24
                 ' A tape is not a disk: it gets the sentence the status bar and Disk properties use for a cassette.
-                AddLabel(12, y, If(_disk.IsCassette, UiText.T("disk.readonly.cassette"), If(_disk.IsCpm, UiText.T("dlg.fileprops.cpmneeds520"), UiText.T("dlg.fileprops.nochange")))) : y += 24
+                AddLabel(12, y, If(_disk.IsCassette, UiText.T("disk.readonly.cassette"), If(_disk.IsArchive, UiText.T("disk.readonly.archive"), If(_disk.IsCpm, UiText.T("dlg.fileprops.cpmneeds520"), UiText.T("dlg.fileprops.nochange"))))) : y += 24
             End If
         End If
 

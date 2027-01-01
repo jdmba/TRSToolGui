@@ -33,6 +33,7 @@ Public Class ViewerForm
         Hex
         Directory
         Zeus
+        Document
     End Enum
 
     Private ReadOnly _disk As DiskImage
@@ -44,6 +45,12 @@ Public Class ViewerForm
     Private _rich As RichTextArea = Nothing
     ''' <summary>The same view as plain text, which is what Save as writes.</summary>
     Private _dirText As String = ""
+    ''' <summary>A word processor document (any kind Core\WordProcessorDocument.vb reads), decoded when the file is read.</summary>
+    Private _doc As WpDocument = Nothing
+    ''' <summary>The Document view, with the document's bold, underline and strike-through; made the first time it is shown.</summary>
+    Private _docRich As RichTextArea = Nothing
+    ''' <summary>The same view as plain text, which is what Save as writes.</summary>
+    Private _docText As String = ""
     Private ReadOnly _pic As New ImageView()
     Private ReadOnly _picScroll As New Scrollable With {.BackgroundColor = Colors.Black}
     Private ReadOnly _view As New Panel()
@@ -127,6 +134,14 @@ Public Class ViewerForm
             _asm = AsmSource.Analyze(_bytes)
             _lblInfo.Text &= "  •  " & _asm.Summary()
         End If
+        If _kinds(0) = ViewerKind.Document Then
+            ' Which word processor wrote it, the name the document gives itself, and a note when part of it could not be read.
+            _doc = WordProcessorDocuments.Decode(_bytes, _file.Extension)
+            If _doc IsNot Nothing Then
+                _lblInfo.Text &= "  •  " & _doc.ProductName & If(_doc.Name.Length > 0, ": " & _doc.Name, "") &
+                                 If(_doc.Problems.Count > 0, "  •  " & UiText.T("dlg.viewer.doc.damaged"), "")
+            End If
+        End If
         Dim basicKind As String = BasicKindLabel()
         If basicKind.Length > 0 Then Title = UiText.T("dlg.viewer.titlekind", UiText.T("dlg.viewer.title", ShownName), basicKind)
         _loading = True
@@ -152,6 +167,7 @@ Public Class ViewerForm
             Case ViewerKind.Text : Return UiText.T("dlg.viewer.kind.text")
             Case ViewerKind.Directory : Return UiText.T("dlg.viewer.kind.directory")
             Case ViewerKind.Zeus : Return UiText.T("dlg.viewer.kind.zeus")
+            Case ViewerKind.Document : Return UiText.T("dlg.viewer.kind.document")
             Case Else : Return UiText.T("dlg.viewer.kind.hex")
         End Select
     End Function
@@ -170,6 +186,7 @@ Public Class ViewerForm
             Case ViewerKind.Text : Return "Text"
             Case ViewerKind.Directory : Return "Directory"
             Case ViewerKind.Zeus : Return "Zeus"
+            Case ViewerKind.Document : Return "Document"
             Case Else : Return "Hexadecimal"
         End Select
     End Function
@@ -182,12 +199,18 @@ Public Class ViewerForm
         _kinds.Clear()
         Dim trsdos As Boolean = _disk.IsTrsdosFamily
         Dim ct As String = _file.ContentType
+        ' A word processor's own document format. SuperSCRIPSIT, SCRIPSIT Pro, LeScript and Zorlof files carry
+        ' a signature; Scripsit, Lazy Writer, NewScript, Allwrite and Electric Pencil files are told by what
+        ' is in them (and Pencil's by its extension), so that test waits its turn below.
+        Dim wp As WpKind = WordProcessorDocuments.Detect(_bytes, _file.Extension)
         If trsdos AndAlso Not _file.IsDeleted AndAlso DirectoryDecoder.IsDirectoryFileName(_file.TrsName) AndAlso
            DirectoryDecoder.CanDecode(_bytes, DirectoryHints.FromDisk(_disk, _file)) Then
             ' The directory itself: its GAT, HIT and entries, field by field.
             _kinds.Add(ViewerKind.Directory) : _kinds.Add(ViewerKind.Hex)
         ElseIf trsdos AndAlso ct = "hiResScreen" Then
             _kinds.Add(ViewerKind.Graphics) : _kinds.Add(ViewerKind.Hex)
+        ElseIf WordProcessorDocuments.HasSignature(wp) Then
+            _kinds.Add(ViewerKind.Document) : _kinds.Add(ViewerKind.Text) : _kinds.Add(ViewerKind.Hex)
         ElseIf trsdos AndAlso (ct = "edtasm" OrElse FileKinds.IsEdtasm(_bytes)) Then
             _kinds.Add(ViewerKind.Edtasm) : _kinds.Add(ViewerKind.Hex) : _kinds.Add(ViewerKind.Text)
         ElseIf ct = "zeus" OrElse AsmSource.LooksZeusTokenized(_bytes) Then
@@ -202,6 +225,8 @@ Public Class ViewerForm
         ElseIf _disk.IsCassette AndAlso (ct = "systemProgram" OrElse CassetteTools.SystemChecksums(_bytes, 0, 0)) Then
             ' A SYSTEM program on a tape (.3BN): machine code like a /CMD file, and trs80-tool's disasm reads it.
             _kinds.Add(ViewerKind.Disassembly) : _kinds.Add(ViewerKind.Hex) : _kinds.Add(ViewerKind.Text)
+        ElseIf wp <> WpKind.None Then
+            _kinds.Add(ViewerKind.Document) : _kinds.Add(ViewerKind.Text) : _kinds.Add(ViewerKind.Hex)
         ElseIf ct = "text" OrElse TextUtil.LooksLikeText(_file.Extension, _bytes) Then
             ' trs80-tool names plain text itself from 6.1.0; the byte test covers an older one.
             _kinds.Add(ViewerKind.Text) : _kinds.Add(ViewerKind.Hex)
@@ -240,6 +265,10 @@ Public Class ViewerForm
         End If
         If _current = ViewerKind.Directory Then
             ShowDirectory()
+            Return
+        End If
+        If _current = ViewerKind.Document Then
+            ShowDocument()
             Return
         End If
         _view.Content = _text
@@ -332,6 +361,55 @@ Public Class ViewerForm
             End Try
         End If
         _view.Content = _rich
+    End Sub
+
+    ''' <summary>
+    ''' The Document view: a word processor document in a rich text box, one paragraph a line, wrapped at
+    ''' the box's edge, with its bold, italics, underline and strike-through. Centering, indents and tab stops
+    ''' are in the Windows program's view only; this toolkit's box has no paragraph formatting.
+    ''' </summary>
+    Private Sub ShowDocument()
+        If _docRich Is Nothing Then
+            Try
+                If _doc Is Nothing Then _doc = WordProcessorDocuments.Decode(_bytes, _file.Extension)
+                _docText = _doc.ToText(vbLf)
+            Catch ex As Exception
+                _view.Content = _text
+                SetText("(" & ex.Message & ")")
+                Return
+            End Try
+            _docRich = New RichTextArea With {.ReadOnly = True, .Wrap = True, .Font = PropFont, .BackgroundColor = Colors.White, .TextColor = Colors.Black}
+            Dim sb As New StringBuilder()
+            Dim spans As New List(Of Tuple(Of Integer, Integer, WpRun))()
+            For Each p In _doc.Labelled()
+                For Each r In p.Runs
+                    Dim piece As String = If(r.IsTab, vbTab, r.Text.Replace(ChrW(&HA0), " "c).Replace(ChrW(&HAD), ""))
+                    If piece.Length = 0 Then Continue For
+                    If Not r.IsTab AndAlso (r.Bold OrElse r.Italic OrElse r.Underline OrElse r.DoubleUnderline OrElse r.Strike) Then
+                        spans.Add(Tuple.Create(sb.Length, piece.Length, r))
+                    End If
+                    sb.Append(piece)
+                Next
+                sb.Append(vbLf)
+            Next
+            _docRich.Text = sb.ToString()
+            Try
+                For Each span In spans
+                    Dim stretch As Range(Of Integer) = Range.FromLength(span.Item1, span.Item2)
+                    If span.Item3.Bold Then _docRich.Buffer.SetBold(stretch, True)
+                    If span.Item3.Italic Then _docRich.Buffer.SetItalic(stretch, True)
+                    If span.Item3.Underline OrElse span.Item3.DoubleUnderline Then _docRich.Buffer.SetUnderline(stretch, True)
+                    If span.Item3.Strike Then _docRich.Buffer.SetStrikethrough(stretch, True)
+                Next
+            Catch
+                ' Without the styles the text is still all there.
+            End Try
+            Try
+                _docRich.CaretIndex = 0
+            Catch
+            End Try
+        End If
+        _view.Content = _docRich
     End Sub
 
     Private Sub SetText(content As String)
@@ -471,7 +549,7 @@ Public Class ViewerForm
             If _current = ViewerKind.Graphics Then
                 If _pngBytes IsNot Nothing Then File.WriteAllBytes(target, _pngBytes)
             Else
-                File.WriteAllText(target, Ui.HostLines(If(_current = ViewerKind.Directory, _dirText, _text.Text)), New UTF8Encoding(True))
+                File.WriteAllText(target, Ui.HostLines(If(_current = ViewerKind.Directory, _dirText, If(_current = ViewerKind.Document, _docText, _text.Text))), New UTF8Encoding(True))
             End If
         Catch ex As Exception
             Ui.Fail(Me, ex.Message, UiText.T("caption.saveviewerr"))

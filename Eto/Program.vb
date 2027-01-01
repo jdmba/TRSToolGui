@@ -228,6 +228,17 @@ Public Module Program
         End Using
     End Function
 
+    ''' <summary>True for a file inside this program's temporary folder, such as an archive copied out of a disk to be opened.</summary>
+    Public Function IsTempPath(filePath As String) As Boolean
+        If String.IsNullOrEmpty(filePath) Then Return False
+        Try
+            Dim root As String = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "TRSToolGui")) & Path.DirectorySeparatorChar
+            Return Path.GetFullPath(filePath).StartsWith(root, HostPlatform.PathComparison)
+        Catch ex As Exception
+            Return False
+        End Try
+    End Function
+
     Public Function NewTempDir() As String
         Dim d As String = Path.Combine(TempRoot, Guid.NewGuid().ToString("N").Substring(0, 8))
         Directory.CreateDirectory(d)

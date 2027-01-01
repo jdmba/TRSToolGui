@@ -154,7 +154,7 @@ Public Class DiskPropertiesForm
             AddStatic(grp1, gy, UiText.T("dlg.diskprops.location"), _disk.ActivePartition.Location) : gy += 22
         End If
         AddStatic(grp1, gy, UiText.T("dlg.diskprops.damaged"), If(_disk.Damaged, UiText.T("dlg.diskprops.damagedyes"), UiText.T("dlg.diskprops.damagedno"))) : gy += 22
-        If Not _disk.IsHardDisk AndAlso Not _disk.IsCassette AndAlso _disk.CheckText.Length > 0 Then
+        If Not _disk.IsHardDisk AndAlso Not _disk.IsNotDisk AndAlso _disk.CheckText.Length > 0 Then
             AddStatic(grp1, gy, UiText.T("dlg.diskprops.protection"), ProtectionSummary()) : gy += 22
             If _disk.ImagingArtifacts.Count > 0 Then
                 AddStatic(grp1, gy, UiText.T("dlg.diskprops.artifacts"), UiText.T("dlg.diskprops.artifactsvalue", _disk.ImagingArtifacts.Count.ToString(CultureInfo.InvariantCulture))) : gy += 22
@@ -180,7 +180,7 @@ Public Class DiskPropertiesForm
             gy += 32
         End If
         ' GUI-side identification from the bytes (DosIdentifier.vb), beside trs80-tool's "File system" line above
-        If Not _disk.IsHardDisk AndAlso Not _disk.IsCassette Then
+        If Not _disk.IsHardDisk AndAlso Not _disk.IsNotDisk Then
             Dim fromBytes As String = IdentifyFromBytes()
             If fromBytes.Length > 0 Then
                 Dim lblFb As Label = AddLabel(grp2, 12, gy + 3, UiText.T("dlg.diskprops.frombytes"))
@@ -222,7 +222,7 @@ Public Class DiskPropertiesForm
         _btnCheck.Text = UiText.T("btn.check")
         _btnCheck.Bounds = New Rectangle(10, y, 90, 26)
         AddHandler _btnCheck.Click, Async Sub() Await RunCheckAsync()
-        Dim btnDmk As New Button() With {.Text = UiText.T("btn.dmkanalysis"), .Bounds = New Rectangle(106, y, 110, 26), .Enabled = Not _disk.IsHardDisk AndAlso Not _disk.IsCassette}
+        Dim btnDmk As New Button() With {.Text = UiText.T("btn.dmkanalysis"), .Bounds = New Rectangle(106, y, 110, 26), .Enabled = Not _disk.IsHardDisk AndAlso Not _disk.IsNotDisk}
         AddHandler btnDmk.Click, Async Sub()
                                      Dim f As New DiskInfoForm(_disk.Path)
                                      UiFit.ShowOver(f, Me)

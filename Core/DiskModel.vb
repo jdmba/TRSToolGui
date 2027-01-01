@@ -99,6 +99,17 @@ Public Class DiskFile
     Public Property BasicGood As Boolean = False
     ''' <summary>WAV: what comparing this copy with the track's other copies found, ready to follow the track and copy in the Attributes column (", same as copy 1"); "" when there is nothing to say.</summary>
     Public Property CassetteCopyNote As String = ""
+    ''' <summary>
+    ''' trs80-tool 6.2.0: why the file's contents can't be read (a member of an archive packed in a way
+    ''' trs80-tool doesn't unpack, or a crunched or CrLZH file); "" when they can be. Such a file has no bytes
+    ''' to view, extract or copy.
+    ''' </summary>
+    Public Property Unreadable As String = ""
+    ''' <summary>
+    ''' What the Attributes column shows for a file of an archive: how it is packed, and in an ARC archive the
+    ''' packed size ("squeezed, 1,234 bytes packed"). "" for a file of a disk or a tape.
+    ''' </summary>
+    Public Property ArchiveText As String = ""
 
     ''' <summary>What the Attributes column shows for a tape program: "500 baud", and on a WAV "500 baud, track 1 copy 2, at 0:12". "" for a disk's file.</summary>
     Public ReadOnly Property CassetteText As String
@@ -367,6 +378,11 @@ Public Class DiskFile
         End Get
     End Property
 
+    ''' <summary>True for trs80-tool's content types of an archive kept as a file: an ARC archive, an LBR library, or a squeezed, crunched or CrLZH file.</summary>
+    Public Shared Function IsArchiveContent(contentType As String) As Boolean
+        Return contentType = "arcArchive" OrElse contentType = "lbrArchive" OrElse contentType = "cpmCompressed"
+    End Function
+
     Public Shared Function FromJson(j As Trs80Tool.FileJson) As DiskFile
         Dim f As New DiskFile With {.FullName = If(j.Name, ""), .Size = j.Size, .ContentType = If(j.ContentType, ""), .Description = If(j.Description, ""), .DecodeError = If(j.Error, ""), .Sha256 = If(j.Sha256, "")}
         If j.Cassette IsNot Nothing Then
@@ -477,6 +493,28 @@ Public Class DiskFile
         End If
         If j.Damage IsNot Nothing Then f.Damage = j.Damage.ToString()
         f.Deleted = j.Deleted
+        ' A file of an archive (trs80-tool 6.2.0).
+        If j.Arc IsNot Nothing Then
+            f.ArchiveText = If(j.Arc.Method, "")
+            If j.Arc.CompressedSize > 0 Then
+                f.ArchiveText &= If(f.ArchiveText.Length > 0, ", ", "") & UiText.T("archive.packed", j.Arc.CompressedSize.ToString("N0", CultureInfo.CurrentCulture))
+            End If
+            ' A member that can't be unpacked has size 0; the archive still says how big it was.
+            If Not String.IsNullOrEmpty(j.Unreadable) AndAlso j.Arc.OriginalSize > 0 Then f.Size = j.Arc.OriginalSize
+        ElseIf j.CpmCompressed IsNot Nothing Then
+            f.ArchiveText = If(j.CpmCompressed.Method, "")
+        ElseIf j.Lbr IsNot Nothing Then
+            ' A library keeps a created and an updated stamp; the later one is the file's date.
+            Dim stamp As String = If(String.IsNullOrEmpty(j.Lbr.Updated), j.Lbr.Created, j.Lbr.Updated)
+            If f.DateText.Length = 0 AndAlso Not String.IsNullOrEmpty(stamp) Then
+                f.DateText = stamp
+                f.DateValue = ParseToolDate(stamp)
+            End If
+        End If
+        If Not String.IsNullOrEmpty(j.Unreadable) Then
+            f.Unreadable = j.Unreadable
+            If f.DecodeError.Length = 0 Then f.DecodeError = j.Unreadable
+        End If
         Return f
     End Function
 
@@ -529,6 +567,17 @@ Public Class DiskImage
     Public Property ImageFormat As String = ""        ' JV1 JV3 DMK HFE IMD SCP HDV CAS WAV
     Public Property IsHardDisk As Boolean
     Public Property IsCassette As Boolean
+    ''' <summary>
+    ''' An ARC archive, an LBR library or a squeezed file (trs80-tool 6.2.0): its files are listed, viewed,
+    ''' extracted and copied to a disk image, and nothing in it is changed. ImageFormat is "ARC", "LBR" or "SQ".
+    ''' </summary>
+    Public Property IsArchive As Boolean
+    ''' <summary>True for what is opened like a disk and isn't one: a cassette or an archive. No sectors, no DOS, read-only.</summary>
+    Public ReadOnly Property IsNotDisk As Boolean
+        Get
+            Return IsCassette OrElse IsArchive
+        End Get
+    End Property
     ''' <summary>A WAV's INFO tags (title, artist and the like) as trs80-tool names them; empty for anything else.</summary>
     Public ReadOnly Property CassetteMetadata As New List(Of KeyValuePair(Of String, String))
     ''' <summary>A WAV file's audio frames per second (trs80-tool 5.15.0); Nothing for a CAS or an older tool.</summary>
@@ -613,7 +662,7 @@ Public Class DiskImage
 
     Public ReadOnly Property IsWritable As Boolean
         Get
-            Return ReadOnlyReason Is Nothing AndAlso Not IsCassette
+            Return ReadOnlyReason Is Nothing AndAlso Not IsNotDisk
         End Get
     End Property
 
@@ -818,7 +867,16 @@ Public Class DiskImage
         Dim dirTask As Task(Of Trs80Tool.FilesInfileJson) = tool.DirJsonAsync(imagePath, True, withDeleted)
         Dim info As Trs80Tool.InfoJson = Await infoTask
         Dim notAnImage As String = Nothing
-        If info.Error IsNot Nothing AndAlso info.Floppy Is Nothing AndAlso info.HardDisk Is Nothing AndAlso info.Cassette Is Nothing Then
+        ' An archive (trs80-tool 6.2.0): "info" names it by its content type, and gives "archive" for an ARC or an LBR.
+        Dim archiveFormat As String = ""
+        Select Case If(info.ContentType, "")
+            Case "arcArchive" : archiveFormat = "ARC"
+            Case "lbrArchive" : archiveFormat = "LBR"
+            Case "cpmCompressed" : archiveFormat = "SQ"
+        End Select
+        If archiveFormat.Length > 0 AndAlso info.Floppy Is Nothing AndAlso info.HardDisk Is Nothing AndAlso info.Cassette Is Nothing Then
+            ' Opened below, with the cassettes.
+        ElseIf info.Error IsNot Nothing AndAlso info.Floppy Is Nothing AndAlso info.HardDisk Is Nothing AndAlso info.Cassette Is Nothing Then
             notAnImage = info.Error
         ElseIf info.Floppy Is Nothing AndAlso info.HardDisk Is Nothing AndAlso info.Cassette Is Nothing Then
             notAnImage = """" & imagePath & """ is not a floppy, hard disk or cassette image." & If(info.Description Is Nothing, "", " It is: " & info.Description)
@@ -868,6 +926,10 @@ Public Class DiskImage
                     img.Partitions.Add(dp)
                 Next
             End If
+        ElseIf info.Cassette Is Nothing Then
+            img.IsArchive = True
+            img.ImageFormat = archiveFormat
+            img.ReadOnlyReason = UiText.T("disk.readonly.archive")
         Else
             img.IsCassette = True
             img.ImageFormat = If(HostFiles.ImageExtension(imagePath) = ".wav", "WAV", "CAS")
@@ -881,9 +943,18 @@ Public Class DiskImage
         End If
 
         ' A cassette, like a Xenix hard disk, is read by the top-level commands only: "disk" refuses it.
-        Trs80Tool.SetTopLevelOnly(imagePath, img.IsRawHardDisk OrElse img.IsCassette)
+        Trs80Tool.SetTopLevelOnly(imagePath, img.IsRawHardDisk OrElse img.IsNotDisk)
+        ' "extract" cuts an archive's text members at their Ctrl-Z unless it is told "--raw".
+        Trs80Tool.SetRawExtract(imagePath, img.IsArchive)
 
         Dim dirJson As Trs80Tool.FilesInfileJson = Await dirTask
+        If img.IsArchive Then
+            ' Listed again with "--raw", so that each file's size is the size "extract" writes. If that fails the first list stands.
+            Try
+                dirJson = Await tool.DirJsonRawAsync(imagePath)
+            Catch ex As Exception
+            End Try
+        End If
         If dirJson.Warnings IsNot Nothing Then
             For Each w In dirJson.Warnings
                 If Not img.Warnings.Contains(w) Then img.Warnings.Add(w)
@@ -894,7 +965,7 @@ Public Class DiskImage
             Dim df As DiskFile = DiskFile.FromJson(fj)
             If df.IsDeleted Then img.DeletedFiles.Add(df) Else img.AllFiles.Add(df)
         Next
-        If withDeleted AndAlso Not img.IsCassette Then
+        If withDeleted AndAlso Not img.IsNotDisk Then
             img.DeletedListed = True
             If dirJson.DeletedFiles IsNot Nothing Then
                 img.DeletedSupported = dirJson.DeletedFiles.Supported
@@ -954,7 +1025,7 @@ Public Class DiskImage
         ' that differs was misread, whether or not the decoder counted a bad bit.
         If img.IsCassette Then CassetteTools.CompareCopies(img.AllFiles)
 
-        If Not img.IsCassette Then Await img.RefreshStatusAsync(tool)
+        If Not img.IsNotDisk Then Await img.RefreshStatusAsync(tool)
         img.MarkLdosBits()
         Return img
     End Function
@@ -1147,6 +1218,11 @@ Public Class DiskImage
                         (pj.Location.CylinderOffset + pj.Location.CylinderCount - 1).ToString(CultureInfo.InvariantCulture) & ", heads " &
                         pj.Location.HeadOffset.ToString(CultureInfo.InvariantCulture) & "-" &
                         (pj.Location.HeadOffset + pj.Location.HeadCount - 1).ToString(CultureInfo.InvariantCulture)
+                    ' trs80-tool 6.2.0: a NEWDOS/80 partition that doesn't fill that block (lkesteloot/trs80#293).
+                    If pj.Location.SectorRun IsNot Nothing Then
+                        dp.Location &= ", " & pj.Location.SectorRun.SectorCount.ToString("N0", CultureInfo.InvariantCulture) & " sectors from sector " &
+                            pj.Location.SectorRun.FirstSector.ToString("N0", CultureInfo.InvariantCulture)
+                    End If
                 End If
             Next
             Partitions.Sort(Function(a, b) a.Number.CompareTo(b.Number))

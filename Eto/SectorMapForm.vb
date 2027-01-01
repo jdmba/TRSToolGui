@@ -8,7 +8,9 @@
 '  and side, one column per sector number), coloured by density and status as
 '  trs80-tool's own legend does it; the selected sector's header line, files
 '  and hex dump; and the list of bad sectors with the files that use them.
-'  Everything comes from one "sectors --json --contents" call.
+'  Everything comes from one "sectors --json --contents" call. "Edit
+'  sector..." opens the sector last clicked in the sector editor
+'  (SectorEditForm.vb), after Core\SectorEdit.vb has said it may be edited.
 ' ============================================================================
 Option Strict On
 Option Explicit On
@@ -53,10 +55,15 @@ Public Class SectorMapForm
     Private ReadOnly _lblSummary As New Label With {.Text = UiText.T("dlg.sectormap.reading")}
     Private ReadOnly _btnRefresh As New Button With {.Text = UiText.T("btn.refresh")}
     Private ReadOnly _btnProtection As New Button With {.Text = UiText.T("btn.protection"), .Enabled = False}
+    ''' <summary>The sector last shown, which is the one "Edit sector..." opens.</summary>
+    Private _selected As Trs80Tool.SectorJson = Nothing
     Private _rows As New List(Of MapRow)
     Private ReadOnly _columnNumber As New Dictionary(Of GridColumn, Integer)
     Private ReadOnly _monoFont As Font = Ui.Mono(9.0F)
     Private Shared ReadOnly DoubleBack As Color = Color.FromArgb(230, 238, 250)
+
+    ''' <summary>Raised after the sector editor has written to the image, so the main window reads the disk again.</summary>
+    Public Event DiskChanged As EventHandler
 
     Public Sub New(disk As DiskImage)
         _disk = disk
@@ -92,7 +99,8 @@ Public Class SectorMapForm
         Dim buttons As TableLayout = Ui.Across(Ui.Btn(UiText.T("btn.textreport"), Async Sub() Await ShowTextReportAsync(False)),
                                                Ui.Btn(UiText.T("btn.badtext"), Async Sub() Await ShowTextReportAsync(True)),
                                                Ui.Btn(UiText.T("btn.savereport"), Async Sub() Await SaveReportAsync()),
-                                               _btnRefresh, _btnProtection, Nothing, Ui.Btn(UiText.T("btn.close"), Sub() Close()))
+                                               _btnRefresh, _btnProtection, Ui.Btn(UiText.T("btn.editsector"), Async Sub() Await EditSelectedAsync()),
+                                               Nothing, Ui.Btn(UiText.T("btn.close"), Sub() Close()))
         Content = Ui.Down(split, _lblSummary,
                           Ui.Lbl(UiText.T("dlg.sectormap.legend"), True),
                           split, buttons)
@@ -125,6 +133,7 @@ Public Class SectorMapForm
             Ui.Fail(Me, UiText.T("dlg.sectormap.readfailedmsg", problem), UiText.T("caption.sectormap"))
             Return
         End If
+        _selected = Nothing
         FillGrid()
         FillBadList()
         Dim signs As Integer = If(_info.Protection Is Nothing, 0, _info.Protection.Count)
@@ -297,11 +306,13 @@ Public Class SectorMapForm
         If row.Sectors.TryGetValue(number, sj) Then
             ShowSector(sj)
         Else
+            _selected = Nothing
             _details.Text = UiText.T("dlg.sectormap.notontrack", row.Cylinder.ToString(CultureInfo.InvariantCulture), row.Side.ToString(CultureInfo.InvariantCulture), number.ToString(CultureInfo.InvariantCulture))
         End If
     End Sub
 
     Private Sub ShowSector(sj As Trs80Tool.SectorJson)
+        _selected = sj
         Dim sb As New StringBuilder()
         sb.Append(sj.HeaderText).Append(vbLf)
         If sj.ImagingArtifactText.Length > 0 Then sb.Append(UiText.T("dlg.sectormap.artifact", sj.ImagingArtifactText)).Append(vbLf)
@@ -321,6 +332,39 @@ Public Class SectorMapForm
         Catch
         End Try
     End Sub
+
+    ''' <summary>
+    ''' "Edit sector...": the sector last clicked, in the sector editor. Asked first: is the image writable,
+    ''' has this trs80-tool the "disk place" command that writes it, and may this sector be edited at all
+    ''' (Core\SectorEdit.vb refuses the ones where a write could hide damage or undo copy protection).
+    ''' </summary>
+    Private Async Function EditSelectedAsync() As Task
+        Dim caption As String = UiText.T("caption.sectoredit")
+        Dim sj As Trs80Tool.SectorJson = _selected
+        If _info Is Nothing OrElse sj Is Nothing Then
+            Ui.Info(Me, UiText.T("msg.sectoredit.pick"), caption)
+            Return
+        End If
+        If Not _disk.IsWritable Then
+            Ui.Info(Me, UiText.T("msg.sectoredit.readonly", If(_disk.ReadOnlyReason, "")), caption)
+            Return
+        End If
+        Dim caps As EngineCapabilities = Program.Tool.Capabilities
+        If caps Is Nothing OrElse Not caps.HasDisk("place") Then
+            Ui.Info(Me, UiText.T("msg.sectoredit.noplace"), caption)
+            Return
+        End If
+        Dim refusal As String = SectorEdit.Refusal(_info, sj)
+        If refusal IsNot Nothing Then
+            Ui.Info(Me, Ui.Lf(refusal), caption)
+            Return
+        End If
+        Dim dlg As New SectorEditForm(_disk, _info, sj)
+        dlg.ShowModal(Me)
+        If Not dlg.Wrote Then Return
+        Await LoadAsync()
+        RaiseEvent DiskChanged(Me, EventArgs.Empty)
+    End Function
 
     ''' <summary>A bad sector picked in the list: go to its row in the map and show it.</summary>
     Private Sub SelectFromBadList()

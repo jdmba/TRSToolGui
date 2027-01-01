@@ -914,7 +914,7 @@ status.readingpartition=Lettura della partizione {0}...
 # {0} is the gzipped-image pattern list, which appears twice. The patterns and
 # the | that separate them are the dialog's own structure: a translation
 # changes the descriptions and leaves the rest alone.
-filter.openimages=Immagini disco (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;{0};*.cas.gz;*.wav.gz|Cassette (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Dischi rigidi (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Immagini compresse con gzip (*.gz)|{0};*.cas.gz;*.wav.gz|Tutti i file (*.*)|*.*
+filter.openimages=Immagini disco (*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.emu;*.cas;*.wav;*.arc;*.lbr;*.gz)|*.dsk;*.dmk;*.jv1;*.jv3;*.hfe;*.mfm;*.imd;*.scp;*.hdv;*.hdv1;*.hdv2;*.emu;*.cas;*.wav;*.arc;*.ark;*.lbr;*.lqr;{0};*.cas.gz;*.wav.gz|Cassette (*.cas;*.wav)|*.cas;*.wav;*.cas.gz;*.wav.gz|DMK (*.dmk)|*.dmk;*.dmk.gz|JV1 (*.jv1)|*.jv1;*.jv1.gz|JV3 (*.jv3)|*.jv3;*.jv3.gz|Dischi rigidi (*.hdv;*.emu)|*.hdv;*.hdv1;*.hdv2;*.hdv.gz;*.emu;*.emu.gz|Archivi (*.arc;*.lbr)|*.arc;*.ark;*.pak;*.lbr;*.lqr|Immagini compresse con gzip (*.gz)|{0};*.cas.gz;*.wav.gz|Tutti i file (*.*)|*.*
 filter.allfilessuffix=|Tutti i file (*.*)|*.*
 # What the file list shows beside a file. "FULL" and the other protection level
 # names come from trs80-tool and stay in the code.
@@ -1149,3 +1149,69 @@ dlg.tapetodisk.pick=Immagine disco su cui copiare i programmi
 filter.tapetodisk=Immagini disco (*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv)|*.dmk;*.dsk;*.jv1;*.jv3;*.hfe;*.imd;*.hdv|Tutti i file (*.*)|*.*
 msg.tapetodisk.done=I programmi sono stati copiati in {0}.\n\nAprire ora quell'immagine?
 msg.drop.tape={0} è una cassetta.\n\nSì: copia i suoi programmi su {1}.\nNo: apre invece la cassetta.
+
+# The viewer's Document view: a word processor document (SuperSCRIPSIT, SCRIPSIT Pro, Scripsit) shown with
+# its own formatting. The product names are not translated and are not in this table.
+dlg.viewer.kind.document=Documento
+dlg.viewer.doc.damaged=non è stato possibile leggere una parte del documento
+filter.document=Formato RTF (*.rtf)|*.rtf|File di testo (*.txt)|*.txt|Tutti i file (*.*)|*.*
+# The sector editor (Sector map > Edit sector...): one 256-byte sector as a hex dump, written back with
+# trs80-tool's "disk place". The refusals name why a sector is left alone.
+btn.editsector=Modifica settore...
+btn.writesector=Scrivi sul disco
+btn.tidydump=Riordina
+btn.revert=Ripristina
+caption.sectoredit=Modifica settore
+dlg.sectoredit.title=Modifica settore - cilindro {0}, lato {1}, settore {2} - {3}
+dlg.sectoredit.hint=Cambiare i byte esadecimali, poi premere Scrivi sul disco. Gli indirizzi a sinistra e i caratteri fra le barre servono solo per leggere. Il settore mantiene il suo posto, la sua densità e il suo marcatore di indirizzo, e riceve un CRC corretto.
+dlg.sectoredit.changed={0} byte modificati su {1}
+dlg.sectoredit.unchanged=Nessun byte modificato
+dlg.sectoredit.badhex=Riga {0}: «{1}» non è un byte esadecimale
+dlg.sectoredit.badcount=Il settore ha {0} byte e la casella ne contiene {1}
+dlg.sectoredit.refuse.missing=Questo settore non ha dati da modificare: non è stato trovato sulla sua traccia.
+dlg.sectoredit.refuse.crc=Questo settore ha un errore di CRC. Scriverlo gli darebbe un CRC corretto, il che nasconde un danno o annulla una protezione dalla copia, quindi qui non viene modificato.
+dlg.sectoredit.refuse.size=Questo settore contiene {0} byte. Qui si modificano solo settori di 256 byte.
+dlg.sectoredit.refuse.stray=Il numero di questo settore è fuori dai numeri abituali della sua traccia, segno di protezione dalla copia, quindi qui non viene modificato.
+dlg.sectoredit.refuse.duplicate=Questo numero di settore compare più volte sulla sua traccia, segno di protezione dalla copia, quindi qui non viene modificato.
+dlg.sectoredit.refuse.noreport=Questo trs80-tool non segnala i segni di protezione dalla copia («sectors --protection»), quindi con esso non si modifica alcun settore.
+dlg.sectoredit.refuse.protection=trs80-tool indica questo settore o la sua traccia come segno di protezione dalla copia, quindi qui non viene modificato:\n\n{0}
+dlg.sectoredit.verify.gone=il settore non è stato trovato dopo la scrittura
+dlg.sectoredit.verify.differs=il settore riletto non è come modificato
+dlg.sectoredit.verify.other=sono cambiati altri {0} settori
+msg.sectoredit.pick=Fare prima clic su un settore nella mappa.
+msg.sectoredit.readonly=Questa immagine è aperta in sola lettura ({0}), quindi i suoi settori non si possono modificare.
+msg.sectoredit.noplace=Questo trs80-tool non ha il comando «disk place» (arrivato con la 5.11.0), ed è quello che scrive il settore.
+msg.sectoredit.nochange=Nessun byte è stato modificato, quindi non c'è nulla da scrivere.
+msg.sectoredit.confirm=Scrivere {0} byte modificati sul cilindro {1}, lato {2}, settore {3} di {4}?\n\nIl file immagine viene modificato subito e non si può annullare. Conservare una copia dell'immagine se è importante.
+msg.sectoredit.confirm.files=\n\nQuesto settore appartiene a: {0}
+msg.sectoredit.written=Il settore è stato scritto e riletto: i suoi {0} byte sono come modificati, il suo CRC è corretto e nessun altro settore è cambiato.
+msg.sectoredit.notverified=trs80-tool ha scritto il settore, ma la rilettura non è quella attesa:\n\n{0}
+msg.sectoredit.failed=trs80-tool non ha potuto scrivere il settore:\n\n{0}
+# The Document view's labels over a document's own headers, footers and footnotes.
+doc.role.header=Intestazione:
+doc.role.headerodd=Intestazione (pagine dispari):
+doc.role.headereven=Intestazione (pagine pari):
+doc.role.footer=Piè di pagina:
+doc.role.footerodd=Piè di pagina (pagine dispari):
+doc.role.footereven=Piè di pagina (pagine pari):
+doc.role.pageline=Riga del numero di pagina:
+doc.role.headerorfooter=Intestazione o piè di pagina:
+doc.role.footnote=Note a piè di pagina:
+
+# Archives (trs80-tool 6.2.0): an ARC archive, an LBR library or a squeezed file opened like a disk, read-only,
+# and the load map of a CMD program in File properties. ARC, LBR and CMD are not translated.
+caption.archive=Archivio
+menu.archive=Ar&chivio
+menu.archive.todisk=Copia i &file su un'immagine disco...
+disk.readonly.archive=In questo programma gli archivi sono di sola lettura.
+archive.packed={0} byte compressi
+msg.archive.unreadable=Impossibile aprire {0}: {1}
+msg.archivetodisk.done=I file sono stati copiati in {0}.\n\nAprire ora quell'immagine?
+dlg.fileprops.loadmap=Mappa di caricamento:
+cmdmap.entry=Punto di ingresso: {0}
+cmdmap.noentry=Punto di ingresso: nessuno
+cmdmap.range=Carica da {0} a {1} ({2} byte)
+cmdmap.more=... e altre {0} zone di memoria
+cmdmap.span=In tutto: da {0} a {1}, {2} byte caricati
+cmdmap.error=Errore nel record alla posizione {0}
+cmdmap.after={0} byte dopo la fine del programma
